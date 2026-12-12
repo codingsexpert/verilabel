@@ -4,15 +4,15 @@ import { LiveQaSimulator } from "@/components/LiveQaSimulator";
 
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center gap-12 px-5 py-12 sm:px-8 lg:py-16">
-      <section className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-        <div className="flex flex-col gap-6 lg:col-span-5">
+    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center gap-8 px-4 py-8 sm:gap-12 sm:px-8 lg:py-16">
+      <section className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+        <div className="flex min-w-0 flex-col gap-5 sm:gap-6 lg:col-span-5">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-zinc-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1 text-[11px] font-medium text-zinc-700 sm:text-xs">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               Stripe Billing Meters · Gemini AI · Gold QA
             </span>
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-950 sm:text-[46px] sm:leading-[1.06]">
+            <h1 className="mt-4 text-3xl font-semibold tracking-tight text-zinc-950 sm:text-[46px] sm:leading-[1.06]">
               Verify AI labels before Stripe bills a cent.
             </h1>
             <p className="mt-4 text-[16px] leading-relaxed text-zinc-600">
@@ -53,30 +53,30 @@ export default function Home() {
             </a>
           </div>
 
-          <div className="grid grid-cols-3 gap-4 border-t border-slate-200/90 pt-5">
-            <div>
-              <p className="font-mono text-lg font-semibold text-slate-950 tabular-nums">
+          <div className="grid grid-cols-3 gap-3 border-t border-slate-200/90 pt-5 sm:gap-4">
+            <div className="min-w-0">
+              <p className="font-mono text-base font-semibold text-slate-950 tabular-nums sm:text-lg">
                 $0.50
               </p>
-              <p className="text-xs text-slate-500">Per verified label</p>
+              <p className="text-[11px] text-slate-500 sm:text-xs">Per verified label</p>
             </div>
-            <div>
-              <p className="font-mono text-lg font-semibold text-emerald-700 tabular-nums">
+            <div className="min-w-0">
+              <p className="font-mono text-base font-semibold text-emerald-700 tabular-nums sm:text-lg">
                 ≥ 80%
               </p>
-              <p className="text-xs text-slate-500">Gold QA gate</p>
+              <p className="text-[11px] text-slate-500 sm:text-xs">Gold QA gate</p>
             </div>
-            <div>
-              <p className="font-mono text-lg font-semibold text-slate-950 tabular-nums">
+            <div className="min-w-0">
+              <p className="font-mono text-base font-semibold text-slate-950 tabular-nums sm:text-lg">
                 $0.00
               </p>
-              <p className="text-xs text-slate-500">On failed batches</p>
+              <p className="text-[11px] text-slate-500 sm:text-xs">On failed batches</p>
             </div>
           </div>
         </div>
 
         {/* Right Column: Real Interactive QA & Stripe Simulator */}
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           <LiveQaSimulator />
         </div>
       </section>

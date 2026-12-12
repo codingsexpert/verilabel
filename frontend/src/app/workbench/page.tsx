@@ -232,7 +232,7 @@ export default function AnnotatorWorkbenchPage() {
   const currentTask = activeDetail?.task_items[focusedIndex] ?? null;
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-5 py-8 sm:px-8">
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-8 sm:py-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
@@ -309,7 +309,7 @@ export default function AnnotatorWorkbenchPage() {
 
       <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
         {/* Quiet Batch Queue Sidebar */}
-        <aside className="flex flex-col gap-1 self-start">
+        <aside className="flex min-w-0 flex-col gap-1.5 self-start">
           <p className="px-2.5 pb-2 text-xs font-medium text-zinc-400">
             Batches ({batches.length})
           </p>
@@ -354,7 +354,7 @@ export default function AnnotatorWorkbenchPage() {
         </aside>
 
         {/* Main Workspace */}
-        <section className="flex flex-col gap-5 rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xs">
+        <section className="flex min-w-0 flex-col gap-5 rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xs sm:p-6">
           {!activeDetail || loadingDetail ? (
             <p className="py-16 text-center text-[13px] text-zinc-400">
               {loadingDetail
@@ -520,7 +520,7 @@ export default function AnnotatorWorkbenchPage() {
                   </div>
 
                   {/* Stepper Navigation */}
-                  <div className="flex items-center justify-between border-t border-zinc-100 pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4">
                     <button
                       type="button"
                       disabled={focusedIndex === 0}

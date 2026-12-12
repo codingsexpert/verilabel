@@ -242,7 +242,7 @@ function ClientPortalInner() {
   const pendingCount = batches.filter((b) => b.status === "pending").length;
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-5 py-8 sm:px-8">
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-8 sm:py-8">
       {banner && (
         <div
           className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-[13px] ${
@@ -410,7 +410,7 @@ function ClientPortalInner() {
       {/* Two-Column Command Center: Batches + Live Stripe Ledger */}
       <div className="grid items-start gap-6 xl:grid-cols-[1.35fr_1fr]">
       {/* Batches Table */}
-      <section className="rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <section className="min-w-0 rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5">
           <h2 className="text-sm font-semibold text-zinc-950">
             Your Labelling Batches
@@ -440,7 +440,7 @@ function ClientPortalInner() {
 
               return (
                 <div key={batch.id} className="px-5 py-4">
-                  <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2.5">
                         <h3 className="text-[14px] font-medium text-zinc-950">

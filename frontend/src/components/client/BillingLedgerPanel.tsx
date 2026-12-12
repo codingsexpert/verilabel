@@ -40,9 +40,9 @@ export function BillingLedgerPanel({
   ];
 
   return (
-    <section className="rounded-xl border border-zinc-200 bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5">
-        <div className="flex items-center gap-6">
+    <section className="min-w-0 rounded-xl border border-zinc-200 bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 sm:px-5">
+        <div className="flex flex-wrap items-center gap-4 sm:gap-6">
           {tabs.map((t) => {
             const active = tab === t.id;
             return (
