@@ -37,6 +37,27 @@ def configure_stripe() -> None:
     stripe.api_key = settings.stripe_secret_key.strip()
 
 
+DEFAULT_EXPORT_ADDRESS = {
+    "line1": "548 Market St",
+    "city": "San Francisco",
+    "state": "CA",
+    "postal_code": "94104",
+    "country": "US",
+}
+
+
+def _build_customer_address(country: str | None) -> dict[str, str]:
+    clean_country = (country or "US").strip().upper()
+    if clean_country == "US":
+        return dict(DEFAULT_EXPORT_ADDRESS)
+    return {
+        "line1": "100 Global AI Way",
+        "city": "London",
+        "postal_code": "EC1A 1BB",
+        "country": clean_country,
+    }
+
+
 def ensure_stripe_customer(org: Organization, db: Session) -> str:
     """Return existing Stripe customer ID or create and persist a new Stripe Customer."""
     if org.stripe_customer_id:
@@ -47,6 +68,7 @@ def ensure_stripe_customer(org: Organization, db: Session) -> str:
         customer = stripe.Customer.create(
             name=org.name,
             email=org.email,
+            address=_build_customer_address(org.country),
             metadata={"org_id": str(org.id), "country": org.country},
         )
     except stripe.StripeError as exc:
@@ -78,6 +100,8 @@ def create_subscription_checkout(
             customer=customer_id,
             mode="subscription",
             line_items=[{"price": price_id}],
+            billing_address_collection="required",
+            customer_update={"address": "auto", "name": "auto"},
             success_url=(
                 f"{base_url}/client"
                 "?checkout=success&session_id={CHECKOUT_SESSION_ID}"
@@ -187,6 +211,7 @@ def finalize_cycle_invoice(org: Organization, db: Session) -> dict[str, Any]:
     try:
         invoice = stripe.Invoice.create(
             customer=customer_id,
+            currency="usd",
             collection_method="charge_automatically",
             auto_advance=False,
             description=(
