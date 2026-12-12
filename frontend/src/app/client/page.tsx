@@ -12,6 +12,7 @@ import {
   ChevronUp,
   CreditCard,
   Download,
+  Gauge,
   Plus,
   RotateCcw,
   ShieldAlert,
@@ -317,42 +318,62 @@ function ClientPortalInner() {
         </div>
       </section>
 
-      {/* Single Clean Summary Strip */}
-      <section className="grid divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-        <div className="p-4 sm:px-5">
-          <p className="text-xs text-zinc-500">Verified Labels</p>
-          <p className="mt-1 font-mono text-xl font-semibold text-zinc-950">
+      {/* Bento KPI Grid */}
+      <section className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xs transition-colors duration-150 hover:border-zinc-300">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium text-zinc-500">Verified Labels</p>
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+            </span>
+          </div>
+          <p className="mt-2.5 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
             {summary?.local_metrics.verified_billable_labels ?? 0}
           </p>
-          <p className="mt-0.5 text-xs text-zinc-400">
+          <p className="mt-1 text-xs text-zinc-500 tabular-nums">
             {formatUsd(summary?.local_metrics.estimated_verified_cents ?? 0)} billed
           </p>
         </div>
 
-        <div className="p-4 sm:px-5">
-          <p className="text-xs text-zinc-500">Blocked Batches</p>
-          <p className="mt-1 font-mono text-xl font-semibold text-zinc-950">
+        <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xs transition-colors duration-150 hover:border-zinc-300">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium text-zinc-500">Blocked Batches</p>
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-rose-50 text-rose-700">
+              <ShieldAlert className="h-3.5 w-3.5" />
+            </span>
+          </div>
+          <p className="mt-2.5 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
             {summary?.local_metrics.blocked_batches_count ?? 0}
           </p>
-          <p className="mt-0.5 text-xs text-emerald-700">$0.00 charged</p>
+          <p className="mt-1 text-xs font-medium text-emerald-700">$0.00 charged</p>
         </div>
 
-        <div className="p-4 sm:px-5">
-          <p className="text-xs text-zinc-500">Credits Issued</p>
-          <p className="mt-1 font-mono text-xl font-semibold text-zinc-950">
+        <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xs transition-colors duration-150 hover:border-zinc-300">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium text-zinc-500">Credits Issued</p>
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-100 text-zinc-700">
+              <RotateCcw className="h-3.5 w-3.5" />
+            </span>
+          </div>
+          <p className="mt-2.5 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
             {formatUsd(summary?.local_metrics.issued_credits_cents ?? 0)}
           </p>
-          <p className="mt-0.5 text-xs text-zinc-400">From rejected batches</p>
+          <p className="mt-1 text-xs text-zinc-500">From rejected batches</p>
         </div>
 
-        <div className="p-4 sm:px-5">
-          <p className="text-xs text-zinc-500">Stripe Meter Units</p>
-          <p className="mt-1 font-mono text-xl font-semibold text-zinc-950">
+        <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xs transition-colors duration-150 hover:border-zinc-300">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium text-zinc-500">Stripe Meter Units</p>
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-950 text-white">
+              <Gauge className="h-3.5 w-3.5 text-teal-400" />
+            </span>
+          </div>
+          <p className="mt-2.5 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
             {summary?.stripe.meter_reported_units != null
               ? summary.stripe.meter_reported_units
               : 0}
           </p>
-          <p className="mt-0.5 text-xs text-zinc-400">
+          <p className="mt-1 text-xs text-zinc-500">
             {summary?.stripe.connected ? "Synced with Stripe" : "Awaiting card"}
           </p>
         </div>
@@ -360,7 +381,7 @@ function ClientPortalInner() {
 
       {/* Helpful Next-Step Hint */}
       {org && (org.subscription_status !== "active" || pendingCount > 0) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-zinc-50 px-4 py-3 text-[13px] text-zinc-700">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-200/80 bg-teal-50/50 px-4 py-3 text-[13px] text-zinc-800">
           {org.subscription_status !== "active" ? (
             <>
               <span>
@@ -395,7 +416,7 @@ function ClientPortalInner() {
       )}
 
       {/* Batches Table */}
-      <section className="rounded-xl border border-zinc-200 bg-white">
+      <section className="rounded-2xl border border-zinc-200 bg-white shadow-2xs">
         <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5">
           <h2 className="text-sm font-semibold text-zinc-950">
             Your Labelling Batches

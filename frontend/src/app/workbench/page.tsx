@@ -315,7 +315,11 @@ export default function AnnotatorWorkbenchPage() {
           </p>
 
           {loadingList ? (
-            <p className="px-2.5 py-4 text-xs text-zinc-400">Loading...</p>
+            <div className="flex flex-col gap-2 px-1">
+              <div className="h-16 animate-pulse rounded-xl bg-zinc-100" />
+              <div className="h-16 animate-pulse rounded-xl bg-zinc-100" />
+              <div className="h-16 animate-pulse rounded-xl bg-zinc-100" />
+            </div>
           ) : batches.length === 0 ? (
             <p className="px-2.5 py-4 text-xs text-zinc-500">
               No batches yet. Create one in Client Portal.
@@ -328,10 +332,10 @@ export default function AnnotatorWorkbenchPage() {
                   key={b.id}
                   type="button"
                   onClick={() => selectBatch(b.id)}
-                  className={`flex flex-col items-start gap-1.5 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                  className={`flex flex-col items-start gap-2 rounded-xl border px-3.5 py-3 text-left transition-all duration-150 ${
                     selected
-                      ? "bg-zinc-100 text-zinc-950"
-                      : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+                      ? "border-zinc-950 bg-zinc-950 text-white shadow-xs"
+                      : "border-zinc-200/80 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
                   }`}
                 >
                   <span className="line-clamp-2 text-[13px] font-medium">
@@ -339,8 +343,12 @@ export default function AnnotatorWorkbenchPage() {
                   </span>
                   <div className="flex w-full items-center justify-between gap-2">
                     <StatusBadge status={b.status} />
-                    <span className="font-mono text-[11px] text-zinc-400">
-                      {b.total_items}
+                    <span
+                      className={`font-mono text-[11px] tabular-nums ${
+                        selected ? "text-zinc-300" : "text-zinc-500"
+                      }`}
+                    >
+                      {b.total_items} items
                     </span>
                   </div>
                 </button>
@@ -350,7 +358,7 @@ export default function AnnotatorWorkbenchPage() {
         </aside>
 
         {/* Main Workspace */}
-        <section className="flex flex-col gap-5 rounded-xl border border-zinc-200 bg-white p-6">
+        <section className="flex flex-col gap-5 rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xs">
           {!activeDetail || loadingDetail ? (
             <p className="py-16 text-center text-[13px] text-zinc-400">
               {loadingDetail
@@ -368,8 +376,11 @@ export default function AnnotatorWorkbenchPage() {
                     </h2>
                     <StatusBadge status={activeDetail.status} />
                   </div>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="mt-1 text-xs text-zinc-600 tabular-nums">
                     {completedTasks} of {totalTasks} labelled
+                    {totalTasks > 0
+                      ? ` (${Math.round((completedTasks / totalTasks) * 100)}%)`
+                      : ""}
                   </p>
                 </div>
 
@@ -406,10 +417,10 @@ export default function AnnotatorWorkbenchPage() {
                         type="button"
                         disabled={aiBusy || submitting}
                         onClick={handleAiSuggest}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-45"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-1.5 text-xs font-medium text-teal-800 transition-colors duration-150 hover:bg-teal-100/80 disabled:opacity-45"
                       >
-                        <Cpu className="h-3.5 w-3.5 text-zinc-500" />
-                        {aiBusy ? "Filling..." : "AI Pre-Label"}
+                        <Cpu className="h-3.5 w-3.5 text-teal-700" />
+                        {aiBusy ? "Filling..." : "Gemini AI Pre-Label"}
                       </button>
 
                       <button
@@ -427,7 +438,7 @@ export default function AnnotatorWorkbenchPage() {
               </div>
 
               {/* Clean Progress Bar */}
-              <div className="h-1 w-full overflow-hidden rounded-full bg-zinc-100">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
                 <div
                   className="h-full rounded-full bg-teal-600 transition-all duration-300"
                   style={{
