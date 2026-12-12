@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     auth_jwt_secret: str = "verilabel-dev-secret-change-in-prod"
     supabase_url: str = "https://pyvatdleyxmkxqxidesf.supabase.co"
     supabase_publishable_key: str = ""
+    supabase_secret_key: str = ""
+
+    @property
+    def supabase_api_key(self) -> str:
+        """Return whichever Supabase API key is configured for /auth/v1/user checks."""
+        return (self.supabase_publishable_key or self.supabase_secret_key).strip()
 
     @property
     def is_production(self) -> bool:

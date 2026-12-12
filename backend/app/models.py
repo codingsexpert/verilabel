@@ -190,7 +190,8 @@ class UserAccount(Base):
     supabase_uid: Mapped[str | None] = mapped_column(
         String(128), unique=True, nullable=True
     )
-    email: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True, unique=True)
+    phone: Mapped[str | None] = mapped_column(String(32), nullable=True, unique=True)
     role: Mapped[str] = mapped_column(
         String(32), nullable=False, default="client"
     )  # client | annotator | admin

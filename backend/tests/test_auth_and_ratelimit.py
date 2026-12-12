@@ -133,3 +133,52 @@ def test_rate_limiter_blocks_ai_suggest_burst(client: TestClient) -> None:
     ]
     assert 429 in statuses
     reset_rate_limits()
+
+
+def test_supabase_google_and_phone_otp_tokens(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client.post("/api/demo/seed")
+    monkeypatch.setattr(settings, "supabase_publishable_key", "sb_test_pub_key")
+
+    class _FakeResp:
+        def __init__(self, payload: dict[str, object]) -> None:
+            self.status_code = 200
+            self._payload = payload
+
+        def json(self) -> dict[str, object]:
+            return self._payload
+
+    def fake_get(url: str, headers: dict[str, str], timeout: float) -> _FakeResp:
+        token = headers.get("Authorization", "")
+        if token == "Bearer sb_google_token":
+            return _FakeResp(
+                {
+                    "id": "uid-google-1",
+                    "email": "mukesh@googleuser.com",
+                    "user_metadata": {"role": "client"},
+                }
+            )
+        return _FakeResp(
+            {
+                "id": "uid-phone-1",
+                "phone": "+919876543210",
+                "user_metadata": {"role": "annotator"},
+            }
+        )
+
+    monkeypatch.setattr("app.auth.httpx.get", fake_get)
+
+    g_me = client.get(
+        "/api/auth/me", headers={"Authorization": "Bearer sb_google_token"}
+    )
+    assert g_me.status_code == 200
+    assert g_me.json()["email"] == "mukesh@googleuser.com"
+    assert g_me.json()["role"] == "client"
+
+    p_me = client.get(
+        "/api/auth/me", headers={"Authorization": "Bearer sb_phone_token"}
+    )
+    assert p_me.status_code == 200
+    assert p_me.json()["phone"] == "+919876543210"
+    assert p_me.json()["role"] == "annotator"

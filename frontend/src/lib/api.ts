@@ -365,7 +365,8 @@ export function exportBatchUrl(
 export interface AuthSessionInfo {
   authenticated: boolean;
   auth_enforced: boolean;
-  email?: string;
+  email?: string | null;
+  phone?: string | null;
   role: string;
   organization_id?: string | null;
 }

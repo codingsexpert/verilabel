@@ -34,6 +34,7 @@ def get_me(user: AuthContext | None = Depends(get_optional_user)) -> dict[str, o
         "auth_enforced": settings.is_auth_enforced,
         "user_id": str(user.user_id) if user.user_id else None,
         "email": user.email,
+        "phone": user.phone,
         "role": user.role,
         "organization_id": str(user.organization_id) if user.organization_id else None,
     }

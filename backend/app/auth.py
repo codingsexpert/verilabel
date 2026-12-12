@@ -26,7 +26,8 @@ from app.models import ApiKey, Organization, UserAccount, utc_now
 @dataclass(frozen=True)
 class AuthContext:
     user_id: UUID | None
-    email: str
+    email: str | None
+    phone: str | None
     role: str  # client | annotator | admin
     organization_id: UUID | None
 
@@ -90,21 +91,24 @@ def _decode_local_jwt(token: str) -> dict[str, object] | None:
 
 
 def _verify_supabase_token(token: str) -> dict[str, object] | None:
-    if not settings.supabase_url or not settings.supabase_publishable_key:
+    api_key = settings.supabase_api_key
+    if not settings.supabase_url or not api_key:
         return None
     try:
         resp = httpx.get(
             f"{settings.supabase_url.rstrip('/')}/auth/v1/user",
             headers={
                 "Authorization": f"Bearer {token}",
-                "apikey": settings.supabase_publishable_key,
+                "apikey": api_key,
             },
             timeout=5.0,
         )
         if resp.status_code != 200:
             return None
         data = resp.json()
-        return data if isinstance(data, dict) and data.get("email") else None
+        if isinstance(data, dict) and (data.get("email") or data.get("phone")):
+            return data
+        return None
     except Exception:
         return None
 
@@ -112,16 +116,37 @@ def _verify_supabase_token(token: str) -> dict[str, object] | None:
 def _upsert_user_from_claims(
     db: Session,
     *,
-    email: str,
-    default_role: str,
+    email: str | None = None,
+    phone: str | None = None,
+    default_role: str = "client",
     supabase_uid: str | None = None,
     org_id: UUID | None = None,
 ) -> UserAccount:
-    normalized_email = email.strip().lower()
-    user = db.scalar(select(UserAccount).where(UserAccount.email == normalized_email))
+    normalized_email = email.strip().lower() if email else None
+    normalized_phone = phone.strip() if phone else None
+
+    user: UserAccount | None = None
+    if supabase_uid:
+        user = db.scalar(
+            select(UserAccount).where(UserAccount.supabase_uid == supabase_uid)
+        )
+    if user is None and normalized_email:
+        user = db.scalar(select(UserAccount).where(UserAccount.email == normalized_email))
+    if user is None and normalized_phone:
+        user = db.scalar(select(UserAccount).where(UserAccount.phone == normalized_phone))
+
     if user is not None:
+        dirty = False
         if supabase_uid and not user.supabase_uid:
             user.supabase_uid = supabase_uid
+            dirty = True
+        if normalized_email and not user.email:
+            user.email = normalized_email
+            dirty = True
+        if normalized_phone and not user.phone:
+            user.phone = normalized_phone
+            dirty = True
+        if dirty:
             db.commit()
             db.refresh(user)
         return user
@@ -134,6 +159,7 @@ def _upsert_user_from_claims(
     user = UserAccount(
         supabase_uid=supabase_uid,
         email=normalized_email,
+        phone=normalized_phone,
         role=default_role if default_role in {"client", "annotator", "admin"} else "client",
         organization_id=resolved_org_id,
     )
@@ -165,6 +191,7 @@ def get_optional_user(
         return AuthContext(
             user_id=None,
             email=f"apikey:{api_key.key_prefix}",
+            phone=None,
             role="client",
             organization_id=api_key.organization_id,
         )
@@ -197,27 +224,32 @@ def get_optional_user(
         return AuthContext(
             user_id=user.id,
             email=user.email,
+            phone=user.phone,
             role=user.role,
             organization_id=user.organization_id,
         )
 
     sb_user = _verify_supabase_token(token)
-    if sb_user and isinstance(sb_user.get("email"), str):
+    if sb_user and (sb_user.get("email") or sb_user.get("phone")):
         meta = sb_user.get("user_metadata")
         role = (
             str(meta.get("role") or "client")
             if isinstance(meta, dict)
             else "client"
         )
+        sb_email = sb_user.get("email")
+        sb_phone = sb_user.get("phone")
         user = _upsert_user_from_claims(
             db,
-            email=sb_user["email"],
+            email=str(sb_email) if isinstance(sb_email, str) and sb_email else None,
+            phone=str(sb_phone) if isinstance(sb_phone, str) and sb_phone else None,
             default_role=role,
             supabase_uid=str(sb_user.get("id") or "") or None,
         )
         return AuthContext(
             user_id=user.id,
             email=user.email,
+            phone=user.phone,
             role=user.role,
             organization_id=user.organization_id,
         )
