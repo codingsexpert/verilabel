@@ -1,0 +1,41 @@
+{
+  "title": "Demo Batch · FinTech Support & Fraud Triage",
+  "data_type": "text_classification",
+  "options": [
+    "Urgent Fraud",
+    "Billing Issue",
+    "General Support"
+  ],
+  "items": [
+    {
+      "prompt_text": "Someone tried 4 unauthorized international transactions on my card 5 minutes ago, please freeze my account immediately!",
+      "is_gold": true,
+      "expected_label": "Urgent Fraud"
+    },
+    {
+      "prompt_text": "My monthly subscription invoice shows $29 instead of $19, can you send a corrected GST receipt?",
+      "is_gold": false,
+      "expected_label": null
+    },
+    {
+      "prompt_text": "How do I update my company billing email address in the dashboard settings?",
+      "is_gold": false,
+      "expected_label": null
+    },
+    {
+      "prompt_text": "I received an OTP I never requested and $450 was debited from my wallet.",
+      "is_gold": true,
+      "expected_label": "Urgent Fraud"
+    },
+    {
+      "prompt_text": "My card payment failed twice at checkout even though my bank balance is sufficient.",
+      "is_gold": false,
+      "expected_label": null
+    },
+    {
+      "prompt_text": "Where can I download last quarter's API usage CSV report for our audit?",
+      "is_gold": false,
+      "expected_label": null
+    }
+  ]
+}
