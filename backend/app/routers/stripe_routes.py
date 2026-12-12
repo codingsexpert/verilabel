@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.config import settings
+from app.config import ALLOWED_ORIGIN_REGEX, settings
 from app.db import get_db
 from app.models import Organization
 from app.services.stripe_service import (
@@ -19,16 +19,14 @@ from app.services.stripe_service import (
 
 router = APIRouter(prefix="/api/stripe", tags=["stripe"])
 
-_ALLOWED_ORIGIN_RE = re.compile(
-    r"^https?://(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|"
-    r"192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[^/]+\.local)(:\d+)?$"
-)
+_ALLOWED_ORIGIN_RE = re.compile(ALLOWED_ORIGIN_REGEX)
 
 
 def _resolve_safe_origin(request: Request) -> str | None:
     origin = (request.headers.get("origin") or "").strip().rstrip("/")
+    configured = settings.frontend_url.strip().rstrip("/")
     if origin and (
-        origin == settings.frontend_url.rstrip("/")
+        (configured and origin == configured)
         or _ALLOWED_ORIGIN_RE.match(origin)
     ):
         return origin

@@ -1,5 +1,12 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Allows localhost, private LAN IPs (e.g. iPad testing), mDNS .local hosts, and Vercel preview/prod domains.
+ALLOWED_ORIGIN_REGEX = (
+    r"^(https?://(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|"
+    r"192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[^/]+\.local)(:\d+)?|"
+    r"https://[a-z0-9-]+\.vercel\.app)$"
+)
+
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""

@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.config import settings
+from app.config import ALLOWED_ORIGIN_REGEX, settings
 from app.db import init_db
 from app.routers.batches import router as batches_router
 from app.routers.orgs import router as orgs_router
@@ -27,11 +27,10 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.frontend_url],
-    allow_origin_regex=(
-        r"^https?://(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|"
-        r"192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[^/]+\.local)(:\d+)?$"
-    ),
+    allow_origins=[settings.frontend_url.strip().rstrip("/")]
+    if settings.frontend_url.strip()
+    else [],
+    allow_origin_regex=ALLOWED_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

@@ -49,11 +49,13 @@ def get_engine() -> Engine:
     global _engine, _session_factory
     if _engine is None:
         normalized_url = get_effective_database_url()
-        connect_args = (
-            {"check_same_thread": False}
-            if normalized_url.startswith("sqlite")
-            else {}
-        )
+        if normalized_url.startswith("sqlite"):
+            connect_args: dict[str, object] = {"check_same_thread": False}
+        elif normalized_url.startswith("postgresql"):
+            # Disable psycopg server-side prepared statements for Supabase PgBouncer Transaction Pooler compatibility.
+            connect_args = {"prepare_threshold": None}
+        else:
+            connect_args = {}
         _engine = create_engine(
             normalized_url,
             pool_pre_ping=True,

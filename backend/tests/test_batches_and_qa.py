@@ -89,6 +89,36 @@ def test_create_batch_requires_gold_benchmark_item(client: TestClient) -> None:
     assert res.status_code == 422
 
 
+def test_create_batch_rejects_unsafe_media_url(client: TestClient) -> None:
+    seed = client.post("/api/demo/seed").json()
+    org_id = seed["organization_id"]
+
+    res = client.post(
+        "/api/batches",
+        json={
+            "organization_id": org_id,
+            "title": "Unsafe media URL test",
+            "data_type": "image_classification",
+            "items": [
+                {
+                    "prompt_text": "Malicious item",
+                    "media_url": "javascript:alert(1)",
+                    "options": ["Safe", "Unsafe"],
+                    "is_gold": True,
+                    "expected_label": "Unsafe",
+                },
+                {
+                    "prompt_text": "Normal item",
+                    "media_url": "/samples/helmet.svg",
+                    "options": ["Safe", "Unsafe"],
+                    "is_gold": False,
+                },
+            ],
+        },
+    )
+    assert res.status_code == 422
+
+
 def test_qa_gate_blocks_billing_when_gold_fails(client: TestClient) -> None:
     seed = client.post("/api/demo/seed").json()
     org_id = seed["organization_id"]

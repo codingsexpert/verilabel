@@ -32,7 +32,14 @@ class TaskItemCreate(BaseModel):
     expected_label: str | None = None
 
     @model_validator(mode="after")
-    def validate_gold_answer(self) -> "TaskItemCreate":
+    def validate_gold_and_media(self) -> "TaskItemCreate":
+        if self.media_url:
+            cleaned = self.media_url.strip()
+            if not (cleaned.startswith("/samples/") or cleaned.startswith("https://")):
+                raise ValueError(
+                    "media_url must be a relative /samples/... path or an https:// URL."
+                )
+            self.media_url = cleaned
         if self.is_gold:
             if not self.expected_label or self.expected_label not in self.options:
                 raise ValueError(
