@@ -1,5 +1,5 @@
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:8000";
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "";
 
 export interface HealthStatus {
   status: string;
@@ -192,7 +192,7 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
 
 export async function fetchHealthStatus(): Promise<HealthStatus | null> {
   try {
-    return await apiRequest<HealthStatus>("/health");
+    return await apiRequest<HealthStatus>("/api/health");
   } catch {
     return null;
   }

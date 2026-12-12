@@ -1,9 +1,11 @@
+import re
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.db import get_db
 from app.models import Organization
 from app.services.stripe_service import (
@@ -16,6 +18,21 @@ from app.services.stripe_service import (
 )
 
 router = APIRouter(prefix="/api/stripe", tags=["stripe"])
+
+_ALLOWED_ORIGIN_RE = re.compile(
+    r"^https?://(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|"
+    r"192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[^/]+\.local)(:\d+)?$"
+)
+
+
+def _resolve_safe_origin(request: Request) -> str | None:
+    origin = (request.headers.get("origin") or "").strip().rstrip("/")
+    if origin and (
+        origin == settings.frontend_url.rstrip("/")
+        or _ALLOWED_ORIGIN_RE.match(origin)
+    ):
+        return origin
+    return None
 
 
 class OrgActionRequest(BaseModel):
@@ -39,12 +56,15 @@ def _get_org_or_404(org_id: UUID, db: Session) -> Organization:
 @router.post("/checkout")
 def start_checkout(
     payload: OrgActionRequest,
+    request: Request,
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     """Create a Stripe Hosted Checkout Session for the metered subscription."""
     org = _get_org_or_404(payload.organization_id, db)
     try:
-        return create_subscription_checkout(org, db)
+        return create_subscription_checkout(
+            org, db, frontend_origin=_resolve_safe_origin(request)
+        )
     except StripeConfigurationError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)

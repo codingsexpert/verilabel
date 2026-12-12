@@ -28,6 +28,10 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend_url],
+    allow_origin_regex=(
+        r"^https?://(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|"
+        r"192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[^/]+\.local)(:\d+)?$"
+    ),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -40,6 +44,7 @@ app.include_router(webhooks_router)
 
 
 @app.get("/health")
+@app.get("/api/health")
 def health_check() -> dict[str, object]:
     """Return service health and configuration readiness (without exposing secrets)."""
     return {

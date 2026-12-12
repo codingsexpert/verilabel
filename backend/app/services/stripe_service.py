@@ -58,7 +58,11 @@ def ensure_stripe_customer(org: Organization, db: Session) -> str:
     return customer.id
 
 
-def create_subscription_checkout(org: Organization, db: Session) -> dict[str, str]:
+def create_subscription_checkout(
+    org: Organization,
+    db: Session,
+    frontend_origin: str | None = None,
+) -> dict[str, str]:
     """Create a Hosted Stripe Checkout Session for the metered subscription."""
     configure_stripe()
     price_id = settings.stripe_metered_price_id.strip()
@@ -67,6 +71,7 @@ def create_subscription_checkout(org: Organization, db: Session) -> dict[str, st
             "STRIPE_METERED_PRICE_ID is not configured in backend/.env."
         )
 
+    base_url = (frontend_origin or settings.frontend_url).rstrip("/")
     customer_id = ensure_stripe_customer(org, db)
     try:
         session = stripe.checkout.Session.create(
@@ -74,10 +79,10 @@ def create_subscription_checkout(org: Organization, db: Session) -> dict[str, st
             mode="subscription",
             line_items=[{"price": price_id}],
             success_url=(
-                f"{settings.frontend_url}/client"
+                f"{base_url}/client"
                 "?checkout=success&session_id={CHECKOUT_SESSION_ID}"
             ),
-            cancel_url=f"{settings.frontend_url}/client?checkout=canceled",
+            cancel_url=f"{base_url}/client?checkout=canceled",
             metadata={"org_id": str(org.id)},
             subscription_data={"metadata": {"org_id": str(org.id)}},
         )
