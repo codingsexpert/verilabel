@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: verilabel-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.4
+      - key: DATABASE_URL
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_METERED_PRICE_ID
+        sync: false
+      - key: STRIPE_METER_ID
+        sync: false
+      - key: STRIPE_METER_EVENT_NAME
+        value: verified_labels_submitted
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: FRONTEND_URL
+        sync: false

@@ -44,7 +44,9 @@ const script: Script<PreviewState> = async (a) => {
     creditNote: "cn_1Q9x... (-$9.00)",
   });
   await a.wait(2200);
+  await a.move("submit-batch");
   await a.snap(INITIAL_STATE);
+  await a.wait(60);
 };
 
 export function VeriLabelPreviewStage() {
