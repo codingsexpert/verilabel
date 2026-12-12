@@ -6,15 +6,265 @@ export interface HealthStatus {
   service: string;
   stripe_configured: boolean;
   database_configured: boolean;
+  database_mode?: string;
   meter_event_name: string;
+}
+
+export interface Organization {
+  id: string;
+  name: string;
+  email: string;
+  country: string;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
+  subscription_status: string;
+  created_at: string;
+}
+
+export interface BatchSummary {
+  id: string;
+  organization_id: string;
+  title: string;
+  data_type: string;
+  status: string;
+  total_items: number;
+  gold_items_count: number;
+  gold_passed_count: number;
+  billable_count: number;
+  stripe_meter_event_id: string | null;
+  stripe_invoice_id: string | null;
+  created_at: string;
+  submitted_at: string | null;
+  audited_at: string | null;
+}
+
+export interface TaskItemClient {
+  id: string;
+  batch_id: string;
+  prompt_text: string;
+  options: string[];
+  is_gold: boolean;
+  expected_label: string | null;
+  submitted_label: string | null;
+}
+
+export interface BatchClientDetail extends BatchSummary {
+  task_items: TaskItemClient[];
+}
+
+export interface CreditNote {
+  id: string;
+  organization_id: string;
+  batch_id: string;
+  stripe_credit_note_id: string;
+  stripe_invoice_id: string | null;
+  amount_cents: number;
+  reason: string;
+  status: string;
+  created_at: string;
+}
+
+export interface BillingSummary {
+  organization: {
+    id: string;
+    name: string;
+    email: string;
+    country: string;
+    stripe_customer_id: string | null;
+    stripe_subscription_id: string | null;
+    subscription_status: string;
+  };
+  local_metrics: {
+    verified_billable_labels: number;
+    estimated_verified_cents: number;
+    blocked_batches_count: number;
+    issued_credits_cents: number;
+    label_price_cents: number;
+  };
+  stripe: {
+    connected: boolean;
+    meter_reported_units: number | null;
+    customer_balance_cents: number;
+    upcoming_invoice: {
+      amount_due: number | null;
+      subtotal: number | null;
+      total: number | null;
+      currency: string | null;
+    } | null;
+    invoices: Array<{
+      id: string;
+      number: string | null;
+      status: string | null;
+      amount_due: number;
+      amount_paid: number;
+      currency: string;
+      hosted_invoice_url: string | null;
+      created: number;
+    }>;
+    credit_notes: Array<{
+      id: string;
+      invoice: string;
+      amount: number;
+      credit_amount: number;
+      reason: string | null;
+      status: string;
+      memo: string | null;
+      created: number;
+    }>;
+    stripe_error: string | null;
+  };
+  credit_notes_ledger: Array<{
+    id: string;
+    batch_id: string;
+    stripe_credit_note_id: string;
+    stripe_invoice_id: string | null;
+    amount_cents: number;
+    reason: string;
+    status: string;
+    created_at: string;
+  }>;
+  recent_webhooks: Array<{
+    id: string;
+    event_type: string;
+    summary: string | null;
+    processed_at: string;
+  }>;
+}
+
+async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    cache: "no-store",
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers || {}),
+    },
+  });
+
+  if (!res.ok) {
+    let detail = `Request failed (${res.status})`;
+    try {
+      const errBody = (await res.json()) as { detail?: string };
+      if (errBody.detail) detail = errBody.detail;
+    } catch {
+      // Ignore JSON parse error on non-JSON error responses
+    }
+    throw new Error(detail);
+  }
+
+  return (await res.json()) as T;
 }
 
 export async function fetchHealthStatus(): Promise<HealthStatus | null> {
   try {
-    const res = await fetch(`${API_BASE_URL}/health`, { cache: "no-store" });
-    if (!res.ok) return null;
-    return (await res.json()) as HealthStatus;
+    return await apiRequest<HealthStatus>("/health");
   } catch {
     return null;
   }
+}
+
+export function seedDemo(reset = false): Promise<{
+  organization_id: string;
+  organization_name: string;
+  created_batches: number;
+  reset: boolean;
+}> {
+  return apiRequest(`/api/demo/seed?reset=${reset ? "true" : "false"}`, {
+    method: "POST",
+  });
+}
+
+export function fetchOrgs(): Promise<Organization[]> {
+  return apiRequest("/api/orgs");
+}
+
+export function fetchBatches(organizationId?: string): Promise<BatchSummary[]> {
+  const q = organizationId ? `?organization_id=${organizationId}` : "";
+  return apiRequest(`/api/batches${q}`);
+}
+
+export function fetchBatchClient(batchId: string): Promise<BatchClientDetail> {
+  return apiRequest(`/api/batches/${batchId}?view=client`);
+}
+
+export function createBatch(payload: {
+  organization_id: string;
+  title: string;
+  data_type: "text_classification" | "rlhf_ranking";
+  items: Array<{
+    prompt_text: string;
+    options: string[];
+    is_gold: boolean;
+    expected_label: string | null;
+  }>;
+}): Promise<BatchClientDetail> {
+  return apiRequest("/api/batches", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function rejectBatch(
+  batchId: string,
+  reason: string
+): Promise<{
+  batch_id: string;
+  status: string;
+  credit_note: CreditNote;
+  message: string;
+}> {
+  return apiRequest(`/api/batches/${batchId}/reject`, {
+    method: "POST",
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export function startStripeCheckout(
+  organizationId: string
+): Promise<{ session_id: string; checkout_url: string }> {
+  return apiRequest("/api/stripe/checkout", {
+    method: "POST",
+    body: JSON.stringify({ organization_id: organizationId }),
+  });
+}
+
+export function syncStripeSession(sessionId: string): Promise<{
+  organization_id: string;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
+  subscription_status: string;
+}> {
+  return apiRequest("/api/stripe/sync-session", {
+    method: "POST",
+    body: JSON.stringify({ session_id: sessionId }),
+  });
+}
+
+export function finalizeDemoInvoice(organizationId: string): Promise<{
+  invoice_id: string;
+  status: string;
+  amount_due: number;
+  amount_paid: number;
+  hosted_invoice_url: string | null;
+  batches_linked: number;
+}> {
+  return apiRequest("/api/stripe/finalize-demo-invoice", {
+    method: "POST",
+    body: JSON.stringify({ organization_id: organizationId }),
+  });
+}
+
+export function fetchBillingSummary(
+  organizationId: string
+): Promise<BillingSummary> {
+  return apiRequest(
+    `/api/stripe/billing-summary?organization_id=${organizationId}`
+  );
+}
+
+export function formatUsd(cents: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(cents / 100);
 }
