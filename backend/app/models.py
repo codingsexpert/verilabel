@@ -118,6 +118,7 @@ class TaskItem(Base):
         index=True,
     )
     prompt_text: Mapped[str] = mapped_column(Text, nullable=False)
+    media_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     options: Mapped[list[str]] = mapped_column(JSON, nullable=False)
     is_gold: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     expected_label: Mapped[str | None] = mapped_column(String(255), nullable=True)

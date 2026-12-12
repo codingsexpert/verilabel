@@ -69,6 +69,7 @@ def create_batch(payload: BatchCreate, db: Session = Depends(get_db)) -> Batch:
             TaskItem(
                 batch_id=batch.id,
                 prompt_text=item.prompt_text.strip(),
+                media_url=item.media_url,
                 options=item.options,
                 is_gold=item.is_gold,
                 expected_label=item.expected_label if item.is_gold else None,

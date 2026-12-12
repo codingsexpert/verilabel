@@ -121,6 +121,47 @@ DEMO_BATCHES = [
             },
         ],
     },
+    {
+        "title": "Batch #104 · Indian Traffic Vision Detection",
+        "data_type": "image_classification",
+        "items": [
+            {
+                "prompt_text": "Classify the object highlighted inside Region #A.",
+                "media_url": "/samples/autorickshaw.svg",
+                "options": ["Auto-Rickshaw", "Traffic Signal", "Pedestrian", "Speed Sign"],
+                "is_gold": True,
+                "expected_label": "Auto-Rickshaw",
+            },
+            {
+                "prompt_text": "Classify the object highlighted inside Region #B.",
+                "media_url": "/samples/traffic-signal.svg",
+                "options": ["Auto-Rickshaw", "Traffic Signal", "Pedestrian", "Speed Sign"],
+                "is_gold": True,
+                "expected_label": "Traffic Signal",
+            },
+            {
+                "prompt_text": "Classify the object highlighted inside Region #C.",
+                "media_url": "/samples/pedestrian-crosswalk.svg",
+                "options": ["Auto-Rickshaw", "Traffic Signal", "Pedestrian", "Speed Sign"],
+                "is_gold": False,
+                "expected_label": None,
+            },
+            {
+                "prompt_text": "Classify the object highlighted inside Region #D.",
+                "media_url": "/samples/speed-limit-sign.svg",
+                "options": ["Auto-Rickshaw", "Traffic Signal", "Pedestrian", "Speed Sign"],
+                "is_gold": False,
+                "expected_label": None,
+            },
+            {
+                "prompt_text": "Classify the two-wheeler vehicle inside Region #E.",
+                "media_url": "/samples/helmet-two-wheeler.svg",
+                "options": ["Two-Wheeler", "Auto-Rickshaw", "Pedestrian", "Speed Sign"],
+                "is_gold": False,
+                "expected_label": None,
+            },
+        ],
+    },
 ]
 
 
@@ -168,6 +209,7 @@ def seed_demo_data(db: Session, reset: bool = False) -> tuple[Organization, int]
                     TaskItem(
                         batch_id=batch.id,
                         prompt_text=item["prompt_text"],
+                        media_url=item.get("media_url"),
                         options=item["options"],
                         is_gold=item["is_gold"],
                         expected_label=item["expected_label"],

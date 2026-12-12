@@ -38,14 +38,15 @@ def client(tmp_path: Path) -> Generator[TestClient, None, None]:
 def test_seed_is_idempotent_and_hides_gold_from_annotators(client: TestClient) -> None:
     res1 = client.post("/api/demo/seed")
     assert res1.status_code == 200
-    assert res1.json()["created_batches"] == 3
+    assert res1.json()["created_batches"] == 4
 
     res2 = client.post("/api/demo/seed")
     assert res2.status_code == 200
     assert res2.json()["created_batches"] == 0
 
     batches = client.get("/api/batches").json()
-    assert len(batches) == 3
+    assert len(batches) == 4
+    assert any(b["data_type"] == "image_classification" for b in batches)
 
     batch_id = batches[0]["id"]
     annotator_res = client.get(f"/api/batches/{batch_id}")

@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS task_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   batch_id UUID NOT NULL REFERENCES batches(id) ON DELETE CASCADE,
   prompt_text TEXT NOT NULL,
+  media_url TEXT,
   options JSONB NOT NULL,              -- e.g. ["Positive", "Negative", "Neutral"]
   is_gold BOOLEAN NOT NULL DEFAULT false, -- Hidden from Annotator UI
   expected_label TEXT,                 -- Set when is_gold = true

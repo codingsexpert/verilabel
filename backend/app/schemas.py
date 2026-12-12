@@ -26,6 +26,7 @@ class OrganizationRead(BaseModel):
 
 class TaskItemCreate(BaseModel):
     prompt_text: str = Field(min_length=3)
+    media_url: str | None = Field(default=None, max_length=500)
     options: list[str] = Field(min_length=2)
     is_gold: bool = False
     expected_label: str | None = None
@@ -48,6 +49,7 @@ class TaskItemAnnotatorRead(BaseModel):
     id: UUID
     batch_id: UUID
     prompt_text: str
+    media_url: str | None
     options: list[str]
     submitted_label: str | None
 
@@ -60,6 +62,7 @@ class TaskItemClientRead(BaseModel):
     id: UUID
     batch_id: UUID
     prompt_text: str
+    media_url: str | None
     options: list[str]
     is_gold: bool
     expected_label: str | None
@@ -69,7 +72,9 @@ class TaskItemClientRead(BaseModel):
 class BatchCreate(BaseModel):
     organization_id: UUID
     title: str = Field(min_length=3, max_length=255)
-    data_type: Literal["text_classification", "rlhf_ranking"] = "text_classification"
+    data_type: Literal[
+        "text_classification", "rlhf_ranking", "image_classification"
+    ] = "text_classification"
     items: list[TaskItemCreate] = Field(min_length=2)
 
     @model_validator(mode="after")
