@@ -1,0 +1,26 @@
+# Environment & secrets (NEVER commit Stripe or Supabase keys)
+.env
+.env.*
+!.env.example
+
+# Python / FastAPI
+backend/.venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+node_modules/
+.next/
+
+# Local databases & logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+.DS_Store
