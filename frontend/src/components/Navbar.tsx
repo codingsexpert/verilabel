@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Download, ShieldCheck, User } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, Download, LogOut, ShieldCheck, User } from "lucide-react";
 import {
   fetchAuthMe,
   fetchHealthStatus,
+  setAuthToken,
   type AuthSessionInfo,
   type HealthStatus,
 } from "@/lib/api";
+import { getSupabaseClient } from "@/lib/supabase";
 
 const NAV_ITEMS = [
   { href: "/", label: "Overview" },
@@ -19,9 +21,12 @@ const NAV_ITEMS = [
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [auth, setAuth] = useState<AuthSessionInfo | null>(null);
   const [checked, setChecked] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -38,6 +43,26 @@ export function Navbar() {
       active = false;
     };
   }, [pathname]);
+
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
+  async function handleSignOut() {
+    const sb = getSupabaseClient();
+    if (sb) await sb.auth.signOut();
+    setAuthToken(null);
+    setAuth({ authenticated: false, auth_enforced: false, role: "anonymous_dev" });
+    setMenuOpen(false);
+    router.push("/login");
+    router.refresh();
+  }
 
   return (
     <header className="sticky top-0 z-30 border-b border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
@@ -117,13 +142,62 @@ export function Navbar() {
             </span>
           </div>
 
-          <Link
-            href="/login"
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950"
-          >
-            <User className="h-3 w-3 text-zinc-500" />
-            <span>{auth?.authenticated ? auth.role : "Sign in"}</span>
-          </Link>
+          {auth?.authenticated ? (
+            <div ref={menuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-medium text-zinc-800 transition-colors hover:bg-zinc-100"
+              >
+                <User className="h-3 w-3 text-zinc-600" />
+                <span className="max-w-[120px] truncate">
+                  {auth.email || auth.phone || auth.role}
+                </span>
+                <ChevronDown className="h-3 w-3 text-zinc-400" />
+              </button>
+
+              {menuOpen && (
+                <div className="absolute right-0 z-40 mt-2 w-60 rounded-xl border border-zinc-200 bg-white p-2 shadow-lg">
+                  <div className="border-b border-zinc-100 px-2.5 py-2">
+                    <p className="truncate text-xs font-semibold text-zinc-950">
+                      {auth.email || auth.phone}
+                    </p>
+                    <p className="mt-0.5 text-[11px] capitalize text-zinc-500">
+                      Role: {auth.role}
+                    </p>
+                  </div>
+
+                  <div className="mt-1 flex flex-col gap-0.5">
+                    <Link
+                      href={auth.role === "annotator" ? "/workbench" : "/client"}
+                      onClick={() => setMenuOpen(false)}
+                      className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950"
+                    >
+                      {auth.role === "annotator"
+                        ? "Open Workbench"
+                        : "Open Client Portal"}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={handleSignOut}
+                      className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-rose-700 hover:bg-rose-50"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      Sign out
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950"
+            >
+              <User className="h-3 w-3 text-zinc-500" />
+              <span>Sign in</span>
+            </Link>
+          )}
         </div>
       </div>
 
