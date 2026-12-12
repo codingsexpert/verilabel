@@ -29,55 +29,55 @@ export default function AnnotatorWorkbenchPage() {
   const [detail, setDetail] = useState<BatchAnnotatorDetail | null>(null);
   const [selections, setSelections] = useState<Record<string, string>>({});
   const [loadingList, setLoadingList] = useState(true);
-  const [loadingDetail, setLoadingDetail] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitResult, setSubmitResult] = useState<BatchSubmitResult | null>(
     null
   );
   const [error, setError] = useState<string | null>(null);
 
-  const loadBatches = useCallback(async (preferId?: string) => {
-    setLoadingList(true);
-    setError(null);
-    try {
-      let orgs = await fetchOrgs();
-      if (orgs.length === 0) {
-        await seedDemo(false);
-        orgs = await fetchOrgs();
-      }
-      const primaryOrg = orgs[0];
-      const list = primaryOrg ? await fetchBatches(primaryOrg.id) : [];
-      setBatches(list);
-
-      const target =
-        (preferId && list.find((b) => b.id === preferId)) ||
-        list.find((b) => b.status === "pending") ||
-        list[0] ||
-        null;
-      setSelectedBatchId(target ? target.id : null);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Failed to load workbench batches."
-      );
-    } finally {
-      setLoadingList(false);
+  const fetchQueue = useCallback(async (preferId?: string) => {
+    let orgs = await fetchOrgs();
+    if (orgs.length === 0) {
+      await seedDemo(false);
+      orgs = await fetchOrgs();
     }
+    const primaryOrg = orgs[0];
+    const list = primaryOrg ? await fetchBatches(primaryOrg.id) : [];
+    const target =
+      (preferId && list.find((b) => b.id === preferId)) ||
+      list.find((b) => b.status === "pending") ||
+      list[0] ||
+      null;
+    return { list, targetId: target ? target.id : null };
   }, []);
 
   useEffect(() => {
-    loadBatches();
-  }, [loadBatches]);
+    let active = true;
+    fetchQueue()
+      .then(({ list, targetId }) => {
+        if (!active) return;
+        setBatches(list);
+        setSelectedBatchId(targetId);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load workbench batches."
+        );
+      })
+      .finally(() => {
+        if (active) setLoadingList(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [fetchQueue]);
 
   useEffect(() => {
-    if (!selectedBatchId) {
-      setDetail(null);
-      return;
-    }
+    if (!selectedBatchId) return;
     let active = true;
-    setLoadingDetail(true);
-    setError(null);
     fetchBatchAnnotator(selectedBatchId)
       .then((data) => {
         if (!active) return;
@@ -95,38 +95,43 @@ export default function AnnotatorWorkbenchPage() {
         setError(
           err instanceof Error ? err.message : "Failed to load batch tasks."
         );
-      })
-      .finally(() => {
-        if (active) setLoadingDetail(false);
       });
     return () => {
       active = false;
     };
   }, [selectedBatchId]);
 
+  const activeDetail =
+    selectedBatchId && detail?.id === selectedBatchId ? detail : null;
+  const loadingDetail = Boolean(selectedBatchId && !activeDetail && !error);
+
   function selectBatch(batchId: string) {
     setSubmitResult(null);
+    setError(null);
     setSelectedBatchId(batchId);
   }
 
   function chooseOption(taskItemId: string, option: string) {
-    if (!detail || detail.status !== "pending") return;
+    if (!activeDetail || activeDetail.status !== "pending") return;
     setSelections((prev) => ({ ...prev, [taskItemId]: option }));
   }
 
   async function handleSubmit() {
-    if (!detail) return;
+    if (!activeDetail) return;
     setSubmitting(true);
     setError(null);
     try {
-      const payload = detail.task_items.map((item) => ({
+      const payload = activeDetail.task_items.map((item) => ({
         task_item_id: item.id,
         submitted_label: selections[item.id] || "",
       }));
-      const res = await submitBatchLabels(detail.id, payload);
+      const res = await submitBatchLabels(activeDetail.id, payload);
       setSubmitResult(res);
-      await loadBatches(detail.id);
-      const refreshed = await fetchBatchAnnotator(detail.id);
+      const [{ list }, refreshed] = await Promise.all([
+        fetchQueue(activeDetail.id),
+        fetchBatchAnnotator(activeDetail.id),
+      ]);
+      setBatches(list);
       setDetail(refreshed);
     } catch (err) {
       setError(
@@ -137,12 +142,12 @@ export default function AnnotatorWorkbenchPage() {
     }
   }
 
-  const totalTasks = detail?.task_items.length ?? 0;
-  const completedTasks = detail
-    ? detail.task_items.filter((item) => Boolean(selections[item.id])).length
+  const totalTasks = activeDetail?.task_items.length ?? 0;
+  const completedTasks = activeDetail
+    ? activeDetail.task_items.filter((item) => Boolean(selections[item.id])).length
     : 0;
   const allLabelled = totalTasks > 0 && completedTasks === totalTasks;
-  const isEditable = detail?.status === "pending";
+  const isEditable = activeDetail?.status === "pending";
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 bg-white px-6 py-8">
@@ -300,7 +305,7 @@ export default function AnnotatorWorkbenchPage() {
 
         {/* Active Batch Labelling Workspace */}
         <section className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-6">
-          {!detail || loadingDetail ? (
+          {!activeDetail || loadingDetail ? (
             <p className="py-10 text-center text-xs text-zinc-500">
               {loadingDetail
                 ? "Loading batch tasks..."
@@ -312,14 +317,14 @@ export default function AnnotatorWorkbenchPage() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2.5">
                     <h2 className="text-base font-semibold text-zinc-950">
-                      {detail.title}
+                      {activeDetail.title}
                     </h2>
-                    <StatusBadge status={detail.status} />
+                    <StatusBadge status={activeDetail.status} />
                   </div>
                   <p className="mt-1 text-xs text-zinc-500">
                     Task type:{" "}
                     <span className="font-mono text-zinc-700">
-                      {detail.data_type}
+                      {activeDetail.data_type}
                     </span>{" "}
                     · Progress:{" "}
                     <span className="font-mono font-medium text-zinc-900">
@@ -355,7 +360,7 @@ export default function AnnotatorWorkbenchPage() {
 
               {/* Task Items List */}
               <div className="flex flex-col gap-3">
-                {detail.task_items.map((item, idx) => {
+                {activeDetail.task_items.map((item, idx) => {
                   const picked = selections[item.id];
                   return (
                     <div
