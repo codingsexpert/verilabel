@@ -4,6 +4,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth import AuthContext, require_client_role
+from app.config import settings
 from app.db import get_db
 from app.models import Organization
 from app.schemas import OrganizationCreate, OrganizationRead
@@ -22,7 +24,9 @@ def list_organizations(db: Session = Depends(get_db)) -> list[Organization]:
 
 @router.post("/orgs", response_model=OrganizationRead, status_code=status.HTTP_201_CREATED)
 def create_organization(
-    payload: OrganizationCreate, db: Session = Depends(get_db)
+    payload: OrganizationCreate,
+    _: AuthContext | None = Depends(require_client_role),
+    db: Session = Depends(get_db),
 ) -> Organization:
     """Create a new AI lab client workspace."""
     existing = db.scalar(
@@ -63,6 +67,11 @@ def trigger_demo_seed(
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     """Seed (or optionally reset) the demo AI lab organization and sample batches."""
+    if settings.is_production:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Demo seed endpoint is disabled in production.",
+        )
     org, created_batches = seed_demo_data(db, reset=reset)
     return {
         "organization_id": str(org.id),

@@ -8,6 +8,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.auth import (
+    AuthContext,
+    enforce_rate_limit,
+    get_optional_user,
+    require_client_role,
+)
 from app.config import settings
 from app.db import get_db
 from app.models import Batch, CreditNoteRecord, Organization, TaskItem, utc_now
@@ -49,7 +55,12 @@ def list_batches(
 
 
 @router.post("/batches", response_model=BatchClientRead, status_code=status.HTTP_201_CREATED)
-def create_batch(payload: BatchCreate, db: Session = Depends(get_db)) -> Batch:
+def create_batch(
+    payload: BatchCreate,
+    _: AuthContext | None = Depends(require_client_role),
+    __: None = Depends(enforce_rate_limit("create_batch", 30, 60)),
+    db: Session = Depends(get_db),
+) -> Batch:
     """Create a labelling batch containing tasks and hidden Gold benchmark items."""
     org = db.get(Organization, payload.organization_id)
     if org is None:
@@ -96,9 +107,15 @@ def create_batch(payload: BatchCreate, db: Session = Depends(get_db)) -> Batch:
 def get_batch(
     batch_id: UUID,
     view: Literal["annotator", "client"] = Query(default="annotator"),
+    user: AuthContext | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> BatchClientRead | BatchAnnotatorRead:
     """Fetch a batch. Annotator view strictly omits Gold benchmark flags and answers."""
+    if view == "client" and user is not None and user.role not in {"client", "admin"}:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Annotators cannot access client Gold benchmark answers.",
+        )
     batch = db.scalar(
         select(Batch)
         .options(selectinload(Batch.task_items))
@@ -118,6 +135,8 @@ def get_batch(
 @router.post("/batches/{batch_id}/ai-suggest", response_model=AISuggestResponse)
 def ai_suggest_batch_labels(
     batch_id: UUID,
+    _: AuthContext | None = Depends(get_optional_user),
+    __: None = Depends(enforce_rate_limit("ai_suggest", 20, 60)),
     db: Session = Depends(get_db),
 ) -> AISuggestResponse:
     """Suggest candidate labels via Gemini API without exposing Gold flags."""
@@ -262,6 +281,7 @@ def submit_batch_labels(
 def reject_delivered_batch(
     batch_id: UUID,
     payload: BatchRejectRequest,
+    _: AuthContext | None = Depends(require_client_role),
     db: Session = Depends(get_db),
 ) -> BatchRejectResponse:
     """Reject a delivered verified batch after client QA audit and issue Stripe Credit Note."""
@@ -339,6 +359,7 @@ def reject_delivered_batch(
 def export_verified_batch(
     batch_id: UUID,
     format: Literal["json", "csv"] = Query(default="json"),
+    _: AuthContext | None = Depends(require_client_role),
     db: Session = Depends(get_db),
 ) -> Response:
     """Export QA-verified labels as JSON or CSV for AI model training."""

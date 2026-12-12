@@ -28,6 +28,21 @@ class Settings(BaseSettings):
     label_price_cents: int = 50
     qa_pass_threshold: float = 0.80
     frontend_url: str = "http://localhost:3000"
+    environment: str = "development"
+    auth_required: bool = False
+    auth_jwt_secret: str = "verilabel-dev-secret-change-in-prod"
+    supabase_url: str = "https://pyvatdleyxmkxqxidesf.supabase.co"
+    supabase_publishable_key: str = ""
+
+    @property
+    def is_production(self) -> bool:
+        """Return True when running in production mode."""
+        return self.environment.strip().lower() == "production"
+
+    @property
+    def is_auth_enforced(self) -> bool:
+        """Require Bearer auth on protected endpoints in production or when explicitly enabled."""
+        return self.is_production or self.auth_required
 
     @property
     def is_gemini_configured(self) -> bool:

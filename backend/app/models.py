@@ -176,3 +176,29 @@ class WebhookEvent(Base):
     processed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
+
+
+class UserAccount(Base):
+    """Authenticated user account mapped to an Organization and RBAC role."""
+
+    __tablename__ = "user_accounts"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    supabase_uid: Mapped[str | None] = mapped_column(
+        String(128), unique=True, nullable=True
+    )
+    email: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
+    role: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="client"
+    )  # client | annotator | admin
+    organization_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )

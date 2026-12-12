@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import ALLOWED_ORIGIN_REGEX, settings
 from app.db import init_db
+from app.routers.auth_routes import router as auth_router
 from app.routers.batches import router as batches_router
 from app.routers.orgs import router as orgs_router
 from app.routers.stripe_routes import router as stripe_router
@@ -36,6 +37,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth_router)
 app.include_router(orgs_router)
 app.include_router(batches_router)
 app.include_router(stripe_router)

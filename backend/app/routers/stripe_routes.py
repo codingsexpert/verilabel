@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.auth import AuthContext, require_client_role
 from app.config import ALLOWED_ORIGIN_REGEX, settings
 from app.db import get_db
 from app.models import Organization
@@ -55,6 +56,7 @@ def _get_org_or_404(org_id: UUID, db: Session) -> Organization:
 def start_checkout(
     payload: OrgActionRequest,
     request: Request,
+    _: AuthContext | None = Depends(require_client_role),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     """Create a Stripe Hosted Checkout Session for the metered subscription."""
@@ -101,6 +103,7 @@ def sync_session_after_redirect(
 @router.post("/finalize-demo-invoice")
 def finalize_demo_cycle_invoice(
     payload: OrgActionRequest,
+    _: AuthContext | None = Depends(require_client_role),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     """Close and finalize a Stripe invoice for un-invoiced verified batches."""
@@ -120,6 +123,7 @@ def finalize_demo_cycle_invoice(
 @router.get("/billing-summary")
 def billing_summary(
     organization_id: UUID = Query(...),
+    _: AuthContext | None = Depends(require_client_role),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     """Return live Stripe meter summaries, upcoming invoice, credit notes, and webhook logs."""

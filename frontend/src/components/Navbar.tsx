@@ -3,8 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Download, ShieldCheck } from "lucide-react";
-import { fetchHealthStatus, type HealthStatus } from "@/lib/api";
+import { Download, ShieldCheck, User } from "lucide-react";
+import {
+  fetchAuthMe,
+  fetchHealthStatus,
+  type AuthSessionInfo,
+  type HealthStatus,
+} from "@/lib/api";
 
 const NAV_ITEMS = [
   { href: "/", label: "Overview" },
@@ -15,13 +20,18 @@ const NAV_ITEMS = [
 export function Navbar() {
   const pathname = usePathname();
   const [health, setHealth] = useState<HealthStatus | null>(null);
+  const [auth, setAuth] = useState<AuthSessionInfo | null>(null);
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
     let active = true;
-    fetchHealthStatus().then((data) => {
+    Promise.all([
+      fetchHealthStatus(),
+      fetchAuthMe().catch(() => null),
+    ]).then(([healthData, authData]) => {
       if (!active) return;
-      setHealth(data);
+      setHealth(healthData);
+      setAuth(authData);
       setChecked(true);
     });
     return () => {
@@ -106,6 +116,14 @@ export function Navbar() {
                   : "..."}
             </span>
           </div>
+
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950"
+          >
+            <User className="h-3 w-3 text-zinc-500" />
+            <span>{auth?.authenticated ? auth.role : "Sign in"}</span>
+          </Link>
         </div>
       </div>
 

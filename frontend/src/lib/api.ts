@@ -168,12 +168,30 @@ export interface BillingSummary {
   }>;
 }
 
+const TOKEN_STORAGE_KEY = "verilabel_access_token";
+
+export function getAuthToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(TOKEN_STORAGE_KEY);
+}
+
+export function setAuthToken(token: string | null): void {
+  if (typeof window === "undefined") return;
+  if (token) {
+    window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+  } else {
+    window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+  }
+}
+
 async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getAuthToken();
   const res = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     cache: "no-store",
     headers: {
       "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init?.headers || {}),
     },
   });
@@ -342,6 +360,40 @@ export function exportBatchUrl(
   format: "json" | "csv"
 ): string {
   return `${API_BASE_URL}/api/batches/${batchId}/export?format=${format}`;
+}
+
+export interface AuthSessionInfo {
+  authenticated: boolean;
+  auth_enforced: boolean;
+  email?: string;
+  role: string;
+  organization_id?: string | null;
+}
+
+export function fetchAuthMe(): Promise<AuthSessionInfo> {
+  return apiRequest("/api/auth/me");
+}
+
+export async function devLogin(
+  email: string,
+  role: "client" | "annotator"
+): Promise<{
+  access_token: string;
+  role: string;
+  email: string;
+  organization_id: string | null;
+}> {
+  const res = await apiRequest<{
+    access_token: string;
+    role: string;
+    email: string;
+    organization_id: string | null;
+  }>("/api/auth/dev-login", {
+    method: "POST",
+    body: JSON.stringify({ email, role }),
+  });
+  setAuthToken(res.access_token);
+  return res;
 }
 
 export function formatUsd(cents: number): string {
