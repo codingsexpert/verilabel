@@ -34,13 +34,21 @@ def reset_engine() -> None:
     _session_factory = None
 
 
+LOCAL_FALLBACK_DB_URL = "sqlite:///./verilabel_local.db"
+
+
+def get_effective_database_url() -> str:
+    """Return configured Supabase/PostgreSQL URL or local SQLite fallback for dev."""
+    if settings.is_database_configured:
+        return normalize_database_url(settings.database_url)
+    return LOCAL_FALLBACK_DB_URL
+
+
 def get_engine() -> Engine:
     """Create or return a cached SQLAlchemy engine."""
     global _engine, _session_factory
     if _engine is None:
-        if not settings.is_database_configured:
-            raise RuntimeError("DATABASE_URL is not configured yet.")
-        normalized_url = normalize_database_url(settings.database_url)
+        normalized_url = get_effective_database_url()
         connect_args = (
             {"check_same_thread": False}
             if normalized_url.startswith("sqlite")

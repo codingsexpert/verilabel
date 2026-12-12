@@ -13,9 +13,8 @@ from app.routers.webhooks import router as webhooks_router
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    """Ensure tables exist when DATABASE_URL is configured."""
-    if settings.is_database_configured:
-        init_db()
+    """Ensure database tables exist on startup."""
+    init_db()
     yield
 
 
@@ -48,5 +47,8 @@ def health_check() -> dict[str, object]:
         "service": "verilabel-api",
         "stripe_configured": settings.is_stripe_configured,
         "database_configured": settings.is_database_configured,
+        "database_mode": (
+            "configured" if settings.is_database_configured else "local_sqlite_fallback"
+        ),
         "meter_event_name": settings.stripe_meter_event_name,
     }
