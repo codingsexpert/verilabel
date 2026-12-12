@@ -37,8 +37,8 @@ export function Navbar() {
             href="/"
             className="inline-flex items-center gap-2.5 text-[15px] font-semibold tracking-tight text-slate-900"
           >
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-white">
-              <ShieldCheck className="h-4 w-4 text-emerald-400" />
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-xs">
+              <ShieldCheck className="h-4 w-4 text-white" />
             </span>
             VeriLabel
           </Link>
@@ -53,7 +53,7 @@ export function Navbar() {
                   aria-current={active ? "page" : undefined}
                   className={`relative rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
                     active
-                      ? "bg-slate-100 text-slate-950"
+                      ? "bg-indigo-50 text-indigo-700"
                       : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                   }`}
                 >

@@ -334,7 +334,7 @@ export default function AnnotatorWorkbenchPage() {
                   onClick={() => selectBatch(b.id)}
                   className={`flex flex-col items-start gap-2 rounded-xl border px-3.5 py-3 text-left transition-all duration-150 ${
                     selected
-                      ? "border-slate-900 bg-white text-slate-950 ring-1 ring-slate-900 shadow-xs"
+                      ? "border-indigo-600 bg-white text-slate-950 ring-1 ring-indigo-600 shadow-xs"
                       : "border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50/70 hover:text-slate-950"
                   }`}
                 >
@@ -423,7 +423,7 @@ export default function AnnotatorWorkbenchPage() {
                         type="button"
                         disabled={!allLabelled || submitting}
                         onClick={handleSubmit}
-                        className="taste-btn inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-4 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-35"
+                        className="taste-btn inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-35"
                       >
                         <Send className="h-3.5 w-3.5" />
                         {submitting ? "Checking..." : "Submit Batch"}
@@ -434,9 +434,9 @@ export default function AnnotatorWorkbenchPage() {
               </div>
 
               {/* Clean Progress Bar */}
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                 <div
-                  className="h-full rounded-full bg-teal-600 transition-all duration-300"
+                  className="h-full rounded-full bg-indigo-600 transition-all duration-300"
                   style={{
                     width: `${
                       totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0

@@ -306,7 +306,7 @@ function ClientPortalInner() {
             type="button"
             onClick={handleCheckout}
             disabled={checkoutBusy || !org}
-            className="taste-btn inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+            className="taste-btn inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white shadow-xs hover:bg-indigo-700 disabled:opacity-50"
           >
             <CreditCard className="h-3.5 w-3.5" />
             {checkoutBusy
@@ -364,8 +364,8 @@ function ClientPortalInner() {
         <div className="taste-card rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs hover:border-slate-300">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-zinc-500">Stripe Meter Units</p>
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-950 text-white">
-              <Gauge className="h-3.5 w-3.5 text-teal-400" />
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-white">
+              <Gauge className="h-3.5 w-3.5 text-white" />
             </span>
           </div>
           <p className="mt-2.5 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
