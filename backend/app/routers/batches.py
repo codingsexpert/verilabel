@@ -9,6 +9,8 @@ from app.config import settings
 from app.db import get_db
 from app.models import Batch, CreditNoteRecord, Organization, TaskItem, utc_now
 from app.schemas import (
+    AISuggestItem,
+    AISuggestResponse,
     BatchAnnotatorRead,
     BatchClientRead,
     BatchCreate,
@@ -19,6 +21,7 @@ from app.schemas import (
     BatchSummaryRead,
     CreditNoteRead,
 )
+from app.services.ai_suggest import suggest_labels_for_batch
 from app.services.qa_gate import evaluate_batch_quality
 from app.services.stripe_service import (
     StripeConfigurationError,
@@ -107,6 +110,44 @@ def get_batch(
     if view == "client":
         return BatchClientRead.model_validate(batch)
     return BatchAnnotatorRead.model_validate(batch)
+
+
+@router.post("/batches/{batch_id}/ai-suggest", response_model=AISuggestResponse)
+def ai_suggest_batch_labels(
+    batch_id: UUID,
+    db: Session = Depends(get_db),
+) -> AISuggestResponse:
+    """Suggest candidate labels via Gemini API without exposing Gold flags."""
+    batch = db.scalar(
+        select(Batch)
+        .options(selectinload(Batch.task_items))
+        .where(Batch.id == batch_id)
+    )
+    if batch is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Batch not found.",
+        )
+
+    if batch.status != "pending":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="AI pre-labelling is only available for pending batches.",
+        )
+
+    result = suggest_labels_for_batch(batch.task_items)
+    return AISuggestResponse(
+        batch_id=batch.id,
+        source=result.source,
+        model=result.model,
+        suggestions=[
+            AISuggestItem(
+                task_item_id=item.task_item_id,
+                suggested_label=item.suggested_label,
+            )
+            for item in result.suggestions
+        ],
+    )
 
 
 @router.post("/batches/{batch_id}/submit", response_model=BatchSubmitResponse)

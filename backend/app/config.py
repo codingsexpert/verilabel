@@ -16,9 +16,17 @@ class Settings(BaseSettings):
     stripe_metered_price_id: str = ""
     stripe_meter_id: str = ""
     stripe_meter_event_name: str = "verified_labels_submitted"
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-flash-lite-latest"
     label_price_cents: int = 50
     qa_pass_threshold: float = 0.80
     frontend_url: str = "http://localhost:3000"
+
+    @property
+    def is_gemini_configured(self) -> bool:
+        """Return True when a Gemini API key is configured."""
+        key = self.gemini_api_key.strip()
+        return bool(key) and "replace_me" not in key
 
     @property
     def is_stripe_configured(self) -> bool:

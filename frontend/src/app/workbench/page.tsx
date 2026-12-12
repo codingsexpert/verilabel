@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   CheckCircle2,
+  Cpu,
   Lock,
   Send,
   ShieldAlert,
@@ -18,6 +19,7 @@ import {
   formatUsd,
   seedDemo,
   submitBatchLabels,
+  suggestBatchLabels,
   type BatchAnnotatorDetail,
   type BatchSubmitResult,
   type BatchSummary,
@@ -31,6 +33,8 @@ export default function AnnotatorWorkbenchPage() {
   const [selections, setSelections] = useState<Record<string, string>>({});
   const [loadingList, setLoadingList] = useState(true);
   const [focusedIndex, setFocusedIndex] = useState(0);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiNote, setAiNote] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitResult, setSubmitResult] = useState<BatchSubmitResult | null>(
     null
@@ -109,6 +113,7 @@ export default function AnnotatorWorkbenchPage() {
 
   function selectBatch(batchId: string) {
     setSubmitResult(null);
+    setAiNote(null);
     setError(null);
     setFocusedIndex(0);
     setSelectedBatchId(batchId);
@@ -153,6 +158,32 @@ export default function AnnotatorWorkbenchPage() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeDetail, focusedIndex, chooseOption]);
+
+  async function handleAiSuggest() {
+    if (!activeDetail) return;
+    setAiBusy(true);
+    setError(null);
+    setAiNote(null);
+    try {
+      const res = await suggestBatchLabels(activeDetail.id);
+      const next: Record<string, string> = { ...selections };
+      for (const s of res.suggestions) {
+        next[s.task_item_id] = s.suggested_label;
+      }
+      setSelections(next);
+      setAiNote(
+        res.source === "gemini"
+          ? `Pre-filled ${res.suggestions.length} suggestions via ${res.model}. Review before submitting.`
+          : `Pre-filled ${res.suggestions.length} suggestions via local matcher. Review before submitting.`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to run AI pre-label."
+      );
+    } finally {
+      setAiBusy(false);
+    }
+  }
 
   async function handleSubmit() {
     if (!activeDetail) return;
@@ -372,17 +403,35 @@ export default function AnnotatorWorkbenchPage() {
                 </div>
 
                 {isEditable && (
-                  <button
-                    type="button"
-                    disabled={!allLabelled || submitting}
-                    onClick={handleSubmit}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-medium text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    <Send className="h-3.5 w-3.5" />
-                    {submitting ? "Running QA Gate..." : "Submit Batch"}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={aiBusy || submitting}
+                      onClick={handleAiSuggest}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-45"
+                    >
+                      <Cpu className="h-3.5 w-3.5 text-zinc-600" />
+                      {aiBusy ? "Pre-Labelling..." : "AI Pre-Label"}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={!allLabelled || submitting}
+                      onClick={handleSubmit}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-medium text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      {submitting ? "Running QA Gate..." : "Submit Batch"}
+                    </button>
+                  </div>
                 )}
               </div>
+
+              {aiNote && (
+                <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-700">
+                  {aiNote}
+                </div>
+              )}
 
               {/* Progress Bar */}
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">

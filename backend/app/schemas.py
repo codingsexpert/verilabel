@@ -180,3 +180,15 @@ class BatchRejectResponse(BaseModel):
     status: str
     credit_note: CreditNoteRead
     message: str
+
+
+class AISuggestItem(BaseModel):
+    task_item_id: str
+    suggested_label: str
+
+
+class AISuggestResponse(BaseModel):
+    batch_id: UUID
+    source: str
+    model: str | None
+    suggestions: list[AISuggestItem]

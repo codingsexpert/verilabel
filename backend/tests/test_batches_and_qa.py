@@ -195,3 +195,22 @@ def test_qa_gate_passes_bills_non_gold_and_reject_issues_credit(
     notes = client.get(f"/api/credit-notes?organization_id={org_id}").json()
     assert len(notes) == 1
     assert notes[0]["batch_id"] == batch_id
+
+
+def test_ai_suggest_returns_valid_options_only(client: TestClient) -> None:
+    seed = client.post("/api/demo/seed").json()
+    org_id = seed["organization_id"]
+    batches = client.get(f"/api/batches?organization_id={org_id}").json()
+    batch_id = batches[0]["id"]
+
+    batch_detail = client.get(f"/api/batches/{batch_id}").json()
+    options_by_id = {
+        item["id"]: set(item["options"]) for item in batch_detail["task_items"]
+    }
+
+    ai_res = client.post(f"/api/batches/{batch_id}/ai-suggest")
+    assert ai_res.status_code == 200
+    body = ai_res.json()
+    assert len(body["suggestions"]) == len(options_by_id)
+    for s in body["suggestions"]:
+        assert s["suggested_label"] in options_by_id[s["task_item_id"]]

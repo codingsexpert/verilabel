@@ -240,6 +240,17 @@ export function submitBatchLabels(
   });
 }
 
+export function suggestBatchLabels(batchId: string): Promise<{
+  batch_id: string;
+  source: string;
+  model: string | null;
+  suggestions: Array<{ task_item_id: string; suggested_label: string }>;
+}> {
+  return apiRequest(`/api/batches/${batchId}/ai-suggest`, {
+    method: "POST",
+  });
+}
+
 export function createBatch(payload: {
   organization_id: string;
   title: string;
