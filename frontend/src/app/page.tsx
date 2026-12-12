@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Download } from "lucide-react";
 import { VeriLabelPreviewStage } from "@/components/stageshow/VeriLabelPreviewStage";
 
 export default function Home() {
@@ -19,7 +20,7 @@ export default function Home() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/client"
             className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-medium text-white hover:bg-teal-800"
@@ -32,6 +33,14 @@ export default function Home() {
           >
             Open Workbench
           </Link>
+          <a
+            href="/VeriLabel_Hackathon_Deck.pptx"
+            download="VeriLabel_Hackathon_Deck.pptx"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download PPT
+          </a>
         </div>
       </section>
 
