@@ -232,7 +232,7 @@ export default function AnnotatorWorkbenchPage() {
   const currentTask = activeDetail?.task_items[focusedIndex] ?? null;
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-5 py-9 sm:px-6">
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-5 py-8 sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
@@ -307,7 +307,7 @@ export default function AnnotatorWorkbenchPage() {
         </section>
       )}
 
-      <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
         {/* Quiet Batch Queue Sidebar */}
         <aside className="flex flex-col gap-1 self-start">
           <p className="px-2.5 pb-2 text-xs font-medium text-zinc-400">
@@ -334,8 +334,8 @@ export default function AnnotatorWorkbenchPage() {
                   onClick={() => selectBatch(b.id)}
                   className={`flex flex-col items-start gap-2 rounded-xl border px-3.5 py-3 text-left transition-all duration-150 ${
                     selected
-                      ? "border-zinc-950 bg-zinc-950 text-white shadow-xs"
-                      : "border-zinc-200/80 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
+                      ? "border-slate-900 bg-white text-slate-950 ring-1 ring-slate-900 shadow-xs"
+                      : "border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50/70 hover:text-slate-950"
                   }`}
                 >
                   <span className="line-clamp-2 text-[13px] font-medium">
@@ -343,11 +343,7 @@ export default function AnnotatorWorkbenchPage() {
                   </span>
                   <div className="flex w-full items-center justify-between gap-2">
                     <StatusBadge status={b.status} />
-                    <span
-                      className={`font-mono text-[11px] tabular-nums ${
-                        selected ? "text-zinc-300" : "text-zinc-500"
-                      }`}
-                    >
+                    <span className="font-mono text-[11px] tabular-nums text-slate-500">
                       {b.total_items} items
                     </span>
                   </div>

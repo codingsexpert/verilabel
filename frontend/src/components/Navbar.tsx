@@ -30,15 +30,15 @@ export function Navbar() {
   }, [pathname]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/90 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-5 sm:px-6">
-        <div className="flex items-center gap-6">
+    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
+        <div className="flex items-center gap-8">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-[15px] font-semibold tracking-tight text-zinc-950"
+            className="inline-flex items-center gap-2.5 text-[15px] font-semibold tracking-tight text-slate-900"
           >
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-950 text-white shadow-xs">
-              <ShieldCheck className="h-4 w-4 text-teal-400" />
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-white">
+              <ShieldCheck className="h-4 w-4 text-emerald-400" />
             </span>
             VeriLabel
           </Link>
@@ -51,10 +51,10 @@ export function Navbar() {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
+                  className={`relative rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
                     active
-                      ? "bg-zinc-950 text-white"
-                      : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950"
+                      ? "bg-slate-100 text-slate-950"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                   }`}
                 >
                   {item.label}
@@ -64,23 +64,23 @@ export function Navbar() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-3 text-xs">
+        <div className="flex items-center gap-2.5 text-xs">
           <a
             href="/VeriLabel_Hackathon_Deck.pptx"
             download="VeriLabel_Hackathon_Deck.pptx"
-            className="hidden items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 font-medium text-zinc-700 transition-colors duration-150 hover:bg-zinc-50 hover:text-zinc-950 sm:inline-flex"
+            className="hidden items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 hover:text-slate-950 sm:inline-flex"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="h-3.5 w-3.5 text-slate-500" />
             Pitch Deck
           </a>
 
           <div
             className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
               health
-                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                ? "border-emerald-200 bg-emerald-50/80 text-emerald-800"
                 : checked
                   ? "border-rose-200 bg-rose-50 text-rose-800"
-                  : "border-zinc-200 bg-zinc-50 text-zinc-500"
+                  : "border-slate-200 bg-slate-50 text-slate-500"
             }`}
             title={
               health
@@ -96,7 +96,7 @@ export function Navbar() {
                   ? "bg-emerald-500"
                   : checked
                     ? "bg-rose-500"
-                    : "bg-zinc-400"
+                    : "bg-slate-400"
               }`}
             />
             <span className="hidden sm:inline">

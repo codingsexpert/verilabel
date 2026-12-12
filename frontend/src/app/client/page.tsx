@@ -242,7 +242,7 @@ function ClientPortalInner() {
   const pendingCount = batches.filter((b) => b.status === "pending").length;
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-7 px-5 py-9 sm:px-6">
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-5 py-8 sm:px-8">
       {banner && (
         <div
           className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-[13px] ${
@@ -415,8 +415,10 @@ function ClientPortalInner() {
         </div>
       )}
 
+      {/* Two-Column Command Center: Batches + Live Stripe Ledger */}
+      <div className="grid items-start gap-6 xl:grid-cols-[1.35fr_1fr]">
       {/* Batches Table */}
-      <section className="rounded-2xl border border-zinc-200 bg-white shadow-2xs">
+      <section className="rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5">
           <h2 className="text-sm font-semibold text-zinc-950">
             Your Labelling Batches
@@ -605,6 +607,7 @@ function ClientPortalInner() {
         finalizing={finalizing}
         hasUninvoicedVerified={hasUninvoicedVerified}
       />
+      </div>
 
       {showCreateModal && org && (
         <CreateBatchModal

@@ -1,152 +1,127 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  Download,
-  ReceiptText,
-  ShieldCheck,
-  UploadCloud,
-} from "lucide-react";
+import { ArrowRight, Check, Download } from "lucide-react";
 import { VeriLabelPreviewStage } from "@/components/stageshow/VeriLabelPreviewStage";
-
-const ECONOMICS = [
-  {
-    value: "$0.50",
-    label: "Per verified non-gold label",
-    tone: "text-zinc-950",
-  },
-  {
-    value: "≥ 80%",
-    label: "Gold benchmark QA threshold",
-    tone: "text-teal-700",
-  },
-  {
-    value: "$0.00",
-    label: "Charged on failed batches",
-    tone: "text-rose-700",
-  },
-  {
-    value: "Auto",
-    label: "Stripe Credit Notes on reject",
-    tone: "text-zinc-950",
-  },
-];
 
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-12 px-5 py-12 sm:px-6">
-      <section className="flex flex-col gap-6">
-        <div className="inline-flex w-fit items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-medium text-zinc-700">
-          <span className="h-1.5 w-1.5 rounded-full bg-teal-600" />
-          Stripe Billing Meters · Gemini AI · Hidden Gold QA Gate
+    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-12 px-5 py-10 sm:px-8 lg:py-14">
+      {/* Asymmetric Above-the-Fold Product Hero */}
+      <section className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="flex flex-col gap-6 lg:col-span-5">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+              Quality-Gated AI Data Labelling
+            </p>
+            <h1 className="mt-2.5 text-3xl font-semibold tracking-tight text-slate-950 sm:text-[42px] sm:leading-[1.1]">
+              Stop paying for noisy AI training data.
+            </h1>
+            <p className="mt-4 text-[15px] leading-relaxed text-slate-600">
+              Embed hidden benchmark checks inside every labelling batch.
+              Verified batches bill{" "}
+              <span className="font-semibold text-slate-900 tabular-nums">
+                $0.50/label
+              </span>{" "}
+              via Stripe Billing Meters; failing batches stop at{" "}
+              <span className="font-semibold text-slate-900 tabular-nums">
+                $0.00
+              </span>
+              .
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/client"
+              className="group inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-[13px] font-medium text-white shadow-xs transition-all duration-150 hover:bg-slate-800"
+            >
+              Open Client Portal
+              <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
+            </Link>
+            <Link
+              href="/workbench"
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-medium text-slate-800 shadow-2xs transition-colors duration-150 hover:border-slate-300 hover:bg-slate-50"
+            >
+              Team Workbench
+            </Link>
+            <a
+              href="/VeriLabel_Hackathon_Deck.pptx"
+              download="VeriLabel_Hackathon_Deck.pptx"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-slate-600 transition-colors hover:text-slate-950"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Deck
+            </a>
+          </div>
+
+          <ul className="flex flex-col gap-2 border-t border-slate-200/80 pt-5 text-[13px] text-slate-600">
+            <li className="flex items-center gap-2">
+              <Check className="h-4 w-4 shrink-0 text-emerald-600" />
+              <span>Hidden Gold items stay invisible to annotators</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <Check className="h-4 w-4 shrink-0 text-emerald-600" />
+              <span>Gemini AI pre-labelling speeds up human review</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <Check className="h-4 w-4 shrink-0 text-emerald-600" />
+              <span>Rejected deliveries issue instant Stripe Credit Notes</span>
+            </li>
+          </ul>
         </div>
 
-        <div className="max-w-2xl">
-          <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 sm:text-[40px] sm:leading-[1.12]">
-            Pay only for data labels that pass quality checks.
-          </h1>
-          <p className="mt-3.5 text-[15px] leading-relaxed text-zinc-600">
-            AI teams send labelling batches with hidden benchmark answers.
-            Batches that fail accuracy cost{" "}
-            <span className="font-semibold text-zinc-950 tabular-nums">$0.00</span>,
-            and rejected deliveries turn into automatic Stripe credits on your
-            next invoice.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href="/client"
-            className="group inline-flex items-center gap-2 rounded-lg bg-zinc-950 px-4 py-2.5 text-[13px] font-medium text-white shadow-xs transition-all duration-150 hover:bg-zinc-800"
-          >
-            Open Client Portal
-            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
-          </Link>
-          <Link
-            href="/workbench"
-            className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2.5 text-[13px] font-medium text-zinc-800 transition-colors duration-150 hover:border-zinc-300 hover:bg-zinc-50"
-          >
-            Open Team Workbench
-          </Link>
-          <a
-            href="/VeriLabel_Hackathon_Deck.pptx"
-            download="VeriLabel_Hackathon_Deck.pptx"
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium text-zinc-600 transition-colors duration-150 hover:bg-zinc-100 hover:text-zinc-950"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Download Deck
-          </a>
-        </div>
-
-        <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-200/70 gap-px sm:grid-cols-4">
-          {ECONOMICS.map((item) => (
-            <div key={item.label} className="bg-white px-4 py-3.5">
-              <p className={`font-mono text-lg font-semibold tabular-nums ${item.tone}`}>
-                {item.value}
-              </p>
-              <p className="mt-0.5 text-xs text-zinc-600">{item.label}</p>
+        <div className="lg:col-span-7">
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-[0_8px_30px_rgb(15,23,42,0.06)]">
+            <div className="flex items-center justify-between px-2.5 pb-2 text-[11px] font-medium text-slate-500">
+              <span>Live QA & Stripe Meter Flow</span>
+              <span className="font-mono tabular-nums text-slate-700">
+                ≥ 80% Gold Gate
+              </span>
             </div>
-          ))}
+            <VeriLabelPreviewStage />
+          </div>
         </div>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-zinc-200 bg-white p-5 transition-colors duration-150 hover:border-zinc-300">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 text-zinc-900">
-              <UploadCloud className="h-4 w-4" />
-            </span>
-            <span className="font-mono text-xs font-medium text-teal-700">01</span>
+      {/* Architectural Workflow Breakdown (No 01/02/03 boxes) */}
+      <section className="rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="grid divide-y divide-slate-200/80 md:grid-cols-3 md:divide-x md:divide-y-0">
+          <div className="p-6">
+            <p className="text-xs font-medium text-slate-500">Client Portal</p>
+            <h2 className="mt-1 text-[15px] font-semibold text-slate-950">
+              Upload datasets with hidden Gold checks
+            </h2>
+            <p className="mt-2 text-[13px] leading-relaxed text-slate-600">
+              Import CSV or JSON batches, connect a card via Stripe Checkout,
+              and lock benchmark ground-truth answers that annotators never see.
+            </p>
           </div>
-          <h2 className="mt-4 text-sm font-semibold text-zinc-950">
-            Subscribe & send a batch
-          </h2>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-zinc-600">
-            Connect a card via Stripe Checkout ($0.50 per verified label) and
-            lock 1–2 hidden benchmark checks inside each batch.
-          </p>
-        </div>
 
-        <div className="rounded-xl border border-zinc-200 bg-white p-5 transition-colors duration-150 hover:border-zinc-300">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
-              <ShieldCheck className="h-4 w-4" />
-            </span>
-            <span className="font-mono text-xs font-medium text-teal-700">02</span>
+          <div className="p-6">
+            <p className="text-xs font-medium text-slate-500">Team Workbench</p>
+            <h2 className="mt-1 text-[15px] font-semibold text-slate-950">
+              AI-assisted labelling & instant QA gate
+            </h2>
+            <p className="mt-2 text-[13px] leading-relaxed text-slate-600">
+              Annotators label text, safety, or image items with Gemini AI
+              suggestions. Passing batches report verified units to Stripe
+              Meters; failing batches bill $0.00.
+            </p>
           </div>
-          <h2 className="mt-4 text-sm font-semibold text-zinc-950">
-            Team labels & quality gate runs
-          </h2>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-zinc-600">
-            Annotators label text, RLHF, or images with Gemini AI assist.
-            Passing batches bill via Stripe Meters; failing batches stop at $0.
-          </p>
-        </div>
 
-        <div className="rounded-xl border border-zinc-200 bg-white p-5 transition-colors duration-150 hover:border-zinc-300">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 text-zinc-900">
-              <ReceiptText className="h-4 w-4" />
-            </span>
-            <span className="font-mono text-xs font-medium text-teal-700">03</span>
+          <div className="p-6">
+            <p className="text-xs font-medium text-slate-500">
+              Automated Ledger
+            </p>
+            <h2 className="mt-1 text-[15px] font-semibold text-slate-950">
+              Export clean data or trigger Credit Notes
+            </h2>
+            <p className="mt-2 text-[13px] leading-relaxed text-slate-600">
+              Download verified labels as JSON or CSV. If any delivered batch
+              fails internal review later, one click issues a Stripe Credit
+              Note.
+            </p>
           </div>
-          <h2 className="mt-4 text-sm font-semibold text-zinc-950">
-            Download or reject for credit
-          </h2>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-zinc-600">
-            Export verified labels as JSON or CSV. If any delivered batch fails
-            audit later, reject it to issue an instant Stripe Credit Note.
-          </p>
         </div>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between text-xs text-zinc-600">
-          <span className="font-medium text-zinc-800">
-            How billing reacts to quality
-          </span>
-          <span className="font-mono tabular-nums">$0.50 / verified label</span>
-        </div>
-        <VeriLabelPreviewStage />
       </section>
     </main>
   );
