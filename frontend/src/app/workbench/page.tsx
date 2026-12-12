@@ -413,7 +413,7 @@ export default function AnnotatorWorkbenchPage() {
                         type="button"
                         disabled={aiBusy || submitting}
                         onClick={handleAiSuggest}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-1.5 text-xs font-medium text-teal-800 transition-colors duration-150 hover:bg-teal-100/80 disabled:opacity-45"
+                        className="taste-btn inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-1.5 text-xs font-medium text-teal-800 hover:bg-teal-100/80 disabled:opacity-45"
                       >
                         <Cpu className="h-3.5 w-3.5 text-teal-700" />
                         {aiBusy ? "Filling..." : "Gemini AI Pre-Label"}
@@ -423,7 +423,7 @@ export default function AnnotatorWorkbenchPage() {
                         type="button"
                         disabled={!allLabelled || submitting}
                         onClick={handleSubmit}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-4 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-35"
+                        className="taste-btn inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-4 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-35"
                       >
                         <Send className="h-3.5 w-3.5" />
                         {submitting ? "Checking..." : "Submit Batch"}

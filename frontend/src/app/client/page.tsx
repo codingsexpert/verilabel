@@ -285,7 +285,7 @@ function ClientPortalInner() {
             type="button"
             onClick={handleResetDemo}
             title="Reset demo batches"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+            className="taste-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset
@@ -295,7 +295,7 @@ function ClientPortalInner() {
             <button
               type="button"
               onClick={() => setShowCreateModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-800 hover:bg-zinc-50"
+              className="taste-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50"
             >
               <Plus className="h-3.5 w-3.5" />
               New Batch
@@ -306,7 +306,7 @@ function ClientPortalInner() {
             type="button"
             onClick={handleCheckout}
             disabled={checkoutBusy || !org}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
+            className="taste-btn inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
           >
             <CreditCard className="h-3.5 w-3.5" />
             {checkoutBusy
@@ -320,7 +320,7 @@ function ClientPortalInner() {
 
       {/* Bento KPI Grid */}
       <section className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xs transition-colors duration-150 hover:border-zinc-300">
+        <div className="taste-card rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs hover:border-slate-300">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-zinc-500">Verified Labels</p>
             <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
@@ -335,7 +335,7 @@ function ClientPortalInner() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xs transition-colors duration-150 hover:border-zinc-300">
+        <div className="taste-card rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs hover:border-slate-300">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-zinc-500">Blocked Batches</p>
             <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-rose-50 text-rose-700">
@@ -348,7 +348,7 @@ function ClientPortalInner() {
           <p className="mt-1 text-xs font-medium text-emerald-700">$0.00 charged</p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xs transition-colors duration-150 hover:border-zinc-300">
+        <div className="taste-card rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs hover:border-slate-300">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-zinc-500">Credits Issued</p>
             <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-100 text-zinc-700">
@@ -361,7 +361,7 @@ function ClientPortalInner() {
           <p className="mt-1 text-xs text-zinc-500">From rejected batches</p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xs transition-colors duration-150 hover:border-zinc-300">
+        <div className="taste-card rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs hover:border-slate-300">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-zinc-500">Stripe Meter Units</p>
             <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-950 text-white">
