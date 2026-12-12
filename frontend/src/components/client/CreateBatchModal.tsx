@@ -206,8 +206,28 @@ export function CreateBatchModal({
         : null,
     }));
 
+    if (title.trim().length < 3) {
+      setError("Batch title must be at least 3 characters.");
+      return;
+    }
+
+    if (cleanedItems.length < 2) {
+      setError("Include at least 2 task items in the batch.");
+      return;
+    }
+
     if (cleanedItems.some((item) => item.prompt_text.length < 3)) {
       setError("Every task item needs at least 3 characters of prompt text.");
+      return;
+    }
+
+    const goldCount = cleanedItems.filter((item) => item.is_gold).length;
+    if (goldCount < 1) {
+      setError("Mark at least 1 item as a hidden Gold benchmark.");
+      return;
+    }
+    if (cleanedItems.length - goldCount < 1) {
+      setError("Include at least 1 non-Gold billable item.");
       return;
     }
 
@@ -283,9 +303,9 @@ export function CreateBatchModal({
                 onChange={(e) =>
                   setDataType(
                     e.target.value as
-                      | "text_classification"
-                      | "rlhf_ranking"
-                      | "image_classification"
+                    | "text_classification"
+                    | "rlhf_ranking"
+                    | "image_classification"
                   )
                 }
                 className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-teal-600 focus:outline-none"
