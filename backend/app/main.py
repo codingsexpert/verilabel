@@ -1,12 +1,27 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.db import init_db
+from app.routers.batches import router as batches_router
+from app.routers.orgs import router as orgs_router
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Ensure tables exist when DATABASE_URL is configured."""
+    if settings.is_database_configured:
+        init_db()
+    yield
+
 
 app = FastAPI(
     title="VeriLabel API",
     description="Quality-gated AI data labelling platform with Stripe billing meters and credit notes.",
-    version="0.1.0",
+    version="0.2.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -16,6 +31,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(orgs_router)
+app.include_router(batches_router)
 
 
 @app.get("/health")

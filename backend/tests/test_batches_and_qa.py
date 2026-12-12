@@ -1,0 +1,196 @@
+from collections.abc import Generator
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.db import Base, get_db
+from app.main import app
+
+
+@pytest.fixture()
+def client(tmp_path: Path) -> Generator[TestClient, None, None]:
+    db_file = tmp_path / "test_verilabel.db"
+    engine = create_engine(
+        f"sqlite:///{db_file}",
+        connect_args={"check_same_thread": False},
+    )
+    TestingSessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    Base.metadata.create_all(bind=engine)
+
+    def override_get_db() -> Generator[Session, None, None]:
+        db = TestingSessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
+    Base.metadata.drop_all(bind=engine)
+    engine.dispose()
+
+
+def test_seed_is_idempotent_and_hides_gold_from_annotators(client: TestClient) -> None:
+    res1 = client.post("/api/demo/seed")
+    assert res1.status_code == 200
+    assert res1.json()["created_batches"] == 3
+
+    res2 = client.post("/api/demo/seed")
+    assert res2.status_code == 200
+    assert res2.json()["created_batches"] == 0
+
+    batches = client.get("/api/batches").json()
+    assert len(batches) == 3
+
+    batch_id = batches[0]["id"]
+    annotator_res = client.get(f"/api/batches/{batch_id}")
+    assert annotator_res.status_code == 200
+    annotator_items = annotator_res.json()["task_items"]
+    assert len(annotator_items) > 0
+    for item in annotator_items:
+        assert "is_gold" not in item
+        assert "expected_label" not in item
+
+    client_res = client.get(f"/api/batches/{batch_id}?view=client")
+    assert client_res.status_code == 200
+    assert any(item["is_gold"] for item in client_res.json()["task_items"])
+
+
+def test_create_batch_requires_gold_benchmark_item(client: TestClient) -> None:
+    seed = client.post("/api/demo/seed").json()
+    org_id = seed["organization_id"]
+
+    res = client.post(
+        "/api/batches",
+        json={
+            "organization_id": org_id,
+            "title": "Batch without gold",
+            "data_type": "text_classification",
+            "items": [
+                {
+                    "prompt_text": "Sample 1",
+                    "options": ["Positive", "Negative"],
+                    "is_gold": False,
+                },
+                {
+                    "prompt_text": "Sample 2",
+                    "options": ["Positive", "Negative"],
+                    "is_gold": False,
+                },
+            ],
+        },
+    )
+    assert res.status_code == 422
+
+
+def test_qa_gate_blocks_billing_when_gold_fails(client: TestClient) -> None:
+    seed = client.post("/api/demo/seed").json()
+    org_id = seed["organization_id"]
+    batches = client.get(f"/api/batches?organization_id={org_id}").json()
+    batch_id = batches[0]["id"]
+
+    client_batch = client.get(f"/api/batches/{batch_id}?view=client").json()
+    wrong_labels = []
+    for item in client_batch["task_items"]:
+        if item["is_gold"]:
+            # Pick a deliberately wrong option
+            wrong_option = next(
+                opt for opt in item["options"] if opt != item["expected_label"]
+            )
+            wrong_labels.append(
+                {"task_item_id": item["id"], "submitted_label": wrong_option}
+            )
+        else:
+            wrong_labels.append(
+                {"task_item_id": item["id"], "submitted_label": item["options"][0]}
+            )
+
+    submit_res = client.post(
+        f"/api/batches/{batch_id}/submit",
+        json={"labels": wrong_labels},
+    )
+    assert submit_res.status_code == 200
+    body = submit_res.json()
+    assert body["qa_passed"] is False
+    assert body["billing_blocked"] is True
+    assert body["billable_count"] == 0
+    assert body["estimated_charge_cents"] == 0
+    assert body["status"] == "qa_failed_blocked"
+    assert body["meter_event_identifier"] is None
+
+    # Cannot reject a blocked batch for credit
+    reject_res = client.post(
+        f"/api/batches/{batch_id}/reject",
+        json={"reason": "Already blocked"},
+    )
+    assert reject_res.status_code == 409
+
+
+def test_qa_gate_passes_bills_non_gold_and_reject_issues_credit(
+    client: TestClient,
+) -> None:
+    seed = client.post("/api/demo/seed").json()
+    org_id = seed["organization_id"]
+    batches = client.get(f"/api/batches?organization_id={org_id}").json()
+    batch_id = batches[0]["id"]
+
+    client_batch = client.get(f"/api/batches/{batch_id}?view=client").json()
+    gold_count = sum(1 for item in client_batch["task_items"] if item["is_gold"])
+    non_gold_count = len(client_batch["task_items"]) - gold_count
+
+    accurate_labels = [
+        {
+            "task_item_id": item["id"],
+            "submitted_label": (
+                item["expected_label"] if item["is_gold"] else item["options"][0]
+            ),
+        }
+        for item in client_batch["task_items"]
+    ]
+
+    submit_res = client.post(
+        f"/api/batches/{batch_id}/submit",
+        json={"labels": accurate_labels},
+    )
+    assert submit_res.status_code == 200
+    body = submit_res.json()
+    assert body["qa_passed"] is True
+    assert body["billing_blocked"] is False
+    assert body["billable_count"] == non_gold_count
+    assert body["estimated_charge_cents"] == non_gold_count * 50
+    assert body["status"] == "verified_billed"
+    assert body["meter_event_identifier"] == f"batch_{batch_id}_verified"
+
+    # Duplicate submit is blocked
+    dup_res = client.post(
+        f"/api/batches/{batch_id}/submit",
+        json={"labels": accurate_labels},
+    )
+    assert dup_res.status_code == 409
+
+    # Client rejects delivered batch -> issues credit note
+    reject_res = client.post(
+        f"/api/batches/{batch_id}/reject",
+        json={"reason": "3 labels had wrong dialect nuance"},
+    )
+    assert reject_res.status_code == 200
+    reject_body = reject_res.json()
+    assert reject_body["status"] == "client_rejected_credited"
+    assert reject_body["credit_note"]["amount_cents"] == non_gold_count * 50
+
+    # Double rejection is blocked
+    double_reject = client.post(
+        f"/api/batches/{batch_id}/reject",
+        json={"reason": "Duplicate"},
+    )
+    assert double_reject.status_code == 409
+
+    # Credit notes list reflects the issued credit
+    notes = client.get(f"/api/credit-notes?organization_id={org_id}").json()
+    assert len(notes) == 1
+    assert notes[0]["batch_id"] == batch_id

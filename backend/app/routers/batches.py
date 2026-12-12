@@ -1,0 +1,248 @@
+from typing import Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from app.config import settings
+from app.db import get_db
+from app.models import Batch, CreditNoteRecord, Organization, TaskItem, utc_now
+from app.schemas import (
+    BatchAnnotatorRead,
+    BatchClientRead,
+    BatchCreate,
+    BatchRejectRequest,
+    BatchRejectResponse,
+    BatchSubmitRequest,
+    BatchSubmitResponse,
+    BatchSummaryRead,
+    CreditNoteRead,
+)
+from app.services.qa_gate import evaluate_batch_quality
+
+router = APIRouter(prefix="/api", tags=["batches"])
+
+
+@router.get("/batches", response_model=list[BatchSummaryRead])
+def list_batches(
+    organization_id: UUID | None = Query(default=None),
+    db: Session = Depends(get_db),
+) -> list[Batch]:
+    """List labelling batches, optionally filtered by client organization."""
+    stmt = select(Batch).order_by(Batch.created_at.desc())
+    if organization_id is not None:
+        stmt = stmt.where(Batch.organization_id == organization_id)
+    return list(db.scalars(stmt).all())
+
+
+@router.post("/batches", response_model=BatchClientRead, status_code=status.HTTP_201_CREATED)
+def create_batch(payload: BatchCreate, db: Session = Depends(get_db)) -> Batch:
+    """Create a labelling batch containing tasks and hidden Gold benchmark items."""
+    org = db.get(Organization, payload.organization_id)
+    if org is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Organization not found.",
+        )
+
+    gold_count = sum(1 for item in payload.items if item.is_gold)
+    batch = Batch(
+        organization_id=org.id,
+        title=payload.title.strip(),
+        data_type=payload.data_type,
+        status="pending",
+        total_items=len(payload.items),
+        gold_items_count=gold_count,
+    )
+    db.add(batch)
+    db.flush()
+
+    for item in payload.items:
+        db.add(
+            TaskItem(
+                batch_id=batch.id,
+                prompt_text=item.prompt_text.strip(),
+                options=item.options,
+                is_gold=item.is_gold,
+                expected_label=item.expected_label if item.is_gold else None,
+            )
+        )
+
+    db.commit()
+    loaded = db.scalar(
+        select(Batch)
+        .options(selectinload(Batch.task_items))
+        .where(Batch.id == batch.id)
+    )
+    assert loaded is not None
+    return loaded
+
+
+@router.get("/batches/{batch_id}", response_model=BatchClientRead | BatchAnnotatorRead)
+def get_batch(
+    batch_id: UUID,
+    view: Literal["annotator", "client"] = Query(default="annotator"),
+    db: Session = Depends(get_db),
+) -> BatchClientRead | BatchAnnotatorRead:
+    """Fetch a batch. Annotator view strictly omits Gold benchmark flags and answers."""
+    batch = db.scalar(
+        select(Batch)
+        .options(selectinload(Batch.task_items))
+        .where(Batch.id == batch_id)
+    )
+    if batch is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Batch not found.",
+        )
+
+    if view == "client":
+        return BatchClientRead.model_validate(batch)
+    return BatchAnnotatorRead.model_validate(batch)
+
+
+@router.post("/batches/{batch_id}/submit", response_model=BatchSubmitResponse)
+def submit_batch_labels(
+    batch_id: UUID,
+    payload: BatchSubmitRequest,
+    db: Session = Depends(get_db),
+) -> BatchSubmitResponse:
+    """Submit annotator labels and enforce the Gold-Set Quality Gate before billing."""
+    batch = db.scalar(
+        select(Batch)
+        .options(selectinload(Batch.task_items))
+        .where(Batch.id == batch_id)
+    )
+    if batch is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Batch not found.",
+        )
+
+    if batch.status != "pending":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Batch cannot be submitted while status is '{batch.status}'.",
+        )
+
+    submitted_by_id = {
+        str(entry.task_item_id): entry.submitted_label for entry in payload.labels
+    }
+    if len(submitted_by_id) != len(payload.labels):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Duplicate task_item_id entries in submission.",
+        )
+
+    try:
+        qa_result = evaluate_batch_quality(batch.task_items, submitted_by_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+        ) from exc
+
+    for item in batch.task_items:
+        item.submitted_label = submitted_by_id[str(item.id)]
+
+    batch.gold_passed_count = qa_result.gold_passed_count
+    batch.billable_count = qa_result.billable_count
+    batch.submitted_at = utc_now()
+
+    meter_identifier: str | None = None
+    if qa_result.passed:
+        batch.status = "verified_billed"
+        meter_identifier = f"batch_{batch.id}_verified"
+        batch.stripe_meter_event_id = meter_identifier
+        message = (
+            f"QA Gate passed ({qa_result.gold_passed_count}/{qa_result.gold_items_count} Gold items). "
+            f"{qa_result.billable_count} verified labels queued for billing."
+        )
+    else:
+        batch.status = "qa_failed_blocked"
+        batch.stripe_meter_event_id = None
+        message = (
+            f"QA Gate failed ({qa_result.gold_passed_count}/{qa_result.gold_items_count} Gold items). "
+            "Billing hard-blocked: $0.00 charged."
+        )
+
+    db.commit()
+
+    return BatchSubmitResponse(
+        batch_id=batch.id,
+        status=batch.status,
+        qa_passed=qa_result.passed,
+        gold_items_count=qa_result.gold_items_count,
+        gold_passed_count=qa_result.gold_passed_count,
+        gold_accuracy=qa_result.gold_accuracy,
+        billable_count=qa_result.billable_count,
+        estimated_charge_cents=qa_result.estimated_charge_cents,
+        billing_blocked=qa_result.billing_blocked,
+        meter_event_identifier=meter_identifier,
+        message=message,
+    )
+
+
+@router.post("/batches/{batch_id}/reject", response_model=BatchRejectResponse)
+def reject_delivered_batch(
+    batch_id: UUID,
+    payload: BatchRejectRequest,
+    db: Session = Depends(get_db),
+) -> BatchRejectResponse:
+    """Reject a delivered verified batch after client QA audit and issue credit."""
+    batch = db.get(Batch, batch_id)
+    if batch is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Batch not found.",
+        )
+
+    if batch.status != "verified_billed":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "Only 'verified_billed' batches can be rejected for credit "
+                f"(current status: '{batch.status}')."
+            ),
+        )
+
+    amount_cents = batch.billable_count * settings.label_price_cents
+    batch.status = "client_rejected_credited"
+    batch.audited_at = utc_now()
+
+    # Phase 3 will replace placeholder ID with live Stripe CreditNote / BalanceTransaction ID.
+    credit_record = CreditNoteRecord(
+        organization_id=batch.organization_id,
+        batch_id=batch.id,
+        stripe_credit_note_id=f"pending_stripe_cn_{batch.id}",
+        stripe_invoice_id=batch.stripe_invoice_id,
+        amount_cents=amount_cents,
+        reason=payload.reason.strip(),
+        status="issued",
+    )
+    db.add(credit_record)
+    db.commit()
+    db.refresh(credit_record)
+
+    return BatchRejectResponse(
+        batch_id=batch.id,
+        status=batch.status,
+        credit_note=CreditNoteRead.model_validate(credit_record),
+        message=(
+            f"Batch rejected. Credit of ${amount_cents / 100:.2f} recorded "
+            "for the client's next invoice."
+        ),
+    )
+
+
+@router.get("/credit-notes", response_model=list[CreditNoteRead])
+def list_credit_notes(
+    organization_id: UUID | None = Query(default=None),
+    db: Session = Depends(get_db),
+) -> list[CreditNoteRecord]:
+    """List credit notes issued for rejected batches."""
+    stmt = select(CreditNoteRecord).order_by(CreditNoteRecord.created_at.desc())
+    if organization_id is not None:
+        stmt = stmt.where(CreditNoteRecord.organization_id == organization_id)
+    return list(db.scalars(stmt).all())
