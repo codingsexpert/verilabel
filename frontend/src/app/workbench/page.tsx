@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -29,6 +30,7 @@ export default function AnnotatorWorkbenchPage() {
   const [detail, setDetail] = useState<BatchAnnotatorDetail | null>(null);
   const [selections, setSelections] = useState<Record<string, string>>({});
   const [loadingList, setLoadingList] = useState(true);
+  const [focusedIndex, setFocusedIndex] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [submitResult, setSubmitResult] = useState<BatchSubmitResult | null>(
     null
@@ -108,13 +110,49 @@ export default function AnnotatorWorkbenchPage() {
   function selectBatch(batchId: string) {
     setSubmitResult(null);
     setError(null);
+    setFocusedIndex(0);
     setSelectedBatchId(batchId);
   }
 
-  function chooseOption(taskItemId: string, option: string) {
+  const chooseOption = useCallback(
+    (taskItemId: string, option: string, itemIdx?: number) => {
+      if (!activeDetail || activeDetail.status !== "pending") return;
+      setSelections((prev) => ({ ...prev, [taskItemId]: option }));
+      if (
+        typeof itemIdx === "number" &&
+        itemIdx + 1 < activeDetail.task_items.length
+      ) {
+        setFocusedIndex(itemIdx + 1);
+      }
+    },
+    [activeDetail]
+  );
+
+  useEffect(() => {
     if (!activeDetail || activeDetail.status !== "pending") return;
-    setSelections((prev) => ({ ...prev, [taskItemId]: option }));
-  }
+    function onKeyDown(e: KeyboardEvent) {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey
+      ) {
+        return;
+      }
+      const keyNum = Number(e.key);
+      if (keyNum >= 1 && keyNum <= 9 && activeDetail) {
+        const currentTask = activeDetail.task_items[focusedIndex];
+        const option = currentTask?.options[keyNum - 1];
+        if (currentTask && option) {
+          e.preventDefault();
+          chooseOption(currentTask.id, option, focusedIndex);
+        }
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeDetail, focusedIndex, chooseOption]);
 
   async function handleSubmit() {
     if (!activeDetail) return;
@@ -362,10 +400,16 @@ export default function AnnotatorWorkbenchPage() {
               <div className="flex flex-col gap-3">
                 {activeDetail.task_items.map((item, idx) => {
                   const picked = selections[item.id];
+                  const isFocused = isEditable && idx === focusedIndex;
                   return (
                     <div
                       key={item.id}
-                      className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4"
+                      onClick={() => isEditable && setFocusedIndex(idx)}
+                      className={`flex flex-col gap-3 rounded-xl border bg-white p-4 transition-colors ${
+                        isFocused
+                          ? "border-teal-600 ring-1 ring-teal-600/20"
+                          : "border-zinc-200"
+                      }`}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-start gap-2.5">
@@ -381,16 +425,34 @@ export default function AnnotatorWorkbenchPage() {
                         )}
                       </div>
 
+                      {item.media_url && (
+                        <div className="pl-7">
+                          <div className="inline-block overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 p-2">
+                            <Image
+                              src={item.media_url}
+                              alt={item.prompt_text}
+                              width={420}
+                              height={220}
+                              unoptimized
+                              className="h-auto w-full max-w-[380px] rounded-lg"
+                            />
+                          </div>
+                        </div>
+                      )}
+
                       <div className="flex flex-wrap gap-2 pl-7">
-                        {item.options.map((option) => {
+                        {item.options.map((option, optIdx) => {
                           const active = picked === option;
                           return (
                             <button
                               key={option}
                               type="button"
                               disabled={!isEditable}
-                              onClick={() => chooseOption(item.id, option)}
-                              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                chooseOption(item.id, option, idx);
+                              }}
+                              className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                                 active
                                   ? "border-teal-700 bg-teal-700 text-white"
                                   : isEditable
@@ -398,6 +460,17 @@ export default function AnnotatorWorkbenchPage() {
                                     : "border-zinc-200 bg-zinc-50 text-zinc-500"
                               }`}
                             >
+                              {isEditable && optIdx < 9 && (
+                                <span
+                                  className={`rounded px-1 font-mono text-[10px] ${
+                                    active
+                                      ? "bg-teal-600 text-teal-50"
+                                      : "bg-zinc-100 text-zinc-500"
+                                  }`}
+                                >
+                                  {optIdx + 1}
+                                </span>
+                              )}
                               {option}
                             </button>
                           );

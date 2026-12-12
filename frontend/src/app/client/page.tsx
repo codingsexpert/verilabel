@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -497,16 +498,28 @@ function ClientPortalInner() {
                               key={item.id}
                               className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
                             >
-                              <div className="min-w-0 flex-1">
-                                <p className="text-zinc-900">
-                                  {item.prompt_text}
-                                </p>
-                                {item.is_gold && (
-                                  <span className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900">
-                                    Gold Benchmark · Expected:{" "}
-                                    {item.expected_label}
-                                  </span>
+                              <div className="flex min-w-0 flex-1 items-center gap-3">
+                                {item.media_url && (
+                                  <Image
+                                    src={item.media_url}
+                                    alt={item.prompt_text}
+                                    width={96}
+                                    height={52}
+                                    unoptimized
+                                    className="h-13 w-24 shrink-0 rounded-lg border border-zinc-200 bg-white object-cover"
+                                  />
                                 )}
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-zinc-900">
+                                    {item.prompt_text}
+                                  </p>
+                                  {item.is_gold && (
+                                    <span className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900">
+                                      Gold Benchmark · Expected:{" "}
+                                      {item.expected_label}
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                               <div className="font-mono text-xs">
                                 {item.submitted_label ? (

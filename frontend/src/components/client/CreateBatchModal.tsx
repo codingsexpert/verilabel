@@ -23,10 +23,10 @@ export function CreateBatchModal({
   onClose,
   onCreated,
 }: CreateBatchModalProps) {
-  const [title, setTitle] = useState("Batch #104 · Multilingual Support Audit");
-  const [dataType, setDataType] = useState<"text_classification" | "rlhf_ranking">(
-    "text_classification"
-  );
+  const [title, setTitle] = useState("Batch #105 · Multilingual Support Audit");
+  const [dataType, setDataType] = useState<
+    "text_classification" | "rlhf_ranking" | "image_classification"
+  >("text_classification");
   const [optionsText, setOptionsText] = useState(DEFAULT_OPTIONS.join(", "));
   const [items, setItems] = useState<DraftItem[]>([
     {
@@ -156,13 +156,17 @@ export function CreateBatchModal({
                 value={dataType}
                 onChange={(e) =>
                   setDataType(
-                    e.target.value as "text_classification" | "rlhf_ranking"
+                    e.target.value as
+                      | "text_classification"
+                      | "rlhf_ranking"
+                      | "image_classification"
                   )
                 }
                 className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-teal-600 focus:outline-none"
               >
                 <option value="text_classification">Text Classification</option>
                 <option value="rlhf_ranking">RLHF Safety & Ranking</option>
+                <option value="image_classification">Image Object Classification</option>
               </select>
             </label>
           </div>

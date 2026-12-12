@@ -42,6 +42,7 @@ export interface TaskItemClient {
   id: string;
   batch_id: string;
   prompt_text: string;
+  media_url?: string | null;
   options: string[];
   is_gold: boolean;
   expected_label: string | null;
@@ -56,6 +57,7 @@ export interface TaskItemAnnotator {
   id: string;
   batch_id: string;
   prompt_text: string;
+  media_url?: string | null;
   options: string[];
   submitted_label: string | null;
 }
@@ -241,9 +243,10 @@ export function submitBatchLabels(
 export function createBatch(payload: {
   organization_id: string;
   title: string;
-  data_type: "text_classification" | "rlhf_ranking";
+  data_type: "text_classification" | "rlhf_ranking" | "image_classification";
   items: Array<{
     prompt_text: string;
+    media_url?: string | null;
     options: string[];
     is_gold: boolean;
     expected_label: string | null;

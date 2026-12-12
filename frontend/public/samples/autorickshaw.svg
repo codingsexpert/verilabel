@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 220" fill="none">
+  <rect width="420" height="220" rx="12" fill="#F8FAFC"/>
+  <rect x="0" y="164" width="420" height="56" fill="#E2E8F0"/>
+  <line x1="20" y1="190" x2="90" y2="190" stroke="#CBD5E1" stroke-width="4" stroke-dasharray="18 14"/>
+  <line x1="140" y1="190" x2="230" y2="190" stroke="#CBD5E1" stroke-width="4" stroke-dasharray="18 14"/>
+  <line x1="280" y1="190" x2="390" y2="190" stroke="#CBD5E1" stroke-width="4" stroke-dasharray="18 14"/>
+  <!-- Auto-rickshaw body -->
+  <path d="M125 148 L125 102 C125 84 140 72 162 72 L248 72 C266 72 278 86 284 114 L292 148 Z" fill="#16A34A"/>
+  <path d="M140 72 C150 56 168 50 198 50 L246 50 C258 50 266 60 272 72 Z" fill="#FACC15"/>
+  <rect x="148" y="84" width="52" height="34" rx="4" fill="#E0F2FE"/>
+  <rect x="210" y="84" width="46" height="34" rx="4" fill="#E0F2FE"/>
+  <rect x="120" y="138" width="178" height="14" rx="4" fill="#1E293B"/>
+  <circle cx="156" cy="160" r="16" fill="#0F172A"/>
+  <circle cx="156" cy="160" r="6" fill="#94A3B8"/>
+  <circle cx="264" cy="160" r="16" fill="#0F172A"/>
+  <circle cx="264" cy="160" r="6" fill="#94A3B8"/>
+  <!-- Bounding Box -->
+  <rect x="108" y="42" width="198" height="138" rx="6" stroke="#0F766E" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <rect x="108" y="24" width="96" height="20" rx="4" fill="#0F766E"/>
+  <text x="116" y="38" fill="#FFFFFF" font-family="monospace" font-size="11" font-weight="bold">REGION #A</text>
+</svg>
