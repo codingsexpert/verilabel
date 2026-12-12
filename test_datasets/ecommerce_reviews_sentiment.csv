@@ -1,0 +1,9 @@
+prompt_text,is_gold,expected_label
+"Battery easily lasts 2 full days and fast charging works as promised.",true,Positive
+"Stopped working on day 3 and support never replied to my ticket.",true,Negative
+"Packaging was decent, delivery arrived right on the promised date.",false,
+"Camera quality in low light is surprisingly sharp for this price.",false,
+"Charger cable inside the box was missing, had to buy another one.",false,
+"Sound is clear enough for calls and meetings.",false,
+"App keeps disconnecting from Bluetooth every ten minutes.",false,
+"Best budget headphones I have used all year, totally worth it.",false,

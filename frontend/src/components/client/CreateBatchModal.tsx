@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Trash2, X } from "lucide-react";
+import { Plus, Trash2, Upload, X } from "lucide-react";
 import { createBatch } from "@/lib/api";
 
 interface DraftItem {
   prompt_text: string;
+  media_url?: string | null;
   is_gold: boolean;
   expected_label: string;
 }
@@ -17,6 +18,30 @@ interface CreateBatchModalProps {
 }
 
 const DEFAULT_OPTIONS = ["Positive", "Neutral", "Negative"];
+
+function parseCsvLine(line: string): string[] {
+  const result: string[] = [];
+  let current = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === "," && !inQuotes) {
+      result.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current.trim());
+  return result;
+}
 
 export function CreateBatchModal({
   organizationId,
@@ -74,6 +99,93 @@ export function CreateBatchModal({
     );
   }
 
+  async function handleFileImport(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setError(null);
+
+    try {
+      const content = await file.text();
+      if (file.name.toLowerCase().endsWith(".json")) {
+        const parsed = JSON.parse(content) as {
+          title?: string;
+          data_type?: "text_classification" | "rlhf_ranking" | "image_classification";
+          options?: string[];
+          items?: Array<{
+            prompt_text?: string;
+            media_url?: string | null;
+            is_gold?: boolean;
+            expected_label?: string | null;
+          }>;
+        };
+        if (!Array.isArray(parsed.items) || parsed.items.length < 2) {
+          throw new Error("JSON must include an 'items' array with at least 2 tasks.");
+        }
+        if (parsed.title) setTitle(parsed.title);
+        if (parsed.data_type) setDataType(parsed.data_type);
+        const importedOptions =
+          Array.isArray(parsed.options) && parsed.options.length >= 2
+            ? parsed.options
+            : parsedOptions;
+        if (Array.isArray(parsed.options) && parsed.options.length >= 2) {
+          setOptionsText(parsed.options.join(", "));
+        }
+        setItems(
+          parsed.items.map((row) => ({
+            prompt_text: String(row.prompt_text || ""),
+            media_url: row.media_url ?? null,
+            is_gold: Boolean(row.is_gold),
+            expected_label: String(
+              row.expected_label || importedOptions[0] || ""
+            ),
+          }))
+        );
+        return;
+      }
+
+      // CSV import: expects prompt_text,is_gold,expected_label (or simple 1-column prompts)
+      const lines = content
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      if (lines.length < 2) {
+        throw new Error("CSV needs a header row and at least 2 data rows.");
+      }
+      const header = parseCsvLine(lines[0]).map((h) => h.toLowerCase());
+      const hasHeader = header.includes("prompt_text");
+      const dataLines = hasHeader ? lines.slice(1) : lines;
+      const promptIdx = hasHeader ? header.indexOf("prompt_text") : 0;
+      const goldIdx = hasHeader ? header.indexOf("is_gold") : 1;
+      const expIdx = hasHeader ? header.indexOf("expected_label") : 2;
+      const mediaIdx = hasHeader ? header.indexOf("media_url") : -1;
+
+      const imported: DraftItem[] = dataLines.map((line) => {
+        const cols = parseCsvLine(line);
+        const goldRaw = (cols[goldIdx] || "").toLowerCase();
+        const isGold = goldRaw === "true" || goldRaw === "1" || goldRaw === "yes";
+        return {
+          prompt_text: cols[promptIdx] || "",
+          media_url: mediaIdx >= 0 ? cols[mediaIdx] || null : null,
+          is_gold: isGold,
+          expected_label: cols[expIdx] || parsedOptions[0] || "",
+        };
+      });
+
+      if (imported.length < 2) {
+        throw new Error("CSV must have at least 2 valid task rows.");
+      }
+      setTitle(
+        `Batch · ${file.name.replace(/\.(csv|json)$/i, "").replace(/[_-]+/g, " ")}`
+      );
+      setItems(imported);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not parse uploaded file."
+      );
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -84,6 +196,7 @@ export function CreateBatchModal({
 
     const cleanedItems = items.map((item) => ({
       prompt_text: item.prompt_text.trim(),
+      media_url: item.media_url ?? null,
       options: parsedOptions,
       is_gold: item.is_gold,
       expected_label: item.is_gold
@@ -118,23 +231,36 @@ export function CreateBatchModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/40 p-4">
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl">
-        <div className="flex items-center justify-between border-b border-zinc-200 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-4">
           <div>
             <h2 className="text-base font-semibold text-zinc-950">
               Create Labelling Batch
             </h2>
             <p className="mt-0.5 text-xs text-zinc-500">
-              Include at least 1 hidden Gold benchmark item to enforce the QA Gate.
+              Upload a JSON/CSV dataset or add tasks manually with 1+ hidden
+              benchmarks.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
-            aria-label="Close modal"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100">
+              <Upload className="h-3.5 w-3.5" />
+              Import JSON / CSV
+              <input
+                type="file"
+                accept=".json,.csv"
+                onChange={handleFileImport}
+                className="hidden"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+              aria-label="Close modal"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-4">
@@ -164,9 +290,9 @@ export function CreateBatchModal({
                 }
                 className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-teal-600 focus:outline-none"
               >
-                <option value="text_classification">Text Classification</option>
-                <option value="rlhf_ranking">RLHF Safety & Ranking</option>
-                <option value="image_classification">Image Object Classification</option>
+                <option value="text_classification">Text Tagging</option>
+                <option value="rlhf_ranking">Safety Review</option>
+                <option value="image_classification">Image Vision</option>
               </select>
             </label>
           </div>
@@ -224,17 +350,24 @@ export function CreateBatchModal({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-                  <label className="inline-flex items-center gap-2 font-medium text-zinc-700">
-                    <input
-                      type="checkbox"
-                      checked={item.is_gold}
-                      onChange={(e) =>
-                        updateItem(idx, { is_gold: e.target.checked })
-                      }
-                      className="h-3.5 w-3.5 accent-teal-700"
-                    />
-                    Hidden Gold Benchmark Item
-                  </label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="inline-flex items-center gap-2 font-medium text-zinc-700">
+                      <input
+                        type="checkbox"
+                        checked={item.is_gold}
+                        onChange={(e) =>
+                          updateItem(idx, { is_gold: e.target.checked })
+                        }
+                        className="h-3.5 w-3.5 accent-teal-700"
+                      />
+                      Hidden Benchmark Item
+                    </label>
+                    {item.media_url && (
+                      <span className="font-mono text-[11px] text-zinc-400">
+                        {item.media_url}
+                      </span>
+                    )}
+                  </div>
 
                   {item.is_gold && (
                     <label className="flex items-center gap-2 text-zinc-600">
@@ -280,7 +413,7 @@ export function CreateBatchModal({
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-medium text-white hover:bg-teal-800 disabled:opacity-50"
+              className="rounded-lg bg-zinc-950 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
             >
               {submitting ? "Creating..." : "Launch Batch"}
             </button>

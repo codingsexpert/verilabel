@@ -1,0 +1,37 @@
+{
+  "title": "Batch #202 · Indian Road Object Audit (Vision)",
+  "data_type": "image_classification",
+  "options": ["Auto-Rickshaw", "Traffic Signal", "Pedestrian", "Speed Sign", "Two-Wheeler"],
+  "items": [
+    {
+      "prompt_text": "Identify the vehicle highlighted inside Region #A.",
+      "media_url": "/samples/autorickshaw.svg",
+      "is_gold": true,
+      "expected_label": "Auto-Rickshaw"
+    },
+    {
+      "prompt_text": "Identify the road sign inside Region #D.",
+      "media_url": "/samples/speed-limit-sign.svg",
+      "is_gold": true,
+      "expected_label": "Speed Sign"
+    },
+    {
+      "prompt_text": "Identify the signal pole inside Region #B.",
+      "media_url": "/samples/traffic-signal.svg",
+      "is_gold": false,
+      "expected_label": null
+    },
+    {
+      "prompt_text": "Identify the person crossing inside Region #C.",
+      "media_url": "/samples/pedestrian-crosswalk.svg",
+      "is_gold": false,
+      "expected_label": null
+    },
+    {
+      "prompt_text": "Identify the rider vehicle inside Region #E.",
+      "media_url": "/samples/helmet-two-wheeler.svg",
+      "is_gold": false,
+      "expected_label": null
+    }
+  ]
+}

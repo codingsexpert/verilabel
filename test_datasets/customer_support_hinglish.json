@@ -1,0 +1,47 @@
+{
+  "title": "Batch #201 · Hinglish Customer Support Triage",
+  "data_type": "text_classification",
+  "options": ["Billing", "Refund", "Bug Report", "General Question"],
+  "items": [
+    {
+      "prompt_text": "Bhai mera invoice me GST number galat print hua hai, update kar do",
+      "is_gold": true,
+      "expected_label": "Billing"
+    },
+    {
+      "prompt_text": "Order cancel ho gaya par paise abhi tak card me wapas nahi aaye",
+      "is_gold": true,
+      "expected_label": "Refund"
+    },
+    {
+      "prompt_text": "Login button dabane ke baad screen white ho jaati hai Safari par",
+      "is_gold": false,
+      "expected_label": null
+    },
+    {
+      "prompt_text": "Kya yearly plan lene par 20% discount milta hai team seats par?",
+      "is_gold": false,
+      "expected_label": null
+    },
+    {
+      "prompt_text": "Double payment kat gaya mera checkout me error aane ke baad",
+      "is_gold": false,
+      "expected_label": null
+    },
+    {
+      "prompt_text": "PDF export button click karne par 500 error aa raha hai",
+      "is_gold": false,
+      "expected_label": null
+    },
+    {
+      "prompt_text": "Last month ka tax receipt kahan se download kar sakte hain?",
+      "is_gold": false,
+      "expected_label": null
+    },
+    {
+      "prompt_text": "Duplicate charge ka paisa kab tak credit hoga account me?",
+      "is_gold": false,
+      "expected_label": null
+    }
+  ]
+}
