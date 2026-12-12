@@ -327,6 +327,13 @@ export function fetchBillingSummary(
   );
 }
 
+export function exportBatchUrl(
+  batchId: string,
+  format: "json" | "csv"
+): string {
+  return `${API_BASE_URL}/api/batches/${batchId}/export?format=${format}`;
+}
+
 export function formatUsd(cents: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",

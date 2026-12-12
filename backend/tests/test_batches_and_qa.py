@@ -167,6 +167,15 @@ def test_qa_gate_passes_bills_non_gold_and_reject_issues_credit(
     assert body["status"] == "verified_billed"
     assert body["meter_event_identifier"] == f"batch_{batch_id}_verified"
 
+    # Verified batch can be exported as JSON and CSV (non-Gold deliverables)
+    json_exp = client.get(f"/api/batches/{batch_id}/export?format=json")
+    assert json_exp.status_code == 200
+    assert json_exp.json()["verified_labels_count"] == non_gold_count
+
+    csv_exp = client.get(f"/api/batches/{batch_id}/export?format=csv")
+    assert csv_exp.status_code == 200
+    assert "task_item_id,prompt_text,media_url,label" in csv_exp.text
+
     # Duplicate submit is blocked
     dup_res = client.post(
         f"/api/batches/{batch_id}/submit",
@@ -195,6 +204,10 @@ def test_qa_gate_passes_bills_non_gold_and_reject_issues_credit(
     notes = client.get(f"/api/credit-notes?organization_id={org_id}").json()
     assert len(notes) == 1
     assert notes[0]["batch_id"] == batch_id
+
+    # Rejected batch cannot be exported
+    rejected_exp = client.get(f"/api/batches/{batch_id}/export?format=json")
+    assert rejected_exp.status_code == 409
 
 
 def test_ai_suggest_returns_valid_options_only(client: TestClient) -> None:

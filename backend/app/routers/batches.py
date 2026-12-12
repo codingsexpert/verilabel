@@ -1,7 +1,10 @@
+import csv
+import io
+import json
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -329,6 +332,82 @@ def reject_delivered_batch(
             f"Batch rejected. Credit of ${amount_cents / 100:.2f} issued via Stripe "
             f"({credit_result.mode}) for the client's next invoice."
         ),
+    )
+
+
+@router.get("/batches/{batch_id}/export")
+def export_verified_batch(
+    batch_id: UUID,
+    format: Literal["json", "csv"] = Query(default="json"),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Export QA-verified labels as JSON or CSV for AI model training."""
+    batch = db.scalar(
+        select(Batch)
+        .options(selectinload(Batch.task_items))
+        .where(Batch.id == batch_id)
+    )
+    if batch is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Batch not found.",
+        )
+
+    if batch.status != "verified_billed":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "Only QA-verified ('verified_billed') batches can be exported "
+                f"(current status: '{batch.status}')."
+            ),
+        )
+
+    billable_items = [item for item in batch.task_items if not item.is_gold]
+    safe_slug = f"verilabel_{str(batch.id)[:8]}"
+
+    if format == "csv":
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(["task_item_id", "prompt_text", "media_url", "label"])
+        for item in billable_items:
+            writer.writerow(
+                [
+                    str(item.id),
+                    item.prompt_text,
+                    item.media_url or "",
+                    item.submitted_label or "",
+                ]
+            )
+        return Response(
+            content=buf.getvalue(),
+            media_type="text/csv; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="{safe_slug}.csv"'
+            },
+        )
+
+    payload = {
+        "batch_id": str(batch.id),
+        "title": batch.title,
+        "data_type": batch.data_type,
+        "verified_labels_count": len(billable_items),
+        "stripe_meter_event_id": batch.stripe_meter_event_id,
+        "items": [
+            {
+                "task_item_id": str(item.id),
+                "prompt_text": item.prompt_text,
+                "media_url": item.media_url,
+                "label": item.submitted_label,
+            }
+            for item in billable_items
+        ],
+    }
+    return Response(
+        content=json.dumps(payload, indent=2, ensure_ascii=False),
+        media_type="application/json; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{safe_slug}.json"'
+        },
     )
 
 

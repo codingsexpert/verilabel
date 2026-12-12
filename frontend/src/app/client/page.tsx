@@ -10,11 +10,13 @@ import {
   ChevronDown,
   ChevronUp,
   CreditCard,
+  Download,
   Plus,
   RotateCcw,
   ShieldAlert,
 } from "lucide-react";
 import {
+  exportBatchUrl,
   fetchBatchClient,
   fetchBatches,
   fetchBillingSummary,
@@ -435,17 +437,35 @@ function ClientPortalInner() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {batch.status === "verified_billed" && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setRejectingId(isRejecting ? null : batch.id)
-                          }
-                          className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
-                        >
-                          Reject & Credit
-                        </button>
+                        <>
+                          <a
+                            href={exportBatchUrl(batch.id, "json")}
+                            download
+                            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            JSON
+                          </a>
+                          <a
+                            href={exportBatchUrl(batch.id, "csv")}
+                            download
+                            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            CSV
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setRejectingId(isRejecting ? null : batch.id)
+                            }
+                            className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
+                          >
+                            Reject & Credit
+                          </button>
+                        </>
                       )}
 
                       <button
