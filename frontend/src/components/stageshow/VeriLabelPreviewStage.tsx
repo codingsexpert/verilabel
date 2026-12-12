@@ -49,13 +49,14 @@ const script: Script<PreviewState> = async (a) => {
 
 export function VeriLabelPreviewStage() {
   return (
-    <div className="w-full overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50 p-3 shadow-sm">
+    <div className="w-full overflow-hidden rounded-2xl border border-zinc-200 bg-white p-3 shadow-xs">
       <Stage<PreviewState>
         width={680}
         height={320}
         initial={INITIAL_STATE}
         script={script}
         play="loop"
+        theme="light"
         accent="#0f766e"
         fidelity="realistic"
         cursor={{ at: "submit-batch", ripple: true }}
