@@ -1,0 +1,7 @@
+prompt_text,is_gold,expected_label
+"The checkout flow is super fast and my order arrived a day early!",true,Positive
+"The app crashed three times during payment and customer support never replied.",true,Negative
+"Packaging was standard, delivery came on the expected date.",false,
+"Battery life easily lasts two full days even with heavy usage.",false,
+"The item color looks slightly different from the website photo, but works fine.",false,
+"Received a damaged box and the power cable was missing inside.",false,
