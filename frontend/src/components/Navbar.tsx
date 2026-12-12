@@ -31,11 +31,11 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
-        <div className="flex items-center gap-8">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-8">
+        <div className="flex items-center gap-6">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 text-[15px] font-semibold tracking-tight text-zinc-950"
+            className="inline-flex shrink-0 items-center gap-2 text-[15px] font-semibold tracking-tight text-zinc-950"
           >
             <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-950 text-white">
               <ShieldCheck className="h-4 w-4 text-white" />
@@ -43,7 +43,10 @@ export function Navbar() {
             VeriLabel
           </Link>
 
-          <nav aria-label="Primary navigation" className="flex items-center gap-1">
+          <nav
+            aria-label="Primary navigation"
+            className="hidden items-center gap-1 md:flex"
+          >
             {NAV_ITEMS.map((item) => {
               const active = pathname === item.href;
               return (
@@ -64,7 +67,7 @@ export function Navbar() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-2.5 text-xs">
+        <div className="flex shrink-0 items-center gap-2 text-xs">
           <a
             href="/VeriLabel_Hackathon_Deck.pptx"
             download="VeriLabel_Hackathon_Deck.pptx"
@@ -93,18 +96,42 @@ export function Navbar() {
                     : "bg-zinc-400"
               }`}
             />
-            <span className="hidden sm:inline">
+            <span>
               {health
                 ? health.stripe_configured
-                  ? "Stripe Sandbox"
-                  : "Local Mode"
+                  ? "Stripe"
+                  : "Local"
                 : checked
                   ? "Offline"
-                  : "Checking..."}
+                  : "..."}
             </span>
           </div>
         </div>
       </div>
+
+      {/* Mobile Tab Row (iPhone / < 768px) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="grid grid-cols-3 gap-1 border-t border-zinc-100 px-3 py-1.5 md:hidden"
+      >
+        {NAV_ITEMS.map((item) => {
+          const active = pathname === item.href;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={`rounded-md px-2 py-1.5 text-center text-[12px] font-medium transition-colors ${
+                active
+                  ? "bg-zinc-950 text-white"
+                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950"
+              }`}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
     </header>
   );
 }
