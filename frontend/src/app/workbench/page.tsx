@@ -1,28 +1,410 @@
-import Link from "next/link";
+"use client";
 
-export default function WorkbenchPlaceholderPage() {
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Lock,
+  Send,
+  ShieldAlert,
+  ShieldCheck,
+} from "lucide-react";
+import {
+  fetchBatchAnnotator,
+  fetchBatches,
+  fetchOrgs,
+  formatUsd,
+  seedDemo,
+  submitBatchLabels,
+  type BatchAnnotatorDetail,
+  type BatchSubmitResult,
+  type BatchSummary,
+} from "@/lib/api";
+import { StatusBadge } from "@/components/client/StatusBadge";
+
+export default function AnnotatorWorkbenchPage() {
+  const [batches, setBatches] = useState<BatchSummary[]>([]);
+  const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<BatchAnnotatorDetail | null>(null);
+  const [selections, setSelections] = useState<Record<string, string>>({});
+  const [loadingList, setLoadingList] = useState(true);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitResult, setSubmitResult] = useState<BatchSubmitResult | null>(
+    null
+  );
+  const [error, setError] = useState<string | null>(null);
+
+  const loadBatches = useCallback(async (preferId?: string) => {
+    setLoadingList(true);
+    setError(null);
+    try {
+      let orgs = await fetchOrgs();
+      if (orgs.length === 0) {
+        await seedDemo(false);
+        orgs = await fetchOrgs();
+      }
+      const primaryOrg = orgs[0];
+      const list = primaryOrg ? await fetchBatches(primaryOrg.id) : [];
+      setBatches(list);
+
+      const target =
+        (preferId && list.find((b) => b.id === preferId)) ||
+        list.find((b) => b.status === "pending") ||
+        list[0] ||
+        null;
+      setSelectedBatchId(target ? target.id : null);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to load workbench batches."
+      );
+    } finally {
+      setLoadingList(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadBatches();
+  }, [loadBatches]);
+
+  useEffect(() => {
+    if (!selectedBatchId) {
+      setDetail(null);
+      return;
+    }
+    let active = true;
+    setLoadingDetail(true);
+    setError(null);
+    fetchBatchAnnotator(selectedBatchId)
+      .then((data) => {
+        if (!active) return;
+        setDetail(data);
+        const initial: Record<string, string> = {};
+        for (const item of data.task_items) {
+          if (item.submitted_label) {
+            initial[item.id] = item.submitted_label;
+          }
+        }
+        setSelections(initial);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err instanceof Error ? err.message : "Failed to load batch tasks."
+        );
+      })
+      .finally(() => {
+        if (active) setLoadingDetail(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedBatchId]);
+
+  function selectBatch(batchId: string) {
+    setSubmitResult(null);
+    setSelectedBatchId(batchId);
+  }
+
+  function chooseOption(taskItemId: string, option: string) {
+    if (!detail || detail.status !== "pending") return;
+    setSelections((prev) => ({ ...prev, [taskItemId]: option }));
+  }
+
+  async function handleSubmit() {
+    if (!detail) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const payload = detail.task_items.map((item) => ({
+        task_item_id: item.id,
+        submitted_label: selections[item.id] || "",
+      }));
+      const res = await submitBatchLabels(detail.id, payload);
+      setSubmitResult(res);
+      await loadBatches(detail.id);
+      const refreshed = await fetchBatchAnnotator(detail.id);
+      setDetail(refreshed);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to submit batch labels."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const totalTasks = detail?.task_items.length ?? 0;
+  const completedTasks = detail
+    ? detail.task_items.filter((item) => Boolean(selections[item.id])).length
+    : 0;
+  const allLabelled = totalTasks > 0 && completedTasks === totalTasks;
+  const isEditable = detail?.status === "pending";
+
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-6 py-12">
-      <div className="rounded-2xl border border-zinc-200 bg-white p-8">
-        <span className="inline-flex rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-700">
-          Phase 5 Coming Next
-        </span>
-        <h1 className="mt-3 text-xl font-semibold text-zinc-950">
-          Annotator Workbench (/workbench)
-        </h1>
-        <p className="mt-2 text-sm text-zinc-600">
-          The Indian labelling team workbench (queue selector, rapid label
-          tagging without seeing hidden Gold flags, and instant QA Gate pass/fail
-          meter feedback) will be built in Phase 5.
-        </p>
-        <div className="mt-5">
-          <Link
-            href="/client"
-            className="inline-flex rounded-lg bg-teal-700 px-4 py-2 text-xs font-medium text-white hover:bg-teal-800"
-          >
-            Back to Client Portal
-          </Link>
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 bg-white px-6 py-8">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-6">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-semibold tracking-tight text-zinc-950">
+              Annotator Workbench
+            </h1>
+            <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs font-medium text-zinc-700">
+              <Lock className="h-3 w-3 text-zinc-500" />
+              Gold Items Hidden
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-zinc-500">
+            Indian Labelling Team Queue · Every submission passes through the
+            automated Gold-Set Quality Gate before any Stripe Meter Event fires.
+          </p>
         </div>
+
+        <Link
+          href="/client"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-800 hover:bg-zinc-50"
+        >
+          View Billing on Client Portal
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </section>
+
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+          {error}
+        </div>
+      )}
+
+      {submitResult && (
+        <section
+          className={`rounded-2xl border p-5 ${
+            submitResult.qa_passed
+              ? "border-emerald-200 bg-emerald-50/70"
+              : "border-rose-200 bg-rose-50/70"
+          }`}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-start gap-3">
+              {submitResult.qa_passed ? (
+                <ShieldCheck className="mt-0.5 h-5 w-5 text-emerald-700" />
+              ) : (
+                <ShieldAlert className="mt-0.5 h-5 w-5 text-rose-700" />
+              )}
+              <div>
+                <h2
+                  className={`text-sm font-semibold ${
+                    submitResult.qa_passed
+                      ? "text-emerald-950"
+                      : "text-rose-950"
+                  }`}
+                >
+                  {submitResult.qa_passed
+                    ? "QA Gate Passed — Verified Labels Billed via Stripe Meter"
+                    : "QA Gate Failed — Billing Hard-Blocked ($0.00 Charged)"}
+                </h2>
+                <p
+                  className={`mt-1 text-xs ${
+                    submitResult.qa_passed
+                      ? "text-emerald-800"
+                      : "text-rose-800"
+                  }`}
+                >
+                  {submitResult.message}
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-4 text-xs">
+                  <span className="font-mono text-zinc-800">
+                    Gold Score:{" "}
+                    <strong>
+                      {submitResult.gold_passed_count}/
+                      {submitResult.gold_items_count} (
+                      {Math.round(submitResult.gold_accuracy * 100)}%)
+                    </strong>
+                  </span>
+                  <span className="font-mono text-zinc-800">
+                    Billable Labels: <strong>{submitResult.billable_count}</strong>
+                  </span>
+                  <span className="font-mono text-zinc-800">
+                    Charge:{" "}
+                    <strong>
+                      {formatUsd(submitResult.estimated_charge_cents)}
+                    </strong>
+                  </span>
+                  {submitResult.meter_event_identifier && (
+                    <span className="font-mono text-[11px] text-emerald-800">
+                      Meter ID: {submitResult.meter_event_identifier}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <Link
+              href="/client"
+              className="rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-zinc-900 shadow-2xs ring-1 ring-zinc-200 hover:bg-zinc-50"
+            >
+              Inspect in Client Portal →
+            </Link>
+          </div>
+        </section>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+        {/* Batch Queue Sidebar */}
+        <aside className="flex flex-col gap-2.5 rounded-2xl border border-zinc-200 bg-white p-4 self-start">
+          <div className="flex items-center justify-between px-1 pb-1">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              Batch Queue
+            </h2>
+            <span className="font-mono text-xs text-zinc-400">
+              {batches.length}
+            </span>
+          </div>
+
+          {loadingList ? (
+            <p className="px-2 py-4 text-xs text-zinc-500">Loading queue...</p>
+          ) : batches.length === 0 ? (
+            <p className="px-2 py-4 text-xs text-zinc-500">
+              No batches yet. Create one in the Client Portal.
+            </p>
+          ) : (
+            batches.map((b) => {
+              const selected = b.id === selectedBatchId;
+              return (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => selectBatch(b.id)}
+                  className={`flex flex-col items-start gap-2 rounded-xl border p-3 text-left transition-colors ${
+                    selected
+                      ? "border-teal-600 bg-teal-50/40"
+                      : "border-zinc-200 bg-white hover:bg-zinc-50"
+                  }`}
+                >
+                  <span className="text-xs font-medium text-zinc-950">
+                    {b.title}
+                  </span>
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <StatusBadge status={b.status} />
+                    <span className="font-mono text-[11px] text-zinc-500">
+                      {b.total_items} items
+                    </span>
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </aside>
+
+        {/* Active Batch Labelling Workspace */}
+        <section className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-6">
+          {!detail || loadingDetail ? (
+            <p className="py-10 text-center text-xs text-zinc-500">
+              {loadingDetail
+                ? "Loading batch tasks..."
+                : "Select a batch from the queue to start labelling."}
+            </p>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 pb-4">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h2 className="text-base font-semibold text-zinc-950">
+                      {detail.title}
+                    </h2>
+                    <StatusBadge status={detail.status} />
+                  </div>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    Task type:{" "}
+                    <span className="font-mono text-zinc-700">
+                      {detail.data_type}
+                    </span>{" "}
+                    · Progress:{" "}
+                    <span className="font-mono font-medium text-zinc-900">
+                      {completedTasks}/{totalTasks} labelled
+                    </span>
+                  </p>
+                </div>
+
+                {isEditable && (
+                  <button
+                    type="button"
+                    disabled={!allLabelled || submitting}
+                    onClick={handleSubmit}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-medium text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    {submitting ? "Running QA Gate..." : "Submit Batch"}
+                  </button>
+                )}
+              </div>
+
+              {/* Progress Bar */}
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
+                <div
+                  className="h-full rounded-full bg-teal-600 transition-all"
+                  style={{
+                    width: `${
+                      totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0
+                    }%`,
+                  }}
+                />
+              </div>
+
+              {/* Task Items List */}
+              <div className="flex flex-col gap-3">
+                {detail.task_items.map((item, idx) => {
+                  const picked = selections[item.id];
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-2.5">
+                          <span className="mt-0.5 rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-zinc-600">
+                            #{idx + 1}
+                          </span>
+                          <p className="text-sm leading-relaxed text-zinc-950">
+                            {item.prompt_text}
+                          </p>
+                        </div>
+                        {picked && (
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" />
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap gap-2 pl-7">
+                        {item.options.map((option) => {
+                          const active = picked === option;
+                          return (
+                            <button
+                              key={option}
+                              type="button"
+                              disabled={!isEditable}
+                              onClick={() => chooseOption(item.id, option)}
+                              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                                active
+                                  ? "border-teal-700 bg-teal-700 text-white"
+                                  : isEditable
+                                    ? "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50"
+                                    : "border-zinc-200 bg-zinc-50 text-zinc-500"
+                              }`}
+                            >
+                              {option}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </section>
       </div>
     </main>
   );

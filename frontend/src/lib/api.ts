@@ -52,6 +52,41 @@ export interface BatchClientDetail extends BatchSummary {
   task_items: TaskItemClient[];
 }
 
+export interface TaskItemAnnotator {
+  id: string;
+  batch_id: string;
+  prompt_text: string;
+  options: string[];
+  submitted_label: string | null;
+}
+
+export interface BatchAnnotatorDetail {
+  id: string;
+  organization_id: string;
+  title: string;
+  data_type: string;
+  status: string;
+  total_items: number;
+  billable_count: number;
+  created_at: string;
+  submitted_at: string | null;
+  task_items: TaskItemAnnotator[];
+}
+
+export interface BatchSubmitResult {
+  batch_id: string;
+  status: string;
+  qa_passed: boolean;
+  gold_items_count: number;
+  gold_passed_count: number;
+  gold_accuracy: number;
+  billable_count: number;
+  estimated_charge_cents: number;
+  billing_blocked: boolean;
+  meter_event_identifier: string | null;
+  message: string;
+}
+
 export interface CreditNote {
   id: string;
   organization_id: string;
@@ -185,6 +220,22 @@ export function fetchBatches(organizationId?: string): Promise<BatchSummary[]> {
 
 export function fetchBatchClient(batchId: string): Promise<BatchClientDetail> {
   return apiRequest(`/api/batches/${batchId}?view=client`);
+}
+
+export function fetchBatchAnnotator(
+  batchId: string
+): Promise<BatchAnnotatorDetail> {
+  return apiRequest(`/api/batches/${batchId}?view=annotator`);
+}
+
+export function submitBatchLabels(
+  batchId: string,
+  labels: Array<{ task_item_id: string; submitted_label: string }>
+): Promise<BatchSubmitResult> {
+  return apiRequest(`/api/batches/${batchId}/submit`, {
+    method: "POST",
+    body: JSON.stringify({ labels }),
+  });
 }
 
 export function createBatch(payload: {
