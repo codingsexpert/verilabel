@@ -407,16 +407,16 @@ def get_billing_summary(org: Organization, db: Session) -> dict[str, Any]:
             invoices = stripe.Invoice.list(customer=org.stripe_customer_id, limit=10)
             stripe_data["invoices"] = [
                 {
-                    "id": inv.id,
-                    "number": inv.number,
-                    "status": inv.status,
-                    "amount_due": inv.amount_due,
-                    "amount_paid": inv.amount_paid,
-                    "currency": inv.currency,
-                    "hosted_invoice_url": inv.hosted_invoice_url,
-                    "created": inv.created,
+                    "id": inv_d.get("id"),
+                    "number": inv_d.get("number"),
+                    "status": inv_d.get("status"),
+                    "amount_due": inv_d.get("amount_due") or 0,
+                    "amount_paid": inv_d.get("amount_paid") or 0,
+                    "currency": inv_d.get("currency") or "usd",
+                    "hosted_invoice_url": inv_d.get("hosted_invoice_url"),
+                    "created": inv_d.get("created") or 0,
                 }
-                for inv in invoices.data
+                for inv_d in (as_dict(inv) for inv in invoices.data)
             ]
 
             credit_notes = stripe.CreditNote.list(
@@ -424,16 +424,16 @@ def get_billing_summary(org: Organization, db: Session) -> dict[str, Any]:
             )
             stripe_data["credit_notes"] = [
                 {
-                    "id": cn.id,
-                    "invoice": cn.invoice,
-                    "amount": cn.amount,
-                    "credit_amount": cn.credit_amount,
-                    "reason": cn.reason,
-                    "status": cn.status,
-                    "memo": cn.memo,
-                    "created": cn.created,
+                    "id": cn_d.get("id"),
+                    "invoice": cn_d.get("invoice"),
+                    "amount": cn_d.get("amount") or 0,
+                    "credit_amount": cn_d.get("credit_amount") or 0,
+                    "reason": cn_d.get("reason"),
+                    "status": cn_d.get("status"),
+                    "memo": cn_d.get("memo"),
+                    "created": cn_d.get("created") or 0,
                 }
-                for cn in credit_notes.data
+                for cn_d in (as_dict(cn) for cn in credit_notes.data)
             ]
         except stripe.StripeError as exc:
             stripe_data["stripe_error"] = str(exc)

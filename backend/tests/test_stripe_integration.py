@@ -329,8 +329,20 @@ def test_sync_session_balance_credit_fallback_and_billing_summary(
     monkeypatch.setattr(
         stripe.Invoice, "list", MagicMock(return_value=SimpleNamespace(data=[]))
     )
+    cn_obj = stripe.CreditNote.construct_from(
+        {
+            "id": "cn_summary_1",
+            "invoice": "in_summary_1",
+            "amount": 200,
+            "reason": "product_unsatisfactory",
+            "status": "issued",
+            "memo": "Test without credit_amount field",
+            "created": 1700000000,
+        },
+        key=settings.stripe_secret_key,
+    )
     monkeypatch.setattr(
-        stripe.CreditNote, "list", MagicMock(return_value=SimpleNamespace(data=[]))
+        stripe.CreditNote, "list", MagicMock(return_value=SimpleNamespace(data=[cn_obj]))
     )
 
     summary_res = client.get(f"/api/stripe/billing-summary?organization_id={org_id}")
@@ -340,4 +352,6 @@ def test_sync_session_balance_credit_fallback_and_billing_summary(
     assert summary["stripe"]["meter_reported_units"] == float(non_gold_count)
     assert summary["stripe"]["customer_balance_cents"] == -(non_gold_count * 50)
     assert summary["stripe"]["upcoming_invoice"]["currency"] == "usd"
+    assert summary["stripe"]["credit_notes"][0]["id"] == "cn_summary_1"
+    assert summary["stripe"]["credit_notes"][0]["credit_amount"] == 0
 
