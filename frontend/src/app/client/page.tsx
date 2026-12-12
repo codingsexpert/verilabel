@@ -411,13 +411,18 @@ function ClientPortalInner() {
       <div className="grid items-start gap-6 xl:grid-cols-[1.35fr_1fr]">
       {/* Batches Table */}
       <section className="min-w-0 rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-        <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5">
-          <h2 className="text-sm font-semibold text-zinc-950">
-            Your Labelling Batches
-          </h2>
+        <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-base font-semibold text-zinc-950">
+              Your Labelling Batches
+            </h2>
+            <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-mono text-[11px] font-medium text-zinc-600 tabular-nums">
+              {batches.length}
+            </span>
+          </div>
           <Link
             href="/workbench"
-            className="text-xs font-medium text-zinc-700 hover:text-zinc-950 hover:underline"
+            className="text-xs font-medium text-zinc-600 transition-colors hover:text-zinc-950"
           >
             Go to Workbench →
           </Link>
@@ -439,26 +444,36 @@ function ClientPortalInner() {
                 TASK_TYPE_LABELS[batch.data_type] || batch.data_type;
 
               return (
-                <div key={batch.id} className="px-5 py-4">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div
+                  key={batch.id}
+                  className="px-5 py-4 transition-colors hover:bg-zinc-50/60"
+                >
+                  <div className="flex items-center justify-between gap-4">
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <h3 className="text-[14px] font-medium text-zinc-950">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="truncate text-[14px] font-medium text-zinc-950">
                           {batch.title}
                         </h3>
                         <StatusBadge status={batch.status} />
                       </div>
 
-                      <p className="mt-1 text-xs text-zinc-500">
-                        {typeLabel} · {batch.total_items} items ·{" "}
-                        {batch.submitted_at
-                          ? `Quality Check: ${batch.gold_passed_count}/${batch.gold_items_count} benchmarks passed`
-                          : `${batch.gold_items_count} hidden benchmarks`}
-                      </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-zinc-500">
+                        <span>{typeLabel}</span>
+                        <span className="text-zinc-300">•</span>
+                        <span className="tabular-nums">
+                          {batch.total_items} items
+                        </span>
+                        <span className="text-zinc-300">•</span>
+                        <span className="tabular-nums">
+                          {batch.submitted_at
+                            ? `Gold QA ${batch.gold_passed_count}/${batch.gold_items_count}`
+                            : `${batch.gold_items_count} hidden Gold checks`}
+                        </span>
+                      </div>
                     </div>
 
-                    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                      <span className="mr-1.5 font-mono text-xs font-medium text-slate-700 tabular-nums">
+                    <div className="flex shrink-0 items-center gap-3">
+                      <span className="font-mono text-sm font-semibold text-zinc-950 tabular-nums">
                         {batch.status === "qa_failed_blocked"
                           ? "$0.00"
                           : batch.status === "client_rejected_credited"
@@ -468,40 +483,14 @@ function ClientPortalInner() {
                               : "—"}
                       </span>
 
-                      {batch.status === "verified_billed" && (
-                        <>
-                          <a
-                            href={exportBatchUrl(batch.id, "csv")}
-                            download
-                            className="taste-btn inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                          >
-                            <Download className="h-3 w-3" />
-                            CSV
-                          </a>
-                          <a
-                            href={exportBatchUrl(batch.id, "json")}
-                            download
-                            className="taste-btn inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                          >
-                            <Download className="h-3 w-3" />
-                            JSON
-                          </a>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setRejectingId(isRejecting ? null : batch.id)
-                            }
-                            className="taste-btn rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
-                          >
-                            Reject
-                          </button>
-                        </>
-                      )}
-
                       <button
                         type="button"
                         onClick={() => handleToggleInspect(batch.id)}
-                        className="taste-btn inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                        className={`taste-btn inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                          isExpanded
+                            ? "border-zinc-950 bg-zinc-950 text-white"
+                            : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
+                        }`}
                       >
                         {isExpanded ? "Close" : "Inspect"}
                         {isExpanded ? (
@@ -513,78 +502,115 @@ function ClientPortalInner() {
                     </div>
                   </div>
 
-                  {isRejecting && (
-                    <div className="mt-3 flex flex-wrap items-center gap-2.5 rounded-lg border border-rose-200 bg-rose-50/60 p-3">
-                      <input
-                        type="text"
-                        value={rejectReason}
-                        onChange={(e) => setRejectReason(e.target.value)}
-                        placeholder="Why are you rejecting this batch?"
-                        className="min-w-[220px] flex-1 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-rose-400 focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        disabled={rejectBusy}
-                        onClick={() => handleRejectSubmit(batch.id)}
-                        className="rounded-lg bg-rose-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-rose-700 disabled:opacity-50"
-                      >
-                        {rejectBusy
-                          ? "Crediting..."
-                          : `Confirm Credit (${formatUsd(batch.billable_count * 50)})`}
-                      </button>
-                    </div>
-                  )}
-
                   {isExpanded && (
-                    <div className="mt-3 divide-y divide-zinc-100 rounded-lg border border-zinc-200 bg-zinc-50/50">
-                      {!detail ? (
-                        <p className="p-4 text-xs text-zinc-400">
-                          Loading items...
-                        </p>
-                      ) : (
-                        detail.task_items.map((item) => (
-                          <div
-                            key={item.id}
-                            className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs"
-                          >
-                            <div className="flex min-w-0 flex-1 items-center gap-3">
-                              {item.media_url && (
-                                <Image
-                                  src={item.media_url}
-                                  alt={item.prompt_text}
-                                  width={80}
-                                  height={44}
-                                  unoptimized
-                                  className="h-11 w-20 shrink-0 rounded border border-zinc-200 bg-white object-cover"
-                                />
-                              )}
-                              <div className="min-w-0 flex-1">
-                                <p className="text-zinc-800">
-                                  {item.prompt_text}
-                                </p>
-                                {item.is_gold && (
-                                  <span className="mt-0.5 inline-block text-[11px] font-medium text-amber-700">
-                                    Benchmark · Expected: {item.expected_label}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                            <span
-                              className={`rounded-md px-2 py-0.5 font-mono text-[11px] ${
-                                !item.submitted_label
-                                  ? "text-zinc-400"
-                                  : item.is_gold &&
-                                      item.submitted_label !==
-                                        item.expected_label
-                                    ? "bg-rose-100 text-rose-800"
-                                    : "border border-zinc-200 bg-white text-zinc-800"
-                              }`}
+                    <div className="mt-3.5 overflow-hidden rounded-xl border border-zinc-200 bg-white">
+                      {batch.status === "verified_billed" && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50/80 px-4 py-2.5">
+                          <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                            Batch Actions
+                          </span>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <a
+                              href={exportBatchUrl(batch.id, "csv")}
+                              download
+                              className="taste-btn inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
                             >
-                              {item.submitted_label || "Pending"}
-                            </span>
+                              <Download className="h-3 w-3" />
+                              Export CSV
+                            </a>
+                            <a
+                              href={exportBatchUrl(batch.id, "json")}
+                              download
+                              className="taste-btn inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                            >
+                              <Download className="h-3 w-3" />
+                              Export JSON
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setRejectingId(isRejecting ? null : batch.id)
+                              }
+                              className="taste-btn rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
+                            >
+                              Reject & Issue Credit
+                            </button>
                           </div>
-                        ))
+                        </div>
                       )}
+
+                      {isRejecting && (
+                        <div className="flex flex-wrap items-center gap-2.5 border-b border-rose-200 bg-rose-50/60 px-4 py-3">
+                          <input
+                            type="text"
+                            value={rejectReason}
+                            onChange={(e) => setRejectReason(e.target.value)}
+                            placeholder="Why are you rejecting this batch?"
+                            className="min-w-[200px] flex-1 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-rose-400 focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            disabled={rejectBusy}
+                            onClick={() => handleRejectSubmit(batch.id)}
+                            className="taste-btn rounded-lg bg-rose-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-rose-700 disabled:opacity-50"
+                          >
+                            {rejectBusy
+                              ? "Crediting..."
+                              : `Confirm Credit (${formatUsd(batch.billable_count * 50)})`}
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="divide-y divide-zinc-100">
+                        {!detail ? (
+                          <p className="p-4 text-xs text-zinc-400">
+                            Loading items...
+                          </p>
+                        ) : (
+                          detail.task_items.map((item) => (
+                            <div
+                              key={item.id}
+                              className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs"
+                            >
+                              <div className="flex min-w-0 flex-1 items-center gap-3">
+                                {item.media_url && (
+                                  <Image
+                                    src={item.media_url}
+                                    alt={item.prompt_text}
+                                    width={80}
+                                    height={44}
+                                    unoptimized
+                                    className="h-11 w-20 shrink-0 rounded border border-zinc-200 bg-white object-cover"
+                                  />
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-zinc-800">
+                                    {item.prompt_text}
+                                  </p>
+                                  {item.is_gold && (
+                                    <span className="mt-0.5 inline-block text-[11px] font-medium text-amber-700">
+                                      Benchmark · Expected: {item.expected_label}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              <span
+                                className={`rounded-md px-2 py-0.5 font-mono text-[11px] ${
+                                  !item.submitted_label
+                                    ? "text-zinc-400"
+                                    : item.is_gold &&
+                                        item.submitted_label !==
+                                          item.expected_label
+                                      ? "bg-rose-100 text-rose-800"
+                                      : "border border-zinc-200 bg-zinc-50 text-zinc-800"
+                                }`}
+                              >
+                                {item.submitted_label || "Pending"}
+                              </span>
+                            </div>
+                          ))
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
