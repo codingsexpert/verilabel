@@ -1,11 +1,9 @@
 import Link from "next/link";
 import { ArrowRight, Download } from "lucide-react";
-import { VeriLabelPreviewStage } from "@/components/stageshow/VeriLabelPreviewStage";
 
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-16 px-5 py-12 sm:px-8 lg:py-16">
-      {/* Screen 1: Hero alone on first viewport, plain voice + live app-frame */}
+    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-5 py-12 sm:px-8 lg:py-16">
       <section className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
         <div className="flex flex-col gap-6 lg:col-span-5">
           <div>
@@ -72,139 +70,116 @@ export default function Home() {
           </div>
         </div>
 
+        {/* Right Column: Live Quality-to-Billing Architecture Diagram */}
         <div className="lg:col-span-7">
-          <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_12px_36px_rgba(15,23,42,0.07)]">
-            <VeriLabelPreviewStage />
-          </div>
-        </div>
-      </section>
-
-      {/* Screen 2: Pulsing Architecture Diagram (1 Input -> QA Processor -> 3 Billing Lanes) */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:p-8">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 pb-5">
-          <div>
-            <h2 className="text-lg font-semibold tracking-tight text-slate-950">
-              How quality controls every dollar
-            </h2>
-            <p className="mt-1 text-[13px] text-slate-600">
-              Every submitted batch passes through hidden Gold verification
-              before Stripe ever sees a meter event.
-            </p>
-          </div>
-          <span className="font-mono text-xs text-slate-500">
-            CSV / JSON → QA Gate → Stripe API
-          </span>
-        </div>
-
-        <div className="mt-8 grid items-center gap-6 lg:grid-cols-[1fr_auto_1fr_auto_1.2fr]">
-          {/* Input Node */}
-          <div className="taste-card rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-            <p className="font-mono text-[11px] font-medium uppercase tracking-wide text-slate-500">
-              Input Batch
-            </p>
-            <p className="mt-1 text-sm font-semibold text-slate-950">
-              Tasks + Hidden Gold
-            </p>
-            <p className="mt-1 text-xs text-slate-600">
-              Annotators label items with Gemini AI suggestions. Gold checks
-              stay invisible.
-            </p>
-          </div>
-
-          {/* Pulsing Connector 1 */}
-          <div className="hidden items-center justify-center lg:flex">
-            <svg width="44" height="16" viewBox="0 0 44 16" fill="none">
-              <path
-                d="M0 8H40"
-                stroke="#0f172a"
-                strokeWidth="1.5"
-                className="animate-flow-line"
-              />
-              <path
-                d="M36 4L42 8L36 12"
-                stroke="#0f172a"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
-
-          {/* Processor Node */}
-          <div className="taste-card rounded-xl border border-slate-900 bg-slate-950 p-4 text-white shadow-sm">
-            <p className="font-mono text-[11px] font-medium uppercase tracking-wide text-emerald-400">
-              Main Processor
-            </p>
-            <p className="mt-1 text-sm font-semibold">
-              Gold QA Gate (≥ 80%)
-            </p>
-            <p className="mt-1 text-xs text-slate-300">
-              Scores hidden benchmark items against expected labels before
-              billing.
-            </p>
-          </div>
-
-          {/* Pulsing Connector 2 */}
-          <div className="hidden items-center justify-center lg:flex">
-            <svg width="44" height="16" viewBox="0 0 44 16" fill="none">
-              <path
-                d="M0 8H40"
-                stroke="#059669"
-                strokeWidth="1.5"
-                className="animate-flow-line"
-              />
-              <path
-                d="M36 4L42 8L36 12"
-                stroke="#059669"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
-
-          {/* 3 Parallel Outcome Lanes */}
-          <div className="flex flex-col gap-2.5">
-            <div className="taste-card flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/50 px-4 py-3">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_10px_32px_rgba(15,23,42,0.06)] sm:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
               <div>
-                <p className="text-xs font-semibold text-emerald-950">
-                  Pass → Stripe Billing Meter
-                </p>
-                <p className="text-[11px] text-emerald-800">
-                  Bills verified non-gold labels only
+                <h2 className="text-sm font-semibold text-slate-950">
+                  How quality controls every dollar
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  CSV / JSON batch → Hidden Gold QA Gate → Stripe Billing API
                 </p>
               </div>
-              <span className="font-mono text-xs font-semibold text-emerald-700 tabular-nums">
-                +$0.50/ea
+              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-medium text-emerald-800">
+                Live Architecture
               </span>
             </div>
 
-            <div className="taste-card flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50/50 px-4 py-3">
-              <div>
-                <p className="text-xs font-semibold text-rose-950">
-                  Fail → Hard Billing Block
-                </p>
-                <p className="text-[11px] text-rose-800">
-                  Below 80% accuracy stops meter event
-                </p>
-              </div>
-              <span className="font-mono text-xs font-semibold text-rose-700 tabular-nums">
-                $0.00
-              </span>
-            </div>
+            <div className="mt-6 flex flex-col gap-4">
+              <div className="grid items-center gap-3 sm:grid-cols-[1fr_auto_1fr]">
+                {/* Input Node */}
+                <div className="taste-card rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                  <p className="font-mono text-[11px] font-medium uppercase tracking-wide text-slate-500">
+                    1. Input Batch
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-slate-950">
+                    Tasks + Hidden Gold
+                  </p>
+                  <p className="mt-1 text-xs text-slate-600">
+                    Annotators label with Gemini AI assist. Gold checks stay
+                    invisible.
+                  </p>
+                </div>
 
-            <div className="taste-card flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50/50 px-4 py-3">
-              <div>
-                <p className="text-xs font-semibold text-amber-950">
-                  Reject → Stripe Credit Note
-                </p>
-                <p className="text-[11px] text-amber-800">
-                  Post-delivery audit refund to balance
-                </p>
+                {/* Pulsing Connector */}
+                <div className="hidden items-center justify-center sm:flex">
+                  <svg width="36" height="16" viewBox="0 0 36 16" fill="none">
+                    <path
+                      d="M0 8H32"
+                      stroke="#0f172a"
+                      strokeWidth="1.5"
+                      className="animate-flow-line"
+                    />
+                    <path
+                      d="M28 4L34 8L28 12"
+                      stroke="#0f172a"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
+
+                {/* Processor Node */}
+                <div className="taste-card rounded-xl border border-slate-900 bg-slate-950 p-4 text-white shadow-sm">
+                  <p className="font-mono text-[11px] font-medium uppercase tracking-wide text-emerald-400">
+                    2. QA Processor
+                  </p>
+                  <p className="mt-1 text-sm font-semibold">
+                    Gold QA Gate (≥ 80%)
+                  </p>
+                  <p className="mt-1 text-xs text-slate-300">
+                    Verifies benchmark accuracy before any Stripe event fires.
+                  </p>
+                </div>
               </div>
-              <span className="font-mono text-xs font-semibold text-amber-700">
-                Auto Credit
-              </span>
+
+              {/* 3 Outcome Lanes */}
+              <div className="grid gap-2.5 sm:grid-cols-3">
+                <div className="taste-card rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-emerald-950">
+                      Pass
+                    </span>
+                    <span className="font-mono text-xs font-semibold text-emerald-700 tabular-nums">
+                      +$0.50/ea
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-emerald-800">
+                    Reports verified non-gold labels to Stripe Billing Meter.
+                  </p>
+                </div>
+
+                <div className="taste-card rounded-xl border border-rose-200 bg-rose-50/50 p-3.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-rose-950">
+                      Fail
+                    </span>
+                    <span className="font-mono text-xs font-semibold text-rose-700 tabular-nums">
+                      $0.00
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-rose-800">
+                    Below 80% Gold score hard-blocks billing automatically.
+                  </p>
+                </div>
+
+                <div className="taste-card rounded-xl border border-amber-200 bg-amber-50/50 p-3.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-amber-950">
+                      Reject
+                    </span>
+                    <span className="font-mono text-xs font-semibold text-amber-700">
+                      Credit Note
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-amber-800">
+                    Post-delivery rejection issues instant Stripe Credit Note.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
