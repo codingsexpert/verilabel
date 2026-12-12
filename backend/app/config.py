@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     stripe_metered_price_id: str = ""
     stripe_meter_id: str = ""
     stripe_meter_event_name: str = "verified_labels_submitted"
+    label_price_cents: int = 50
+    qa_pass_threshold: float = 0.80
     frontend_url: str = "http://localhost:3000"
 
     @property

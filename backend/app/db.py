@@ -25,18 +25,41 @@ _engine: Engine | None = None
 _session_factory: sessionmaker[Session] | None = None
 
 
+def reset_engine() -> None:
+    """Dispose cached engine/sessionmaker (used primarily in tests)."""
+    global _engine, _session_factory
+    if _engine is not None:
+        _engine.dispose()
+    _engine = None
+    _session_factory = None
+
+
 def get_engine() -> Engine:
     """Create or return a cached SQLAlchemy engine."""
     global _engine, _session_factory
     if _engine is None:
         if not settings.is_database_configured:
             raise RuntimeError("DATABASE_URL is not configured yet.")
+        normalized_url = normalize_database_url(settings.database_url)
+        connect_args = (
+            {"check_same_thread": False}
+            if normalized_url.startswith("sqlite")
+            else {}
+        )
         _engine = create_engine(
-            normalize_database_url(settings.database_url),
+            normalized_url,
             pool_pre_ping=True,
+            connect_args=connect_args,
         )
         _session_factory = sessionmaker(bind=_engine, autoflush=False, autocommit=False)
     return _engine
+
+
+def init_db() -> None:
+    """Create all tables defined on Base metadata if they do not exist."""
+    import app.models  # noqa: F401
+
+    Base.metadata.create_all(bind=get_engine())
 
 
 def get_db() -> Generator[Session, None, None]:

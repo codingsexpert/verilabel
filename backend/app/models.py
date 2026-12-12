@@ -1,0 +1,177 @@
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    Uuid,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+
+
+def utc_now() -> datetime:
+    """Return timezone-aware UTC timestamp."""
+    return datetime.now(timezone.utc)
+
+
+class Organization(Base):
+    """Foreign AI lab client workspace mapped to a Stripe Customer."""
+
+    __tablename__ = "organizations"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    email: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
+    country: Mapped[str] = mapped_column(String(16), nullable=False, default="US")
+    stripe_customer_id: Mapped[str | None] = mapped_column(
+        String(128), unique=True, nullable=True
+    )
+    stripe_subscription_id: Mapped[str | None] = mapped_column(
+        String(128), nullable=True
+    )
+    subscription_status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="inactive"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+
+    batches: Mapped[list["Batch"]] = relationship(
+        back_populates="organization", cascade="all, delete-orphan"
+    )
+    credit_notes: Mapped[list["CreditNoteRecord"]] = relationship(
+        back_populates="organization", cascade="all, delete-orphan"
+    )
+
+
+class Batch(Base):
+    """A labelling batch containing normal tasks and hidden Gold benchmark items."""
+
+    __tablename__ = "batches"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    data_type: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="text_classification"
+    )
+    status: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="pending"
+    )
+    total_items: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    gold_items_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    gold_passed_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    billable_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    stripe_meter_event_id: Mapped[str | None] = mapped_column(
+        String(128), nullable=True
+    )
+    stripe_invoice_id: Mapped[str | None] = mapped_column(
+        String(128), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+    submitted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    audited_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    organization: Mapped["Organization"] = relationship(back_populates="batches")
+    task_items: Mapped[list["TaskItem"]] = relationship(
+        back_populates="batch", cascade="all, delete-orphan"
+    )
+    credit_notes: Mapped[list["CreditNoteRecord"]] = relationship(
+        back_populates="batch", cascade="all, delete-orphan"
+    )
+
+
+class TaskItem(Base):
+    """Individual labelling task inside a batch."""
+
+    __tablename__ = "task_items"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    batch_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("batches.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    prompt_text: Mapped[str] = mapped_column(Text, nullable=False)
+    options: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    is_gold: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    expected_label: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    submitted_label: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+    batch: Mapped["Batch"] = relationship(back_populates="task_items")
+
+
+class CreditNoteRecord(Base):
+    """Credit note or balance adjustment issued when a delivered batch is rejected."""
+
+    __tablename__ = "credit_notes"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    batch_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("batches.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    stripe_credit_note_id: Mapped[str] = mapped_column(
+        String(128), nullable=False, unique=True
+    )
+    stripe_invoice_id: Mapped[str | None] = mapped_column(
+        String(128), nullable=True
+    )
+    amount_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="issued"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+
+    organization: Mapped["Organization"] = relationship(back_populates="credit_notes")
+    batch: Mapped["Batch"] = relationship(back_populates="credit_notes")
+
+
+class WebhookEvent(Base):
+    """Processed Stripe webhook IDs for strict idempotency."""
+
+    __tablename__ = "webhook_events"
+
+    id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    event_type: Mapped[str] = mapped_column(String(128), nullable=False)
+    summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    processed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
