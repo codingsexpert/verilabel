@@ -413,9 +413,9 @@ export default function AnnotatorWorkbenchPage() {
                         type="button"
                         disabled={aiBusy || submitting}
                         onClick={handleAiSuggest}
-                        className="taste-btn inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-1.5 text-xs font-medium text-teal-800 hover:bg-teal-100/80 disabled:opacity-45"
+                        className="taste-btn inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-medium text-indigo-800 hover:bg-indigo-100/80 disabled:opacity-45"
                       >
-                        <Cpu className="h-3.5 w-3.5 text-teal-700" />
+                        <Cpu className="h-3.5 w-3.5 text-indigo-700" />
                         {aiBusy ? "Filling..." : "Gemini AI Pre-Label"}
                       </button>
 
@@ -459,7 +459,7 @@ export default function AnnotatorWorkbenchPage() {
                       Item {focusedIndex + 1} of {totalTasks}
                     </span>
                     {selections[currentTask.id] && (
-                      <span className="inline-flex items-center gap-1 text-teal-700">
+                      <span className="inline-flex items-center gap-1 font-medium text-indigo-700">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         Selected: {selections[currentTask.id]}
                       </span>
@@ -494,12 +494,12 @@ export default function AnnotatorWorkbenchPage() {
                           onClick={() =>
                             chooseOption(currentTask.id, option, focusedIndex)
                           }
-                          className={`flex items-center justify-between rounded-xl border px-4 py-3.5 text-left text-[13px] font-medium transition-all ${
+                          className={`taste-btn flex items-center justify-between rounded-xl border px-4 py-3.5 text-left text-[13px] font-medium transition-all ${
                             active
-                              ? "border-teal-700 bg-teal-700 text-white"
+                              ? "border-indigo-600 bg-indigo-600 text-white shadow-xs"
                               : isEditable
-                                ? "border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400 hover:bg-zinc-50"
-                                : "border-zinc-200 bg-zinc-50 text-zinc-500"
+                                ? "border-slate-200 bg-white text-slate-800 hover:border-slate-400 hover:bg-slate-50"
+                                : "border-slate-200 bg-slate-50 text-slate-500"
                           }`}
                         >
                           <span>{option}</span>
@@ -507,8 +507,8 @@ export default function AnnotatorWorkbenchPage() {
                             <span
                               className={`rounded px-1.5 py-0.5 font-mono text-[11px] ${
                                 active
-                                  ? "bg-teal-600 text-teal-50"
-                                  : "bg-zinc-100 text-zinc-400"
+                                  ? "bg-indigo-500 text-white"
+                                  : "bg-slate-100 text-slate-500"
                               }`}
                             >
                               {optIdx + 1}
@@ -545,10 +545,10 @@ export default function AnnotatorWorkbenchPage() {
                             aria-label={`Go to item ${idx + 1}`}
                             className={`h-2 rounded-full transition-all ${
                               current
-                                ? "w-5 bg-zinc-950"
+                                ? "w-5 bg-slate-950"
                                 : done
-                                  ? "w-2 bg-teal-600"
-                                  : "w-2 bg-zinc-200 hover:bg-zinc-300"
+                                  ? "w-2 bg-indigo-600"
+                                  : "w-2 bg-slate-200 hover:bg-slate-300"
                             }`}
                           />
                         );

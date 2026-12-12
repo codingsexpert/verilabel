@@ -381,7 +381,7 @@ function ClientPortalInner() {
 
       {/* Helpful Next-Step Hint */}
       {org && (org.subscription_status !== "active" || pendingCount > 0) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-200/80 bg-teal-50/50 px-4 py-3 text-[13px] text-zinc-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200/80 bg-indigo-50/50 px-4 py-3 text-[13px] text-slate-800">
           {org.subscription_status !== "active" ? (
             <>
               <span>
@@ -391,7 +391,7 @@ function ClientPortalInner() {
               </span>
               <Link
                 href="/workbench"
-                className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-indigo-700 hover:underline"
               >
                 Open Team Workbench
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -405,7 +405,7 @@ function ClientPortalInner() {
               </span>
               <Link
                 href="/workbench"
-                className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-indigo-700 hover:underline"
               >
                 Label in Workbench
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -425,15 +425,17 @@ function ClientPortalInner() {
           </h2>
           <Link
             href="/workbench"
-            className="text-xs font-medium text-teal-700 hover:underline"
+            className="text-xs font-medium text-indigo-700 hover:underline"
           >
             Go to Workbench →
           </Link>
         </div>
 
         {loading ? (
-          <div className="p-8 text-center text-[13px] text-zinc-400">
-            Loading batches...
+          <div className="flex flex-col gap-3 p-5">
+            <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
+            <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
+            <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
           </div>
         ) : (
           <div className="divide-y divide-zinc-100">
@@ -463,8 +465,8 @@ function ClientPortalInner() {
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="mr-2 font-mono text-xs font-medium text-zinc-700">
+                    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                      <span className="mr-1.5 font-mono text-xs font-medium text-slate-700 tabular-nums">
                         {batch.status === "qa_failed_blocked"
                           ? "$0.00"
                           : batch.status === "client_rejected_credited"
@@ -479,7 +481,7 @@ function ClientPortalInner() {
                           <a
                             href={exportBatchUrl(batch.id, "csv")}
                             download
-                            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                            className="taste-btn inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                           >
                             <Download className="h-3 w-3" />
                             CSV
@@ -487,7 +489,7 @@ function ClientPortalInner() {
                           <a
                             href={exportBatchUrl(batch.id, "json")}
                             download
-                            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                            className="taste-btn inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                           >
                             <Download className="h-3 w-3" />
                             JSON
@@ -497,9 +499,9 @@ function ClientPortalInner() {
                             onClick={() =>
                               setRejectingId(isRejecting ? null : batch.id)
                             }
-                            className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
+                            className="taste-btn rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
                           >
-                            Reject & Credit
+                            Reject
                           </button>
                         </>
                       )}
@@ -507,7 +509,7 @@ function ClientPortalInner() {
                       <button
                         type="button"
                         onClick={() => handleToggleInspect(batch.id)}
-                        className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                        className="taste-btn inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                       >
                         {isExpanded ? "Close" : "Inspect"}
                         {isExpanded ? (
