@@ -306,7 +306,7 @@ function ClientPortalInner() {
             type="button"
             onClick={handleCheckout}
             disabled={checkoutBusy || !org}
-            className="taste-btn inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white shadow-xs hover:bg-indigo-700 disabled:opacity-50"
+            className="taste-btn inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-4 py-2 text-xs font-medium text-white shadow-xs hover:bg-zinc-800 disabled:opacity-50"
           >
             <CreditCard className="h-3.5 w-3.5" />
             {checkoutBusy
@@ -320,12 +320,10 @@ function ClientPortalInner() {
 
       {/* Bento KPI Grid */}
       <section className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        <div className="taste-card rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs hover:border-slate-300">
+        <div className="taste-card rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-2xs hover:border-zinc-300">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-zinc-500">Verified Labels</p>
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-            </span>
+            <CheckCircle2 className="h-4 w-4 text-zinc-400" />
           </div>
           <p className="mt-2.5 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
             {summary?.local_metrics.verified_billable_labels ?? 0}
@@ -335,25 +333,21 @@ function ClientPortalInner() {
           </p>
         </div>
 
-        <div className="taste-card rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs hover:border-slate-300">
+        <div className="taste-card rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-2xs hover:border-zinc-300">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-zinc-500">Blocked Batches</p>
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-rose-50 text-rose-700">
-              <ShieldAlert className="h-3.5 w-3.5" />
-            </span>
+            <ShieldAlert className="h-4 w-4 text-zinc-400" />
           </div>
           <p className="mt-2.5 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
             {summary?.local_metrics.blocked_batches_count ?? 0}
           </p>
-          <p className="mt-1 text-xs font-medium text-emerald-700">$0.00 charged</p>
+          <p className="mt-1 text-xs font-medium text-zinc-600">$0.00 charged</p>
         </div>
 
-        <div className="taste-card rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs hover:border-slate-300">
+        <div className="taste-card rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-2xs hover:border-zinc-300">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-zinc-500">Credits Issued</p>
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-100 text-zinc-700">
-              <RotateCcw className="h-3.5 w-3.5" />
-            </span>
+            <RotateCcw className="h-4 w-4 text-zinc-400" />
           </div>
           <p className="mt-2.5 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
             {formatUsd(summary?.local_metrics.issued_credits_cents ?? 0)}
@@ -361,12 +355,10 @@ function ClientPortalInner() {
           <p className="mt-1 text-xs text-zinc-500">From rejected batches</p>
         </div>
 
-        <div className="taste-card rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs hover:border-slate-300">
+        <div className="taste-card rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-2xs hover:border-zinc-300">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-zinc-500">Stripe Meter Units</p>
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-white">
-              <Gauge className="h-3.5 w-3.5 text-white" />
-            </span>
+            <Gauge className="h-4 w-4 text-zinc-400" />
           </div>
           <p className="mt-2.5 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
             {summary?.stripe.meter_reported_units != null
@@ -381,7 +373,7 @@ function ClientPortalInner() {
 
       {/* Helpful Next-Step Hint */}
       {org && (org.subscription_status !== "active" || pendingCount > 0) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200/80 bg-indigo-50/50 px-4 py-3 text-[13px] text-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-[13px] text-zinc-700">
           {org.subscription_status !== "active" ? (
             <>
               <span>
@@ -391,7 +383,7 @@ function ClientPortalInner() {
               </span>
               <Link
                 href="/workbench"
-                className="inline-flex items-center gap-1 text-xs font-medium text-indigo-700 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-zinc-950 hover:underline"
               >
                 Open Team Workbench
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -405,7 +397,7 @@ function ClientPortalInner() {
               </span>
               <Link
                 href="/workbench"
-                className="inline-flex items-center gap-1 text-xs font-medium text-indigo-700 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-zinc-950 hover:underline"
               >
                 Label in Workbench
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -425,7 +417,7 @@ function ClientPortalInner() {
           </h2>
           <Link
             href="/workbench"
-            className="text-xs font-medium text-indigo-700 hover:underline"
+            className="text-xs font-medium text-zinc-700 hover:text-zinc-950 hover:underline"
           >
             Go to Workbench →
           </Link>
@@ -499,7 +491,7 @@ function ClientPortalInner() {
                             onClick={() =>
                               setRejectingId(isRejecting ? null : batch.id)
                             }
-                            className="taste-btn rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
+                            className="taste-btn rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
                           >
                             Reject
                           </button>

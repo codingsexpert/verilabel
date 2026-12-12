@@ -74,7 +74,7 @@ export function BillingLedgerPanel({
               type="button"
               onClick={onFinalizeInvoice}
               disabled={finalizing}
-              className="taste-btn rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-800 hover:bg-indigo-100 disabled:opacity-50"
+              className="taste-btn rounded-lg border border-zinc-900 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
             >
               {finalizing ? "Creating Invoice..." : "Generate Invoice Now"}
             </button>

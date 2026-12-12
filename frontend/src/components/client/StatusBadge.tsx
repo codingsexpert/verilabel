@@ -7,42 +7,42 @@ interface BadgeConfig {
 const STATUS_MAP: Record<string, BadgeConfig> = {
   pending: {
     label: "Ready to Label",
-    classes: "bg-zinc-100 text-zinc-700",
+    classes: "border border-zinc-200 bg-zinc-50 text-zinc-600",
     dot: "bg-zinc-400",
   },
   verified_billed: {
     label: "Verified & Billed",
-    classes: "bg-emerald-50 text-emerald-700",
+    classes: "border border-zinc-200 bg-white text-zinc-700",
     dot: "bg-emerald-500",
   },
   qa_failed_blocked: {
     label: "Blocked ($0)",
-    classes: "bg-rose-50 text-rose-700",
+    classes: "border border-zinc-200 bg-white text-zinc-700",
     dot: "bg-rose-500",
   },
   client_rejected_credited: {
     label: "Credited Back",
-    classes: "bg-amber-50 text-amber-800",
+    classes: "border border-zinc-200 bg-white text-zinc-700",
     dot: "bg-amber-500",
   },
   active: {
     label: "Active Plan",
-    classes: "bg-emerald-50 text-emerald-700",
+    classes: "border border-zinc-200 bg-white text-zinc-700",
     dot: "bg-emerald-500",
   },
   inactive: {
     label: "Not Subscribed",
-    classes: "bg-zinc-100 text-zinc-700",
+    classes: "border border-zinc-200 bg-zinc-50 text-zinc-600",
     dot: "bg-zinc-400",
   },
   past_due: {
     label: "Payment Failed",
-    classes: "bg-rose-50 text-rose-700",
+    classes: "border border-zinc-200 bg-white text-zinc-700",
     dot: "bg-rose-500",
   },
   canceled: {
     label: "Canceled",
-    classes: "bg-zinc-100 text-zinc-600",
+    classes: "border border-zinc-200 bg-zinc-50 text-zinc-600",
     dot: "bg-zinc-400",
   },
 };

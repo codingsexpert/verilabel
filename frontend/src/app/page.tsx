@@ -8,20 +8,21 @@ export default function Home() {
       <section className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
         <div className="flex flex-col gap-6 lg:col-span-5">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-indigo-50/70 px-3 py-1 text-xs font-medium text-indigo-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-zinc-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               Stripe Billing Meters · Gemini AI · Gold QA
             </span>
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight text-slate-950 sm:text-[46px] sm:leading-[1.06]">
+            <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-950 sm:text-[46px] sm:leading-[1.06]">
               Verify AI labels before Stripe bills a cent.
             </h1>
-            <p className="mt-4 text-[16px] leading-relaxed text-slate-600">
+            <p className="mt-4 text-[16px] leading-relaxed text-zinc-600">
               Embed hidden benchmark checks inside every dataset. Verified work
               bills{" "}
-              <span className="font-semibold text-slate-950 tabular-nums">
+              <span className="font-semibold text-zinc-950 tabular-nums">
                 $0.50
               </span>{" "}
               per label; failed batches cost{" "}
-              <span className="font-semibold text-slate-950 tabular-nums">
+              <span className="font-semibold text-zinc-950 tabular-nums">
                 $0.00
               </span>
               .
@@ -31,7 +32,7 @@ export default function Home() {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/client"
-              className="taste-btn group inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-[13px] font-medium text-white shadow-sm hover:bg-indigo-700"
+              className="taste-btn group inline-flex items-center gap-2 rounded-lg bg-zinc-950 px-5 py-2.5 text-[13px] font-medium text-white shadow-sm hover:bg-zinc-800"
             >
               Open Client Portal
               <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />

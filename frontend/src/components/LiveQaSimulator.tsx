@@ -23,7 +23,7 @@ export function LiveQaSimulator() {
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
         <div className="flex items-center gap-2">
-          <span className="inline-flex h-2 w-2 rounded-full bg-indigo-600" />
+          <span className="inline-flex h-2 w-2 rounded-full bg-zinc-950" />
           <span className="text-xs font-semibold text-slate-900">
             Interactive Gold QA Simulator
           </span>
@@ -41,7 +41,7 @@ export function LiveQaSimulator() {
               <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
                 Sample Batch · 3 Items
               </span>
-              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200/70">
+              <span className="rounded-full border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] font-medium text-zinc-600">
                 1 Hidden Gold Trap
               </span>
             </div>
@@ -74,10 +74,8 @@ export function LiveQaSimulator() {
                     onClick={() => handleSelect(opt)}
                     className={`taste-btn rounded-lg border px-3 py-2 text-left text-xs font-medium transition-all ${
                       active
-                        ? opt === "Urgent Fraud"
-                          ? "border-indigo-600 bg-indigo-50/70 text-indigo-950 ring-1 ring-indigo-600"
-                          : "border-rose-500 bg-rose-50/70 text-rose-950 ring-1 ring-rose-500"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                        ? "border-zinc-950 bg-zinc-950 text-white shadow-xs"
+                        : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50"
                     }`}
                   >
                     {opt}
@@ -96,13 +94,13 @@ export function LiveQaSimulator() {
                 QA & Stripe Output
               </span>
               {qaPassed ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                  <CheckCircle2 className="h-3 w-3" />
+                <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-zinc-700">
+                  <CheckCircle2 className="h-3 w-3 text-emerald-600" />
                   100% Pass
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 ring-1 ring-rose-200">
-                  <ShieldAlert className="h-3 w-3" />
+                <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-zinc-700">
+                  <ShieldAlert className="h-3 w-3 text-rose-600" />
                   0% Blocked
                 </span>
               )}
@@ -149,11 +147,7 @@ export function LiveQaSimulator() {
             <button
               type="button"
               onClick={() => setRejected((prev) => !prev)}
-              className={`taste-btn inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium ${
-                rejected
-                  ? "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                  : "border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100/70"
-              }`}
+              className="taste-btn inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               {rejected
@@ -161,8 +155,8 @@ export function LiveQaSimulator() {
                 : "Simulate Client Reject → Credit Note"}
             </button>
           ) : (
-            <div className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-2 text-[11px] font-medium text-rose-800">
-              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-[11px] font-medium text-zinc-700">
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
               Client saved $1.00 automatically.
             </div>
           )}

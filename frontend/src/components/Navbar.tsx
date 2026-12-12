@@ -30,14 +30,14 @@ export function Navbar() {
   }, [pathname]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/95 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
         <div className="flex items-center gap-8">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 text-[15px] font-semibold tracking-tight text-slate-900"
+            className="inline-flex items-center gap-2.5 text-[15px] font-semibold tracking-tight text-zinc-950"
           >
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-xs">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-950 text-white">
               <ShieldCheck className="h-4 w-4 text-white" />
             </span>
             VeriLabel
@@ -53,8 +53,8 @@ export function Navbar() {
                   aria-current={active ? "page" : undefined}
                   className={`relative rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
                     active
-                      ? "bg-indigo-50 text-indigo-700"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                      ? "bg-zinc-100 text-zinc-950"
+                      : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
                   }`}
                 >
                   {item.label}
@@ -68,20 +68,14 @@ export function Navbar() {
           <a
             href="/VeriLabel_Hackathon_Deck.pptx"
             download="VeriLabel_Hackathon_Deck.pptx"
-            className="hidden items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 hover:text-slate-950 sm:inline-flex"
+            className="hidden items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 font-medium text-zinc-700 transition-colors duration-150 hover:bg-zinc-50 hover:text-zinc-950 sm:inline-flex"
           >
-            <Download className="h-3.5 w-3.5 text-slate-500" />
+            <Download className="h-3.5 w-3.5 text-zinc-500" />
             Pitch Deck
           </a>
 
           <div
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
-              health
-                ? "border-emerald-200 bg-emerald-50/80 text-emerald-800"
-                : checked
-                  ? "border-rose-200 bg-rose-50 text-rose-800"
-                  : "border-slate-200 bg-slate-50 text-slate-500"
-            }`}
+            className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700"
             title={
               health
                 ? health.stripe_configured
@@ -96,7 +90,7 @@ export function Navbar() {
                   ? "bg-emerald-500"
                   : checked
                     ? "bg-rose-500"
-                    : "bg-slate-400"
+                    : "bg-zinc-400"
               }`}
             />
             <span className="hidden sm:inline">

@@ -334,8 +334,8 @@ export default function AnnotatorWorkbenchPage() {
                   onClick={() => selectBatch(b.id)}
                   className={`flex flex-col items-start gap-2 rounded-xl border px-3.5 py-3 text-left transition-all duration-150 ${
                     selected
-                      ? "border-indigo-600 bg-white text-slate-950 ring-1 ring-indigo-600 shadow-xs"
-                      : "border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50/70 hover:text-slate-950"
+                      ? "border-zinc-950 bg-white text-zinc-950 ring-1 ring-zinc-950 shadow-xs"
+                      : "border-zinc-200/90 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50/70 hover:text-zinc-950"
                   }`}
                 >
                   <span className="line-clamp-2 text-[13px] font-medium">
@@ -413,9 +413,9 @@ export default function AnnotatorWorkbenchPage() {
                         type="button"
                         disabled={aiBusy || submitting}
                         onClick={handleAiSuggest}
-                        className="taste-btn inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-medium text-indigo-800 hover:bg-indigo-100/80 disabled:opacity-45"
+                        className="taste-btn inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-45"
                       >
-                        <Cpu className="h-3.5 w-3.5 text-indigo-700" />
+                        <Cpu className="h-3.5 w-3.5 text-zinc-500" />
                         {aiBusy ? "Filling..." : "Gemini AI Pre-Label"}
                       </button>
 
@@ -423,7 +423,7 @@ export default function AnnotatorWorkbenchPage() {
                         type="button"
                         disabled={!allLabelled || submitting}
                         onClick={handleSubmit}
-                        className="taste-btn inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-35"
+                        className="taste-btn inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-4 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-35"
                       >
                         <Send className="h-3.5 w-3.5" />
                         {submitting ? "Checking..." : "Submit Batch"}
@@ -434,9 +434,9 @@ export default function AnnotatorWorkbenchPage() {
               </div>
 
               {/* Clean Progress Bar */}
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
                 <div
-                  className="h-full rounded-full bg-indigo-600 transition-all duration-300"
+                  className="h-full rounded-full bg-zinc-950 transition-all duration-300"
                   style={{
                     width: `${
                       totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0
@@ -459,8 +459,8 @@ export default function AnnotatorWorkbenchPage() {
                       Item {focusedIndex + 1} of {totalTasks}
                     </span>
                     {selections[currentTask.id] && (
-                      <span className="inline-flex items-center gap-1 font-medium text-indigo-700">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span className="inline-flex items-center gap-1 font-medium text-zinc-800">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                         Selected: {selections[currentTask.id]}
                       </span>
                     )}
@@ -496,10 +496,10 @@ export default function AnnotatorWorkbenchPage() {
                           }
                           className={`taste-btn flex items-center justify-between rounded-xl border px-4 py-3.5 text-left text-[13px] font-medium transition-all ${
                             active
-                              ? "border-indigo-600 bg-indigo-600 text-white shadow-xs"
+                              ? "border-zinc-950 bg-zinc-950 text-white shadow-xs"
                               : isEditable
-                                ? "border-slate-200 bg-white text-slate-800 hover:border-slate-400 hover:bg-slate-50"
-                                : "border-slate-200 bg-slate-50 text-slate-500"
+                                ? "border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400 hover:bg-zinc-50"
+                                : "border-zinc-200 bg-zinc-50 text-zinc-500"
                           }`}
                         >
                           <span>{option}</span>
@@ -507,8 +507,8 @@ export default function AnnotatorWorkbenchPage() {
                             <span
                               className={`rounded px-1.5 py-0.5 font-mono text-[11px] ${
                                 active
-                                  ? "bg-indigo-500 text-white"
-                                  : "bg-slate-100 text-slate-500"
+                                  ? "bg-zinc-800 text-zinc-100"
+                                  : "bg-zinc-100 text-zinc-500"
                               }`}
                             >
                               {optIdx + 1}
@@ -545,10 +545,10 @@ export default function AnnotatorWorkbenchPage() {
                             aria-label={`Go to item ${idx + 1}`}
                             className={`h-2 rounded-full transition-all ${
                               current
-                                ? "w-5 bg-slate-950"
+                                ? "w-5 bg-zinc-950"
                                 : done
-                                  ? "w-2 bg-indigo-600"
-                                  : "w-2 bg-slate-200 hover:bg-slate-300"
+                                  ? "w-2 bg-zinc-500"
+                                  : "w-2 bg-zinc-200 hover:bg-zinc-300"
                             }`}
                           />
                         );
