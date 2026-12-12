@@ -35,7 +35,7 @@ export function Navbar() {
         <div className="flex min-w-0 items-center gap-6">
           <Link
             href="/"
-            className="inline-flex shrink-0 items-center gap-2 text-[15px] font-semibold tracking-tight text-zinc-950"
+            className="font-brand inline-flex shrink-0 items-center gap-2 text-[17px] text-zinc-950"
           >
             <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-950 text-white">
               <ShieldCheck className="h-4 w-4 text-emerald-400" />

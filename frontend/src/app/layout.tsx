@@ -35,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           crossOrigin="anonymous"
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=Redaction+50:ital,wght@0,400;0,700;1,400&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Redaction+50:ital,wght@0,400;0,700;1,400&display=swap"
           rel="stylesheet"
         />
       </head>
