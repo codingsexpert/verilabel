@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -36,6 +37,12 @@ import { BillingLedgerPanel } from "@/components/client/BillingLedgerPanel";
 import { CreateBatchModal } from "@/components/client/CreateBatchModal";
 import { StatusBadge } from "@/components/client/StatusBadge";
 
+const TASK_TYPE_LABELS: Record<string, string> = {
+  text_classification: "Text Tagging",
+  rlhf_ranking: "Safety Review",
+  image_classification: "Image Vision",
+};
+
 function ClientPortalInner() {
   const searchParams = useSearchParams();
   const checkoutParam = searchParams.get("checkout");
@@ -60,7 +67,7 @@ function ClientPortalInner() {
   >({});
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState(
-    "Post-delivery audit found dialect labelling drift"
+    "Labels failed internal accuracy review"
   );
   const [rejectBusy, setRejectBusy] = useState(false);
 
@@ -88,7 +95,7 @@ function ClientPortalInner() {
         text:
           err instanceof Error
             ? err.message
-            : "Could not connect to FastAPI backend on port 8000.",
+            : "Could not connect to backend server.",
       });
     } finally {
       setLoading(false);
@@ -104,7 +111,7 @@ function ClientPortalInner() {
           if (active) {
             setBanner({
               tone: "success",
-              text: "Stripe Checkout succeeded! Metered subscription is now active.",
+              text: "Subscription is now active. You will only be billed for labels that pass quality checks.",
             });
           }
         } catch (err) {
@@ -113,15 +120,15 @@ function ClientPortalInner() {
               tone: "warning",
               text:
                 err instanceof Error
-                  ? `Checkout returned, awaiting webhook sync: ${err.message}`
-                  : "Checkout returned; awaiting webhook sync.",
+                  ? `Checkout finished — syncing status: ${err.message}`
+                  : "Checkout finished; syncing subscription status.",
             });
           }
         }
       } else if (checkoutParam === "canceled") {
         setBanner({
           tone: "warning",
-          text: "Stripe Checkout was canceled — no card was charged and subscription remains inactive.",
+          text: "Checkout canceled — no card was charged.",
         });
       }
       await loadWorkspace();
@@ -145,7 +152,7 @@ function ClientPortalInner() {
         text:
           err instanceof Error
             ? err.message
-            : "Failed to create Stripe Checkout Session.",
+            : "Could not start Stripe Checkout.",
       });
       setCheckoutBusy(false);
     }
@@ -160,7 +167,7 @@ function ClientPortalInner() {
       await loadWorkspace();
       setBanner({
         tone: "success",
-        text: "Demo batches reset cleanly for NovaVoice AI.",
+        text: "Demo data reset to fresh batches.",
       });
     } catch (err) {
       setBanner({
@@ -183,7 +190,7 @@ function ClientPortalInner() {
       } catch (err) {
         setBanner({
           tone: "error",
-          text: err instanceof Error ? err.message : "Failed to load batch items.",
+          text: err instanceof Error ? err.message : "Could not load items.",
         });
       }
     }
@@ -200,7 +207,7 @@ function ClientPortalInner() {
     } catch (err) {
       setBanner({
         tone: "error",
-        text: err instanceof Error ? err.message : "Failed to issue credit note.",
+        text: err instanceof Error ? err.message : "Could not issue credit.",
       });
     } finally {
       setRejectBusy(false);
@@ -215,13 +222,13 @@ function ClientPortalInner() {
       const res = await finalizeDemoInvoice(org.id);
       setBanner({
         tone: "success",
-        text: `Finalized Stripe invoice ${res.invoice_id} (${res.status}) for ${res.batches_linked} verified batches.`,
+        text: `Stripe invoice ${res.invoice_id} created (${res.status}) for ${res.batches_linked} batch(es).`,
       });
       await loadWorkspace();
     } catch (err) {
       setBanner({
         tone: "error",
-        text: err instanceof Error ? err.message : "Failed to finalize invoice.",
+        text: err instanceof Error ? err.message : "Failed to create invoice.",
       });
     } finally {
       setFinalizing(false);
@@ -231,12 +238,13 @@ function ClientPortalInner() {
   const hasUninvoicedVerified = batches.some(
     (b) => b.status === "verified_billed" && !b.stripe_invoice_id
   );
+  const pendingCount = batches.filter((b) => b.status === "pending").length;
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-7 px-5 py-9 sm:px-6">
       {banner && (
         <div
-          className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-xs ${
+          className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-[13px] ${
             banner.tone === "success"
               ? "border-emerald-200 bg-emerald-50 text-emerald-900"
               : banner.tone === "warning"
@@ -251,41 +259,42 @@ function ClientPortalInner() {
           ) : (
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
           )}
-          <span className="leading-relaxed">{banner.text}</span>
+          <span>{banner.text}</span>
         </div>
       )}
 
-      {/* Workspace & Subscription Header */}
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-6">
+      {/* Clean Header */}
+      <section className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl font-semibold tracking-tight text-zinc-950">
-              {org ? org.name : "Client Workspace"}
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
+              {org ? org.name : "Client Portal"}
             </h1>
             {org && <StatusBadge status={org.subscription_status} />}
           </div>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1 text-[13px] text-zinc-500">
             {org
-              ? `${org.email} · Region: ${org.country} · Stripe Customer: ${org.stripe_customer_id ?? "Created on Checkout"}`
+              ? `${org.email} · $0.50 per verified label · Pay $0 if quality fails`
               : "Loading workspace..."}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={handleResetDemo}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+            title="Reset demo batches"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Reset Demo
+            Reset
           </button>
 
           {org && (
             <button
               type="button"
               onClick={() => setShowCreateModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-800 hover:bg-zinc-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-800 hover:bg-zinc-50"
             >
               <Plus className="h-3.5 w-3.5" />
               New Batch
@@ -296,165 +305,169 @@ function ClientPortalInner() {
             type="button"
             onClick={handleCheckout}
             disabled={checkoutBusy || !org}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-medium text-white hover:bg-teal-800 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
           >
             <CreditCard className="h-3.5 w-3.5" />
             {checkoutBusy
-              ? "Opening Checkout..."
+              ? "Opening Stripe..."
               : org?.subscription_status === "active"
-                ? "Manage / Re-Checkout ($0.50/label)"
-                : "Subscribe via Stripe ($0.50/label)"}
+                ? "Update Card"
+                : "Connect Card ($0.50/label)"}
           </button>
         </div>
       </section>
 
-      {/* Key Metrics */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5">
-          <p className="text-xs font-medium text-zinc-500">
-            QA-Verified Billable Labels
-          </p>
-          <p className="mt-2 font-mono text-2xl font-semibold text-zinc-950">
+      {/* Single Clean Summary Strip */}
+      <section className="grid divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        <div className="p-4 sm:px-5">
+          <p className="text-xs text-zinc-500">Verified Labels</p>
+          <p className="mt-1 font-mono text-xl font-semibold text-zinc-950">
             {summary?.local_metrics.verified_billable_labels ?? 0}
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
-            Est. charge:{" "}
-            <span className="font-mono font-medium text-zinc-800">
-              {formatUsd(summary?.local_metrics.estimated_verified_cents ?? 0)}
-            </span>
+          <p className="mt-0.5 text-xs text-zinc-400">
+            {formatUsd(summary?.local_metrics.estimated_verified_cents ?? 0)} billed
           </p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5">
-          <p className="text-xs font-medium text-zinc-500">
-            QA-Blocked Batches
-          </p>
-          <p className="mt-2 font-mono text-2xl font-semibold text-zinc-950">
+        <div className="p-4 sm:px-5">
+          <p className="text-xs text-zinc-500">Blocked Batches</p>
+          <p className="mt-1 font-mono text-xl font-semibold text-zinc-950">
             {summary?.local_metrics.blocked_batches_count ?? 0}
           </p>
-          <p className="mt-1 text-xs text-emerald-700">
-            $0.00 billed for failed Gold checks
-          </p>
+          <p className="mt-0.5 text-xs text-emerald-700">$0.00 charged</p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5">
-          <p className="text-xs font-medium text-zinc-500">
-            Credits Issued (Rejected)
-          </p>
-          <p className="mt-2 font-mono text-2xl font-semibold text-zinc-950">
+        <div className="p-4 sm:px-5">
+          <p className="text-xs text-zinc-500">Credits Issued</p>
+          <p className="mt-1 font-mono text-xl font-semibold text-zinc-950">
             {formatUsd(summary?.local_metrics.issued_credits_cents ?? 0)}
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
-            Applied to next Stripe invoice
-          </p>
+          <p className="mt-0.5 text-xs text-zinc-400">From rejected batches</p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5">
-          <p className="text-xs font-medium text-zinc-500">
-            Stripe Meter Reported Units
-          </p>
-          <p className="mt-2 font-mono text-2xl font-semibold text-zinc-950">
+        <div className="p-4 sm:px-5">
+          <p className="text-xs text-zinc-500">Stripe Meter Units</p>
+          <p className="mt-1 font-mono text-xl font-semibold text-zinc-950">
             {summary?.stripe.meter_reported_units != null
               ? summary.stripe.meter_reported_units
-              : "—"}
+              : 0}
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
-            {summary?.stripe.connected
-              ? "Synced from Stripe Billing Meter"
-              : "Connect Stripe test keys to sync live"}
+          <p className="mt-0.5 text-xs text-zinc-400">
+            {summary?.stripe.connected ? "Synced with Stripe" : "Awaiting card"}
           </p>
         </div>
       </section>
 
-      {/* Batches & QA Audit Table */}
-      <section className="rounded-2xl border border-zinc-200 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-4">
-          <div>
-            <h2 className="text-sm font-semibold text-zinc-950">
-              Labelling Batches & Quality Audit
-            </h2>
-            <p className="mt-0.5 text-xs text-zinc-500">
-              Label pending batches in the{" "}
+      {/* Helpful Next-Step Hint */}
+      {org && (org.subscription_status !== "active" || pendingCount > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-zinc-50 px-4 py-3 text-[13px] text-zinc-700">
+          {org.subscription_status !== "active" ? (
+            <>
+              <span>
+                <strong>Step 1:</strong> Connect a test card (
+                <code className="font-mono text-xs">4242 4242 4242 4242</code>)
+                to activate live Stripe billing, or jump straight to labelling.
+              </span>
               <Link
                 href="/workbench"
-                className="font-medium text-teal-700 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline"
               >
-                Annotator Workbench
+                Open Team Workbench
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
-              , then audit or reject delivered batches here.
-            </p>
-          </div>
-          <span className="font-mono text-xs text-zinc-500">
-            {batches.length} batches
-          </span>
+            </>
+          ) : (
+            <>
+              <span>
+                <strong>{pendingCount}</strong> batch(es) ready for your
+                labelling team.
+              </span>
+              <Link
+                href="/workbench"
+                className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline"
+              >
+                Label in Workbench
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Batches Table */}
+      <section className="rounded-xl border border-zinc-200 bg-white">
+        <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-zinc-950">
+            Your Labelling Batches
+          </h2>
+          <Link
+            href="/workbench"
+            className="text-xs font-medium text-teal-700 hover:underline"
+          >
+            Go to Workbench →
+          </Link>
         </div>
 
         {loading ? (
-          <div className="p-8 text-center text-xs text-zinc-500">
+          <div className="p-8 text-center text-[13px] text-zinc-400">
             Loading batches...
           </div>
         ) : (
-          <div className="divide-y divide-zinc-200">
+          <div className="divide-y divide-zinc-100">
             {batches.map((batch) => {
               const isExpanded = expandedBatchId === batch.id;
               const detail = batchDetails[batch.id];
               const isRejecting = rejectingId === batch.id;
+              const typeLabel =
+                TASK_TYPE_LABELS[batch.data_type] || batch.data_type;
 
               return (
-                <div key={batch.id} className="p-5">
+                <div key={batch.id} className="px-5 py-4">
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <h3 className="text-sm font-medium text-zinc-950">
+                        <h3 className="text-[14px] font-medium text-zinc-950">
                           {batch.title}
                         </h3>
                         <StatusBadge status={batch.status} />
                       </div>
 
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500">
-                        <span>
-                          Items: <strong className="text-zinc-800">{batch.total_items}</strong>
-                        </span>
-                        <span>
-                          Gold QA:{" "}
-                          <strong className="font-mono text-zinc-800">
-                            {batch.submitted_at
-                              ? `${batch.gold_passed_count}/${batch.gold_items_count}`
-                              : `0/${batch.gold_items_count} hidden`}
-                          </strong>
-                        </span>
-                        <span>
-                          Billable:{" "}
-                          <strong className="font-mono text-zinc-800">
-                            {batch.billable_count} ({formatUsd(batch.billable_count * 50)})
-                          </strong>
-                        </span>
-                        {batch.stripe_meter_event_id && (
-                          <span className="font-mono text-[11px] text-zinc-400">
-                            Meter ID: {batch.stripe_meter_event_id}
-                          </span>
-                        )}
-                      </div>
+                      <p className="mt-1 text-xs text-zinc-500">
+                        {typeLabel} · {batch.total_items} items ·{" "}
+                        {batch.submitted_at
+                          ? `Quality Check: ${batch.gold_passed_count}/${batch.gold_items_count} benchmarks passed`
+                          : `${batch.gold_items_count} hidden benchmarks`}
+                      </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
+                      <span className="mr-2 font-mono text-xs font-medium text-zinc-700">
+                        {batch.status === "qa_failed_blocked"
+                          ? "$0.00"
+                          : batch.status === "client_rejected_credited"
+                            ? `-${formatUsd(batch.billable_count * 50)}`
+                            : batch.status === "verified_billed"
+                              ? formatUsd(batch.billable_count * 50)
+                              : "—"}
+                      </span>
+
                       {batch.status === "verified_billed" && (
                         <>
                           <a
-                            href={exportBatchUrl(batch.id, "json")}
-                            download
-                            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
-                          >
-                            <Download className="h-3.5 w-3.5" />
-                            JSON
-                          </a>
-                          <a
                             href={exportBatchUrl(batch.id, "csv")}
                             download
-                            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
                           >
-                            <Download className="h-3.5 w-3.5" />
+                            <Download className="h-3 w-3" />
                             CSV
+                          </a>
+                          <a
+                            href={exportBatchUrl(batch.id, "json")}
+                            download
+                            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                          >
+                            <Download className="h-3 w-3" />
+                            JSON
                           </a>
                           <button
                             type="button"
@@ -471,9 +484,9 @@ function ClientPortalInner() {
                       <button
                         type="button"
                         onClick={() => handleToggleInspect(batch.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                        className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
                       >
-                        {isExpanded ? "Hide Items" : "Inspect"}
+                        {isExpanded ? "Close" : "Inspect"}
                         {isExpanded ? (
                           <ChevronUp className="h-3.5 w-3.5" />
                         ) : (
@@ -484,13 +497,13 @@ function ClientPortalInner() {
                   </div>
 
                   {isRejecting && (
-                    <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-rose-200 bg-rose-50/70 p-3">
+                    <div className="mt-3 flex flex-wrap items-center gap-2.5 rounded-lg border border-rose-200 bg-rose-50/60 p-3">
                       <input
                         type="text"
                         value={rejectReason}
                         onChange={(e) => setRejectReason(e.target.value)}
-                        placeholder="Reason for rejecting delivered batch..."
-                        className="min-w-[240px] flex-1 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-rose-400 focus:outline-none"
+                        placeholder="Why are you rejecting this batch?"
+                        className="min-w-[220px] flex-1 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-rose-400 focus:outline-none"
                       />
                       <button
                         type="button"
@@ -499,70 +512,61 @@ function ClientPortalInner() {
                         className="rounded-lg bg-rose-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-rose-700 disabled:opacity-50"
                       >
                         {rejectBusy
-                          ? "Issuing Credit Note..."
-                          : `Confirm Reject (-${formatUsd(batch.billable_count * 50)})`}
+                          ? "Crediting..."
+                          : `Confirm Credit (${formatUsd(batch.billable_count * 50)})`}
                       </button>
                     </div>
                   )}
 
                   {isExpanded && (
-                    <div className="mt-4 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">
+                    <div className="mt-3 divide-y divide-zinc-100 rounded-lg border border-zinc-200 bg-zinc-50/50">
                       {!detail ? (
-                        <p className="p-4 text-xs text-zinc-500">
-                          Loading task items...
+                        <p className="p-4 text-xs text-zinc-400">
+                          Loading items...
                         </p>
                       ) : (
-                        <div className="divide-y divide-zinc-200">
-                          {detail.task_items.map((item) => (
-                            <div
-                              key={item.id}
-                              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
-                            >
-                              <div className="flex min-w-0 flex-1 items-center gap-3">
-                                {item.media_url && (
-                                  <Image
-                                    src={item.media_url}
-                                    alt={item.prompt_text}
-                                    width={96}
-                                    height={52}
-                                    unoptimized
-                                    className="h-13 w-24 shrink-0 rounded-lg border border-zinc-200 bg-white object-cover"
-                                  />
-                                )}
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-zinc-900">
-                                    {item.prompt_text}
-                                  </p>
-                                  {item.is_gold && (
-                                    <span className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900">
-                                      Gold Benchmark · Expected:{" "}
-                                      {item.expected_label}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                              <div className="font-mono text-xs">
-                                {item.submitted_label ? (
-                                  <span
-                                    className={`rounded-md px-2 py-1 ${
-                                      item.is_gold &&
-                                      item.submitted_label !==
-                                        item.expected_label
-                                        ? "bg-rose-100 text-rose-800"
-                                        : "bg-white text-zinc-800 border border-zinc-200"
-                                    }`}
-                                  >
-                                    {item.submitted_label}
-                                  </span>
-                                ) : (
-                                  <span className="text-zinc-400">
-                                    Unlabelled
+                        detail.task_items.map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs"
+                          >
+                            <div className="flex min-w-0 flex-1 items-center gap-3">
+                              {item.media_url && (
+                                <Image
+                                  src={item.media_url}
+                                  alt={item.prompt_text}
+                                  width={80}
+                                  height={44}
+                                  unoptimized
+                                  className="h-11 w-20 shrink-0 rounded border border-zinc-200 bg-white object-cover"
+                                />
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <p className="text-zinc-800">
+                                  {item.prompt_text}
+                                </p>
+                                {item.is_gold && (
+                                  <span className="mt-0.5 inline-block text-[11px] font-medium text-amber-700">
+                                    Benchmark · Expected: {item.expected_label}
                                   </span>
                                 )}
                               </div>
                             </div>
-                          ))}
-                        </div>
+                            <span
+                              className={`rounded-md px-2 py-0.5 font-mono text-[11px] ${
+                                !item.submitted_label
+                                  ? "text-zinc-400"
+                                  : item.is_gold &&
+                                      item.submitted_label !==
+                                        item.expected_label
+                                    ? "bg-rose-100 text-rose-800"
+                                    : "border border-zinc-200 bg-white text-zinc-800"
+                              }`}
+                            >
+                              {item.submitted_label || "Pending"}
+                            </span>
+                          </div>
+                        ))
                       )}
                     </div>
                   )}
@@ -573,7 +577,6 @@ function ClientPortalInner() {
         )}
       </section>
 
-      {/* Live Stripe Ledger & Webhook Events */}
       <BillingLedgerPanel
         summary={summary}
         onRefresh={loadWorkspace}
@@ -597,7 +600,7 @@ export default function ClientPortalPage() {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto max-w-6xl px-6 py-10 text-xs text-zinc-500">
+        <main className="mx-auto max-w-5xl px-6 py-10 text-xs text-zinc-400">
           Loading Client Portal...
         </main>
       }

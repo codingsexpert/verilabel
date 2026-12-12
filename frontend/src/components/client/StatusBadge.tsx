@@ -6,27 +6,27 @@ interface BadgeConfig {
 
 const STATUS_MAP: Record<string, BadgeConfig> = {
   pending: {
-    label: "Pending Labelling",
+    label: "Ready to Label",
     classes: "bg-zinc-100 text-zinc-700",
     dot: "bg-zinc-400",
   },
   verified_billed: {
-    label: "QA Passed · Billed",
+    label: "Verified & Billed",
     classes: "bg-emerald-50 text-emerald-700",
     dot: "bg-emerald-500",
   },
   qa_failed_blocked: {
-    label: "QA Failed · Blocked $0",
+    label: "Blocked ($0)",
     classes: "bg-rose-50 text-rose-700",
     dot: "bg-rose-500",
   },
   client_rejected_credited: {
-    label: "Rejected · Credited",
+    label: "Credited Back",
     classes: "bg-amber-50 text-amber-800",
     dot: "bg-amber-500",
   },
   active: {
-    label: "Subscription Active",
+    label: "Active Plan",
     classes: "bg-emerald-50 text-emerald-700",
     dot: "bg-emerald-500",
   },
@@ -36,7 +36,7 @@ const STATUS_MAP: Record<string, BadgeConfig> = {
     dot: "bg-zinc-400",
   },
   past_due: {
-    label: "Payment Failed (Past Due)",
+    label: "Payment Failed",
     classes: "bg-rose-50 text-rose-700",
     dot: "bg-rose-500",
   },
@@ -56,7 +56,7 @@ export function StatusBadge({ status }: { status: string }) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${cfg.classes}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${cfg.classes}`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`} />
       {cfg.label}

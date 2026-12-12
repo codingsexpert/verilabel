@@ -4,10 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Cpu,
-  Lock,
   Send,
   ShieldAlert,
   ShieldCheck,
@@ -26,6 +26,8 @@ import {
 } from "@/lib/api";
 import { StatusBadge } from "@/components/client/StatusBadge";
 
+type ViewMode = "focus" | "list";
+
 export default function AnnotatorWorkbenchPage() {
   const [batches, setBatches] = useState<BatchSummary[]>([]);
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
@@ -33,6 +35,7 @@ export default function AnnotatorWorkbenchPage() {
   const [selections, setSelections] = useState<Record<string, string>>({});
   const [loadingList, setLoadingList] = useState(true);
   const [focusedIndex, setFocusedIndex] = useState(0);
+  const [viewMode, setViewMode] = useState<ViewMode>("focus");
   const [aiBusy, setAiBusy] = useState(false);
   const [aiNote, setAiNote] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -68,9 +71,7 @@ export default function AnnotatorWorkbenchPage() {
       .catch((err) => {
         if (!active) return;
         setError(
-          err instanceof Error
-            ? err.message
-            : "Failed to load workbench batches."
+          err instanceof Error ? err.message : "Could not load batches."
         );
       })
       .finally(() => {
@@ -99,7 +100,7 @@ export default function AnnotatorWorkbenchPage() {
       .catch((err) => {
         if (!active) return;
         setError(
-          err instanceof Error ? err.message : "Failed to load batch tasks."
+          err instanceof Error ? err.message : "Could not load batch items."
         );
       });
     return () => {
@@ -145,8 +146,19 @@ export default function AnnotatorWorkbenchPage() {
       ) {
         return;
       }
+      if (!activeDetail) return;
+      if (e.key === "ArrowRight") {
+        setFocusedIndex((prev) =>
+          Math.min(prev + 1, activeDetail.task_items.length - 1)
+        );
+        return;
+      }
+      if (e.key === "ArrowLeft") {
+        setFocusedIndex((prev) => Math.max(prev - 1, 0));
+        return;
+      }
       const keyNum = Number(e.key);
-      if (keyNum >= 1 && keyNum <= 9 && activeDetail) {
+      if (keyNum >= 1 && keyNum <= 9) {
         const currentTask = activeDetail.task_items[focusedIndex];
         const option = currentTask?.options[keyNum - 1];
         if (currentTask && option) {
@@ -173,12 +185,12 @@ export default function AnnotatorWorkbenchPage() {
       setSelections(next);
       setAiNote(
         res.source === "gemini"
-          ? `Pre-filled ${res.suggestions.length} suggestions via ${res.model}. Review before submitting.`
-          : `Pre-filled ${res.suggestions.length} suggestions via local matcher. Review before submitting.`
+          ? "AI filled all suggested labels. Review any item and click Submit when ready."
+          : "Suggested labels filled. Review and click Submit when ready."
       );
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to run AI pre-label."
+        err instanceof Error ? err.message : "Could not run AI pre-label."
       );
     } finally {
       setAiBusy(false);
@@ -204,7 +216,7 @@ export default function AnnotatorWorkbenchPage() {
       setDetail(refreshed);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to submit batch labels."
+        err instanceof Error ? err.message : "Could not submit batch."
       );
     } finally {
       setSubmitting(false);
@@ -217,131 +229,96 @@ export default function AnnotatorWorkbenchPage() {
     : 0;
   const allLabelled = totalTasks > 0 && completedTasks === totalTasks;
   const isEditable = activeDetail?.status === "pending";
+  const currentTask = activeDetail?.task_items[focusedIndex] ?? null;
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 bg-white px-6 py-8">
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-6">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-5 py-9 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-semibold tracking-tight text-zinc-950">
-              Annotator Workbench
-            </h1>
-            <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs font-medium text-zinc-700">
-              <Lock className="h-3 w-3 text-zinc-500" />
-              Gold Items Hidden
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-zinc-500">
-            Indian Labelling Team Queue · Every submission passes through the
-            automated Gold-Set Quality Gate before any Stripe Meter Event fires.
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
+            Team Workbench
+          </h1>
+          <p className="mt-1 text-[13px] text-zinc-500">
+            Pick a batch, choose the right label (or press 1–4), and submit for
+            quality verification.
           </p>
         </div>
 
         <Link
           href="/client"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-800 hover:bg-zinc-50"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
         >
-          View Billing on Client Portal
+          Client Portal
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
-      </section>
+      </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] text-rose-800">
           {error}
         </div>
       )}
 
       {submitResult && (
         <section
-          className={`rounded-2xl border p-5 ${
+          className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border p-5 ${
             submitResult.qa_passed
               ? "border-emerald-200 bg-emerald-50/70"
               : "border-rose-200 bg-rose-50/70"
           }`}
         >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-start gap-3">
-              {submitResult.qa_passed ? (
-                <ShieldCheck className="mt-0.5 h-5 w-5 text-emerald-700" />
-              ) : (
-                <ShieldAlert className="mt-0.5 h-5 w-5 text-rose-700" />
-              )}
-              <div>
-                <h2
-                  className={`text-sm font-semibold ${
-                    submitResult.qa_passed
-                      ? "text-emerald-950"
-                      : "text-rose-950"
-                  }`}
-                >
-                  {submitResult.qa_passed
-                    ? "QA Gate Passed — Verified Labels Billed via Stripe Meter"
-                    : "QA Gate Failed — Billing Hard-Blocked ($0.00 Charged)"}
-                </h2>
-                <p
-                  className={`mt-1 text-xs ${
-                    submitResult.qa_passed
-                      ? "text-emerald-800"
-                      : "text-rose-800"
-                  }`}
-                >
-                  {submitResult.message}
-                </p>
-                <div className="mt-3 flex flex-wrap items-center gap-4 text-xs">
-                  <span className="font-mono text-zinc-800">
-                    Gold Score:{" "}
-                    <strong>
-                      {submitResult.gold_passed_count}/
-                      {submitResult.gold_items_count} (
-                      {Math.round(submitResult.gold_accuracy * 100)}%)
-                    </strong>
-                  </span>
-                  <span className="font-mono text-zinc-800">
-                    Billable Labels: <strong>{submitResult.billable_count}</strong>
-                  </span>
-                  <span className="font-mono text-zinc-800">
-                    Charge:{" "}
-                    <strong>
-                      {formatUsd(submitResult.estimated_charge_cents)}
-                    </strong>
-                  </span>
-                  {submitResult.meter_event_identifier && (
-                    <span className="font-mono text-[11px] text-emerald-800">
-                      Meter ID: {submitResult.meter_event_identifier}
-                    </span>
-                  )}
-                </div>
-              </div>
+          <div className="flex items-start gap-3">
+            {submitResult.qa_passed ? (
+              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+            ) : (
+              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />
+            )}
+            <div>
+              <h2
+                className={`text-sm font-semibold ${
+                  submitResult.qa_passed ? "text-emerald-950" : "text-rose-950"
+                }`}
+              >
+                {submitResult.qa_passed
+                  ? `Quality Check Passed — ${submitResult.billable_count} labels billed (${formatUsd(submitResult.estimated_charge_cents)})`
+                  : "Quality Check Failed — $0.00 Charged to Client"}
+              </h2>
+              <p
+                className={`mt-1 text-xs ${
+                  submitResult.qa_passed ? "text-emerald-800" : "text-rose-800"
+                }`}
+              >
+                Benchmark accuracy: {submitResult.gold_passed_count}/
+                {submitResult.gold_items_count} (
+                {Math.round(submitResult.gold_accuracy * 100)}%)
+                {submitResult.qa_passed
+                  ? " · Usage reported to Stripe Billing Meter."
+                  : " · Below 80% minimum threshold, billing blocked."}
+              </p>
             </div>
-
-            <Link
-              href="/client"
-              className="rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-zinc-900 shadow-2xs ring-1 ring-zinc-200 hover:bg-zinc-50"
-            >
-              Inspect in Client Portal →
-            </Link>
           </div>
+
+          <Link
+            href="/client"
+            className="rounded-lg bg-white px-3.5 py-2 text-xs font-medium text-zinc-900 ring-1 ring-zinc-200 hover:bg-zinc-50"
+          >
+            View on Client Portal →
+          </Link>
         </section>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
-        {/* Batch Queue Sidebar */}
-        <aside className="flex flex-col gap-2.5 rounded-2xl border border-zinc-200 bg-white p-4 self-start">
-          <div className="flex items-center justify-between px-1 pb-1">
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-              Batch Queue
-            </h2>
-            <span className="font-mono text-xs text-zinc-400">
-              {batches.length}
-            </span>
-          </div>
+      <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
+        {/* Quiet Batch Queue Sidebar */}
+        <aside className="flex flex-col gap-1 self-start">
+          <p className="px-2.5 pb-2 text-xs font-medium text-zinc-400">
+            Batches ({batches.length})
+          </p>
 
           {loadingList ? (
-            <p className="px-2 py-4 text-xs text-zinc-500">Loading queue...</p>
+            <p className="px-2.5 py-4 text-xs text-zinc-400">Loading...</p>
           ) : batches.length === 0 ? (
-            <p className="px-2 py-4 text-xs text-zinc-500">
-              No batches yet. Create one in the Client Portal.
+            <p className="px-2.5 py-4 text-xs text-zinc-500">
+              No batches yet. Create one in Client Portal.
             </p>
           ) : (
             batches.map((b) => {
@@ -351,19 +328,19 @@ export default function AnnotatorWorkbenchPage() {
                   key={b.id}
                   type="button"
                   onClick={() => selectBatch(b.id)}
-                  className={`flex flex-col items-start gap-2 rounded-xl border p-3 text-left transition-colors ${
+                  className={`flex flex-col items-start gap-1.5 rounded-xl px-3 py-2.5 text-left transition-colors ${
                     selected
-                      ? "border-teal-600 bg-teal-50/40"
-                      : "border-zinc-200 bg-white hover:bg-zinc-50"
+                      ? "bg-zinc-100 text-zinc-950"
+                      : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
                   }`}
                 >
-                  <span className="text-xs font-medium text-zinc-950">
+                  <span className="line-clamp-2 text-[13px] font-medium">
                     {b.title}
                   </span>
                   <div className="flex w-full items-center justify-between gap-2">
                     <StatusBadge status={b.status} />
-                    <span className="font-mono text-[11px] text-zinc-500">
-                      {b.total_items} items
+                    <span className="font-mono text-[11px] text-zinc-400">
+                      {b.total_items}
                     </span>
                   </div>
                 </button>
@@ -372,17 +349,18 @@ export default function AnnotatorWorkbenchPage() {
           )}
         </aside>
 
-        {/* Active Batch Labelling Workspace */}
-        <section className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-6">
+        {/* Main Workspace */}
+        <section className="flex flex-col gap-5 rounded-xl border border-zinc-200 bg-white p-6">
           {!activeDetail || loadingDetail ? (
-            <p className="py-10 text-center text-xs text-zinc-500">
+            <p className="py-16 text-center text-[13px] text-zinc-400">
               {loadingDetail
-                ? "Loading batch tasks..."
-                : "Select a batch from the queue to start labelling."}
+                ? "Loading batch..."
+                : "Select a batch from the left to begin."}
             </p>
           ) : (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 pb-4">
+              {/* Header + Actions */}
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-100 pb-4">
                 <div>
                   <div className="flex flex-wrap items-center gap-2.5">
                     <h2 className="text-base font-semibold text-zinc-950">
@@ -391,52 +369,67 @@ export default function AnnotatorWorkbenchPage() {
                     <StatusBadge status={activeDetail.status} />
                   </div>
                   <p className="mt-1 text-xs text-zinc-500">
-                    Task type:{" "}
-                    <span className="font-mono text-zinc-700">
-                      {activeDetail.data_type}
-                    </span>{" "}
-                    · Progress:{" "}
-                    <span className="font-mono font-medium text-zinc-900">
-                      {completedTasks}/{totalTasks} labelled
-                    </span>
+                    {completedTasks} of {totalTasks} labelled
                   </p>
                 </div>
 
-                {isEditable && (
-                  <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* View Toggle */}
+                  <div className="flex rounded-lg bg-zinc-100 p-0.5 text-xs font-medium">
                     <button
                       type="button"
-                      disabled={aiBusy || submitting}
-                      onClick={handleAiSuggest}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-45"
+                      onClick={() => setViewMode("focus")}
+                      className={`rounded-md px-2.5 py-1 transition-colors ${
+                        viewMode === "focus"
+                          ? "bg-white text-zinc-950 shadow-2xs"
+                          : "text-zinc-500 hover:text-zinc-900"
+                      }`}
                     >
-                      <Cpu className="h-3.5 w-3.5 text-zinc-600" />
-                      {aiBusy ? "Pre-Labelling..." : "AI Pre-Label"}
+                      One-by-One
                     </button>
-
                     <button
                       type="button"
-                      disabled={!allLabelled || submitting}
-                      onClick={handleSubmit}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-medium text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-45"
+                      onClick={() => setViewMode("list")}
+                      className={`rounded-md px-2.5 py-1 transition-colors ${
+                        viewMode === "list"
+                          ? "bg-white text-zinc-950 shadow-2xs"
+                          : "text-zinc-500 hover:text-zinc-900"
+                      }`}
                     >
-                      <Send className="h-3.5 w-3.5" />
-                      {submitting ? "Running QA Gate..." : "Submit Batch"}
+                      All Items
                     </button>
                   </div>
-                )}
+
+                  {isEditable && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={aiBusy || submitting}
+                        onClick={handleAiSuggest}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-45"
+                      >
+                        <Cpu className="h-3.5 w-3.5 text-zinc-500" />
+                        {aiBusy ? "Filling..." : "AI Pre-Label"}
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={!allLabelled || submitting}
+                        onClick={handleSubmit}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-4 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-35"
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        {submitting ? "Checking..." : "Submit Batch"}
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
 
-              {aiNote && (
-                <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-700">
-                  {aiNote}
-                </div>
-              )}
-
-              {/* Progress Bar */}
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
+              {/* Clean Progress Bar */}
+              <div className="h-1 w-full overflow-hidden rounded-full bg-zinc-100">
                 <div
-                  className="h-full rounded-full bg-teal-600 transition-all"
+                  className="h-full rounded-full bg-teal-600 transition-all duration-300"
                   style={{
                     width: `${
                       totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0
@@ -445,90 +438,203 @@ export default function AnnotatorWorkbenchPage() {
                 />
               </div>
 
-              {/* Task Items List */}
-              <div className="flex flex-col gap-3">
-                {activeDetail.task_items.map((item, idx) => {
-                  const picked = selections[item.id];
-                  const isFocused = isEditable && idx === focusedIndex;
-                  return (
-                    <div
-                      key={item.id}
-                      onClick={() => isEditable && setFocusedIndex(idx)}
-                      className={`flex flex-col gap-3 rounded-xl border bg-white p-4 transition-colors ${
-                        isFocused
-                          ? "border-teal-600 ring-1 ring-teal-600/20"
-                          : "border-zinc-200"
-                      }`}
+              {aiNote && (
+                <div className="rounded-lg bg-zinc-50 px-3.5 py-2 text-xs text-zinc-600">
+                  {aiNote}
+                </div>
+              )}
+
+              {/* Focus Mode (Default — Easy on Mac & iPad) */}
+              {viewMode === "focus" && currentTask ? (
+                <div className="flex flex-col gap-6 py-2">
+                  <div className="flex items-center justify-between text-xs text-zinc-400">
+                    <span className="font-mono">
+                      Item {focusedIndex + 1} of {totalTasks}
+                    </span>
+                    {selections[currentTask.id] && (
+                      <span className="inline-flex items-center gap-1 text-teal-700">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Selected: {selections[currentTask.id]}
+                      </span>
+                    )}
+                  </div>
+
+                  {currentTask.media_url && (
+                    <div className="overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+                      <Image
+                        src={currentTask.media_url}
+                        alt={currentTask.prompt_text}
+                        width={420}
+                        height={220}
+                        unoptimized
+                        className="mx-auto h-auto w-full max-w-[420px] rounded-lg"
+                      />
+                    </div>
+                  )}
+
+                  <p className="text-[16px] font-medium leading-relaxed text-zinc-950">
+                    {currentTask.prompt_text}
+                  </p>
+
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {currentTask.options.map((option, optIdx) => {
+                      const active = selections[currentTask.id] === option;
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          disabled={!isEditable}
+                          onClick={() =>
+                            chooseOption(currentTask.id, option, focusedIndex)
+                          }
+                          className={`flex items-center justify-between rounded-xl border px-4 py-3.5 text-left text-[13px] font-medium transition-all ${
+                            active
+                              ? "border-teal-700 bg-teal-700 text-white"
+                              : isEditable
+                                ? "border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400 hover:bg-zinc-50"
+                                : "border-zinc-200 bg-zinc-50 text-zinc-500"
+                          }`}
+                        >
+                          <span>{option}</span>
+                          {isEditable && optIdx < 9 && (
+                            <span
+                              className={`rounded px-1.5 py-0.5 font-mono text-[11px] ${
+                                active
+                                  ? "bg-teal-600 text-teal-50"
+                                  : "bg-zinc-100 text-zinc-400"
+                              }`}
+                            >
+                              {optIdx + 1}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Stepper Navigation */}
+                  <div className="flex items-center justify-between border-t border-zinc-100 pt-4">
+                    <button
+                      type="button"
+                      disabled={focusedIndex === 0}
+                      onClick={() =>
+                        setFocusedIndex((prev) => Math.max(prev - 1, 0))
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 disabled:opacity-35"
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-start gap-2.5">
-                          <span className="mt-0.5 rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-zinc-600">
-                            #{idx + 1}
-                          </span>
-                          <p className="text-sm leading-relaxed text-zinc-950">
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      Previous
+                    </button>
+
+                    <div className="flex items-center gap-1.5">
+                      {activeDetail.task_items.map((item, idx) => {
+                        const done = Boolean(selections[item.id]);
+                        const current = idx === focusedIndex;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setFocusedIndex(idx)}
+                            aria-label={`Go to item ${idx + 1}`}
+                            className={`h-2 rounded-full transition-all ${
+                              current
+                                ? "w-5 bg-zinc-950"
+                                : done
+                                  ? "w-2 bg-teal-600"
+                                  : "w-2 bg-zinc-200 hover:bg-zinc-300"
+                            }`}
+                          />
+                        );
+                      })}
+                    </div>
+
+                    {focusedIndex < totalTasks - 1 ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFocusedIndex((prev) =>
+                            Math.min(prev + 1, totalTasks - 1)
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100"
+                      >
+                        Next
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    ) : isEditable ? (
+                      <button
+                        type="button"
+                        disabled={!allLabelled || submitting}
+                        onClick={handleSubmit}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-1.5 text-xs font-medium text-white hover:bg-teal-800 disabled:opacity-35"
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        {submitting ? "Checking..." : "Finish & Submit"}
+                      </button>
+                    ) : (
+                      <span className="w-16" />
+                    )}
+                  </div>
+                </div>
+              ) : (
+                /* Clean List View */
+                <div className="divide-y divide-zinc-100">
+                  {activeDetail.task_items.map((item, idx) => {
+                    const picked = selections[item.id];
+                    return (
+                      <div key={item.id} className="flex flex-col gap-3 py-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <p className="text-sm leading-relaxed text-zinc-900">
+                            <span className="mr-2 font-mono text-xs text-zinc-400">
+                              {idx + 1}.
+                            </span>
                             {item.prompt_text}
                           </p>
+                          {picked && (
+                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" />
+                          )}
                         </div>
-                        {picked && (
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" />
-                        )}
-                      </div>
 
-                      {item.media_url && (
-                        <div className="pl-7">
-                          <div className="inline-block overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 p-2">
+                        {item.media_url && (
+                          <div className="overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50 p-2 self-start">
                             <Image
                               src={item.media_url}
                               alt={item.prompt_text}
-                              width={420}
-                              height={220}
+                              width={320}
+                              height={168}
                               unoptimized
-                              className="h-auto w-full max-w-[380px] rounded-lg"
+                              className="h-auto w-full max-w-[300px] rounded"
                             />
                           </div>
-                        </div>
-                      )}
+                        )}
 
-                      <div className="flex flex-wrap gap-2 pl-7">
-                        {item.options.map((option, optIdx) => {
-                          const active = picked === option;
-                          return (
-                            <button
-                              key={option}
-                              type="button"
-                              disabled={!isEditable}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                chooseOption(item.id, option, idx);
-                              }}
-                              className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                                active
-                                  ? "border-teal-700 bg-teal-700 text-white"
-                                  : isEditable
-                                    ? "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50"
-                                    : "border-zinc-200 bg-zinc-50 text-zinc-500"
-                              }`}
-                            >
-                              {isEditable && optIdx < 9 && (
-                                <span
-                                  className={`rounded px-1 font-mono text-[10px] ${
-                                    active
-                                      ? "bg-teal-600 text-teal-50"
-                                      : "bg-zinc-100 text-zinc-500"
-                                  }`}
-                                >
-                                  {optIdx + 1}
-                                </span>
-                              )}
-                              {option}
-                            </button>
-                          );
-                        })}
+                        <div className="flex flex-wrap gap-2">
+                          {item.options.map((option) => {
+                            const active = picked === option;
+                            return (
+                              <button
+                                key={option}
+                                type="button"
+                                disabled={!isEditable}
+                                onClick={() => chooseOption(item.id, option)}
+                                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                                  active
+                                    ? "border-teal-700 bg-teal-700 text-white"
+                                    : isEditable
+                                      ? "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
+                                      : "border-zinc-200 bg-zinc-50 text-zinc-400"
+                                }`}
+                              >
+                                {option}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </>
           )}
         </section>
