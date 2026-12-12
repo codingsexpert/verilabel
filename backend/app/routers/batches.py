@@ -20,6 +20,12 @@ from app.schemas import (
     CreditNoteRead,
 )
 from app.services.qa_gate import evaluate_batch_quality
+from app.services.stripe_service import (
+    StripeConfigurationError,
+    StripeGatewayError,
+    issue_credit_for_rejected_batch,
+    record_verified_labels_meter_event,
+)
 
 router = APIRouter(prefix="/api", tags=["batches"])
 
@@ -108,7 +114,7 @@ def submit_batch_labels(
     payload: BatchSubmitRequest,
     db: Session = Depends(get_db),
 ) -> BatchSubmitResponse:
-    """Submit annotator labels and enforce the Gold-Set Quality Gate before billing."""
+    """Submit annotator labels, enforce Gold QA Gate, and fire Stripe Meter Event on pass."""
     batch = db.scalar(
         select(Batch)
         .options(selectinload(Batch.task_items))
@@ -124,6 +130,13 @@ def submit_batch_labels(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"Batch cannot be submitted while status is '{batch.status}'.",
+        )
+
+    org = db.get(Organization, batch.organization_id)
+    if org is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Owning organization not found.",
         )
 
     submitted_by_id = {
@@ -143,6 +156,24 @@ def submit_batch_labels(
             detail=str(exc),
         ) from exc
 
+    meter_identifier: str | None = None
+    if qa_result.passed:
+        try:
+            meter_identifier = record_verified_labels_meter_event(
+                org=org,
+                batch=batch,
+                billable_count=qa_result.billable_count,
+                db=db,
+            )
+        except StripeConfigurationError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+            ) from exc
+        except StripeGatewayError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)
+            ) from exc
+
     for item in batch.task_items:
         item.submitted_label = submitted_by_id[str(item.id)]
 
@@ -150,14 +181,12 @@ def submit_batch_labels(
     batch.billable_count = qa_result.billable_count
     batch.submitted_at = utc_now()
 
-    meter_identifier: str | None = None
     if qa_result.passed:
         batch.status = "verified_billed"
-        meter_identifier = f"batch_{batch.id}_verified"
         batch.stripe_meter_event_id = meter_identifier
         message = (
             f"QA Gate passed ({qa_result.gold_passed_count}/{qa_result.gold_items_count} Gold items). "
-            f"{qa_result.billable_count} verified labels queued for billing."
+            f"{qa_result.billable_count} verified labels reported to Stripe Meter."
         )
     else:
         batch.status = "qa_failed_blocked"
@@ -190,7 +219,7 @@ def reject_delivered_batch(
     payload: BatchRejectRequest,
     db: Session = Depends(get_db),
 ) -> BatchRejectResponse:
-    """Reject a delivered verified batch after client QA audit and issue credit."""
+    """Reject a delivered verified batch after client QA audit and issue Stripe Credit Note."""
     batch = db.get(Batch, batch_id)
     if batch is None:
         raise HTTPException(
@@ -207,18 +236,43 @@ def reject_delivered_batch(
             ),
         )
 
+    org = db.get(Organization, batch.organization_id)
+    if org is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Owning organization not found.",
+        )
+
     amount_cents = batch.billable_count * settings.label_price_cents
+    clean_reason = payload.reason.strip()
+
+    try:
+        credit_result = issue_credit_for_rejected_batch(
+            org=org,
+            batch=batch,
+            amount_cents=amount_cents,
+            reason=clean_reason,
+            db=db,
+        )
+    except StripeConfigurationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    except StripeGatewayError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)
+        ) from exc
+
     batch.status = "client_rejected_credited"
     batch.audited_at = utc_now()
 
-    # Phase 3 will replace placeholder ID with live Stripe CreditNote / BalanceTransaction ID.
     credit_record = CreditNoteRecord(
         organization_id=batch.organization_id,
         batch_id=batch.id,
-        stripe_credit_note_id=f"pending_stripe_cn_{batch.id}",
-        stripe_invoice_id=batch.stripe_invoice_id,
+        stripe_credit_note_id=credit_result.stripe_credit_id,
+        stripe_invoice_id=credit_result.stripe_invoice_id,
         amount_cents=amount_cents,
-        reason=payload.reason.strip(),
+        reason=clean_reason,
         status="issued",
     )
     db.add(credit_record)
@@ -230,8 +284,8 @@ def reject_delivered_batch(
         status=batch.status,
         credit_note=CreditNoteRead.model_validate(credit_record),
         message=(
-            f"Batch rejected. Credit of ${amount_cents / 100:.2f} recorded "
-            "for the client's next invoice."
+            f"Batch rejected. Credit of ${amount_cents / 100:.2f} issued via Stripe "
+            f"({credit_result.mode}) for the client's next invoice."
         ),
     )
 
