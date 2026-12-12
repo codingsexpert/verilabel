@@ -1,3 +1,4 @@
+
 # VeriLabel — Quality-Gated AI Data Labelling & Automated Stripe Billing
 
 > **Hackathon Track:** Make It Count — Track 1: Usage-Based  
