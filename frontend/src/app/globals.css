@@ -26,6 +26,12 @@ body {
   font-family: var(--font-sans-ui), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+h1,
+h2,
+.font-display {
+  font-family: "Redaction 50", Georgia, serif;
+}
+
 button:not(:disabled),
 a[href] {
   cursor: pointer;
