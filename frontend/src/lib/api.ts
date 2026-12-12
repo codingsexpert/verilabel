@@ -396,6 +396,49 @@ export async function devLogin(
   return res;
 }
 
+export interface ApiKeySummary {
+  id: string;
+  name: string;
+  key_prefix: string;
+  is_active: boolean;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+export function fetchApiKeys(organizationId: string): Promise<ApiKeySummary[]> {
+  return apiRequest(`/api/keys?organization_id=${organizationId}`);
+}
+
+export function createApiKey(
+  organizationId: string,
+  name: string
+): Promise<{
+  id: string;
+  name: string;
+  key_prefix: string;
+  api_key: string;
+  created_at: string;
+}> {
+  return apiRequest("/api/keys", {
+    method: "POST",
+    body: JSON.stringify({ organization_id: organizationId, name }),
+  });
+}
+
+export function revokeApiKey(keyId: string): Promise<{ id: string; is_active: boolean }> {
+  return apiRequest(`/api/keys/${keyId}`, { method: "DELETE" });
+}
+
+export function updateOrgWebhook(
+  orgId: string,
+  webhookUrl: string | null
+): Promise<{ organization_id: string; webhook_url: string | null }> {
+  return apiRequest(`/api/orgs/${orgId}/webhook`, {
+    method: "PATCH",
+    body: JSON.stringify({ webhook_url: webhookUrl }),
+  });
+}
+
 export function formatUsd(cents: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",

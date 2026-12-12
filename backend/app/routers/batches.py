@@ -32,6 +32,7 @@ from app.schemas import (
 )
 from app.services.ai_suggest import suggest_labels_for_batch
 from app.services.qa_gate import evaluate_batch_quality
+from app.services.webhook_dispatch import dispatch_client_webhook
 from app.services.stripe_service import (
     StripeConfigurationError,
     StripeGatewayError,
@@ -261,6 +262,17 @@ def submit_batch_labels(
         )
 
     db.commit()
+
+    dispatch_client_webhook(
+        webhook_url=org.webhook_url,
+        event_type="batch.verified" if qa_result.passed else "batch.qa_failed",
+        payload={
+            "batch_id": str(batch.id),
+            "status": batch.status,
+            "gold_accuracy": qa_result.gold_accuracy,
+            "billable_count": qa_result.billable_count,
+        },
+    )
 
     return BatchSubmitResponse(
         batch_id=batch.id,

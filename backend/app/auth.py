@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.db import get_db
-from app.models import Organization, UserAccount
+from app.models import ApiKey, Organization, UserAccount, utc_now
 
 
 @dataclass(frozen=True)
@@ -145,9 +145,30 @@ def _upsert_user_from_claims(
 
 def get_optional_user(
     authorization: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None),
     db: Session = Depends(get_db),
 ) -> AuthContext | None:
-    """Resolve current user from Bearer token, or enforce 401 when auth is required."""
+    """Resolve current user from Bearer token or X-API-Key, or enforce 401 when required."""
+    if x_api_key:
+        raw_key = x_api_key.strip()
+        key_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
+        api_key = db.scalar(
+            select(ApiKey).where(ApiKey.key_hash == key_hash, ApiKey.is_active.is_(True))
+        )
+        if api_key is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid or revoked API key.",
+            )
+        api_key.last_used_at = utc_now()
+        db.commit()
+        return AuthContext(
+            user_id=None,
+            email=f"apikey:{api_key.key_prefix}",
+            role="client",
+            organization_id=api_key.organization_id,
+        )
+
     if not authorization:
         if settings.is_auth_enforced:
             raise HTTPException(

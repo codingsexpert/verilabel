@@ -36,6 +36,7 @@ import {
 } from "@/lib/api";
 import { BillingLedgerPanel } from "@/components/client/BillingLedgerPanel";
 import { CreateBatchModal } from "@/components/client/CreateBatchModal";
+import { DeveloperApiPanel } from "@/components/client/DeveloperApiPanel";
 import { StatusBadge } from "@/components/client/StatusBadge";
 
 const TASK_TYPE_LABELS: Record<string, string> = {
@@ -620,13 +621,16 @@ function ClientPortalInner() {
         )}
       </section>
 
-      <BillingLedgerPanel
-        summary={summary}
-        onRefresh={loadWorkspace}
-        onFinalizeInvoice={handleFinalizeInvoice}
-        finalizing={finalizing}
-        hasUninvoicedVerified={hasUninvoicedVerified}
-      />
+      <div className="flex min-w-0 flex-col gap-6">
+        <BillingLedgerPanel
+          summary={summary}
+          onRefresh={loadWorkspace}
+          onFinalizeInvoice={handleFinalizeInvoice}
+          finalizing={finalizing}
+          hasUninvoicedVerified={hasUninvoicedVerified}
+        />
+        {org && <DeveloperApiPanel organizationId={org.id} />}
+      </div>
       </div>
 
       {showCreateModal && org && (
