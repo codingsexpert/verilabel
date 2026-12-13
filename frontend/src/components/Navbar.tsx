@@ -58,7 +58,7 @@ export function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/60 bg-[#fbf6e8]/68 backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_-1px_0_rgba(186,156,94,0.14),0_4px_20px_-8px_rgba(72,54,20,0.08)]">
+    <header className="sticky top-0 z-30 border-b border-white/60 bg-[#fbf6e8]/78 backdrop-blur-md shadow-[inset_0_-1px_0_rgba(186,156,94,0.14),0_4px_20px_-8px_rgba(72,54,20,0.08)]">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-8">
         <div className="flex min-w-0 items-center gap-4 lg:gap-6">
           <Link

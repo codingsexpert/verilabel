@@ -10,7 +10,7 @@ export default function Home() {
         <div className="flex min-w-0 flex-col gap-5 sm:gap-6 lg:col-span-5">
           <div>
             <span className="liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium text-indigo-950 sm:text-xs">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-indigo-600" />
+              <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />
               Stripe Billing Meters · Gemini AI · Gold QA
             </span>
             <AnimatedHeroHeadline />

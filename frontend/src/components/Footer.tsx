@@ -60,7 +60,7 @@ export const SOCIAL_LINKS = [
 export function Footer() {
   return (
     <footer className="mx-auto w-full max-w-7xl px-4 pb-6 pt-4 sm:px-8">
-      <div className="rounded-2xl border border-white/65 bg-gradient-to-br from-rose-200/25 via-white/32 to-indigo-200/25 px-6 py-9 backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_12px_32px_-14px_rgba(72,54,20,0.12)] sm:px-8">
+      <div className="rounded-2xl border border-white/65 bg-gradient-to-br from-rose-200/25 via-white/32 to-indigo-200/25 px-6 py-9 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_12px_32px_-14px_rgba(72,54,20,0.12)] sm:px-8">
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-6">
           {/* Brand + Social Icons */}
           <div className="col-span-2 sm:col-span-3 lg:col-span-2">
