@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Download } from "lucide-react";
+import { AnimatedHeroHeadline } from "@/components/AnimatedHeroHeadline";
 import { LiveQaSimulator } from "@/components/LiveQaSimulator";
 
 export default function Home() {
@@ -12,12 +13,7 @@ export default function Home() {
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
               Stripe Billing Meters · Gemini AI · Gold QA
             </span>
-            <h1 className="mt-4 text-3xl font-semibold tracking-tight text-zinc-950 sm:text-[46px] sm:leading-[1.06]">
-              Verify AI labels{" "}
-              <span className="animate-text-shimmer">
-                before Stripe bills a cent.
-              </span>
-            </h1>
+            <AnimatedHeroHeadline />
             <p className="mt-4 text-[16px] leading-relaxed text-zinc-600">
               Embed hidden benchmark checks inside every dataset. Verified work
               bills{" "}
