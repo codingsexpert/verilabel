@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mail, ShieldCheck } from "lucide-react";
+import { Download, Mail, ShieldCheck } from "lucide-react";
 
 /**
  * Update these URLs with your actual social / platform links.
@@ -59,35 +59,187 @@ export const SOCIAL_LINKS = [
 
 export function Footer() {
   return (
-    <footer className="mx-auto w-full max-w-7xl px-4 pb-6 pt-2 sm:px-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/65 bg-gradient-to-r from-rose-200/25 via-white/30 to-indigo-200/25 px-5 py-3.5 backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_10px_28px_-14px_rgba(72,54,20,0.12)]">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/"
-            className="font-brand inline-flex items-center gap-2 text-[15px] text-zinc-950"
-          >
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-zinc-950 text-white">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-            </span>
-            VeriLabel
-          </Link>
-          <span className="text-xs text-zinc-500">© 2026</span>
+    <footer className="mx-auto w-full max-w-7xl px-4 pb-6 pt-4 sm:px-8">
+      <div className="rounded-2xl border border-white/65 bg-gradient-to-br from-rose-200/25 via-white/32 to-indigo-200/25 px-6 py-9 backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_12px_32px_-14px_rgba(72,54,20,0.12)] sm:px-8">
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-6">
+          {/* Brand + Social Icons */}
+          <div className="col-span-2 sm:col-span-3 lg:col-span-2">
+            <Link
+              href="/"
+              className="font-brand inline-flex items-center gap-2 text-[17px] text-zinc-950"
+            >
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-950 text-white">
+                <ShieldCheck className="h-4 w-4 text-emerald-400" />
+              </span>
+              VeriLabel
+            </Link>
+            <p className="mt-3 max-w-xs text-[12px] leading-relaxed text-zinc-600">
+              Quality-gated AI data labelling. Hidden gold benchmarks verify
+              every batch before billing — zero charge on failed quality.
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {SOCIAL_LINKS.map((item) => (
+                <a
+                  key={item.name}
+                  href={item.href}
+                  target={item.external ? "_blank" : undefined}
+                  rel={item.external ? "noopener noreferrer" : undefined}
+                  aria-label={item.name}
+                  title={item.name}
+                  className="liquid-glass-pill inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-700 transition-all duration-150 hover:bg-zinc-950 hover:text-white"
+                >
+                  {item.icon}
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {/* Column 1: Platform */}
+          <div>
+            <h3 className="text-[12px] font-semibold text-zinc-900">Platform</h3>
+            <ul className="mt-3 space-y-2 text-[12px] text-zinc-600">
+              <li>
+                <Link href="/" className="transition-colors hover:text-zinc-950">
+                  Overview
+                </Link>
+              </li>
+              <li>
+                <Link href="/client" className="transition-colors hover:text-zinc-950">
+                  Client Portal
+                </Link>
+              </li>
+              <li>
+                <Link href="/workbench" className="transition-colors hover:text-zinc-950">
+                  Team Workbench
+                </Link>
+              </li>
+              <li>
+                <Link href="/login" className="transition-colors hover:text-zinc-950">
+                  Sign in
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 2: Quality Engine */}
+          <div>
+            <h3 className="text-[12px] font-semibold text-zinc-900">
+              Quality Engine
+            </h3>
+            <ul className="mt-3 space-y-2 text-[12px] text-zinc-600">
+              <li>
+                <Link href="/" className="transition-colors hover:text-zinc-950">
+                  Gold QA Simulator
+                </Link>
+              </li>
+              <li>
+                <Link href="/workbench" className="transition-colors hover:text-zinc-950">
+                  AI Confidence Routing
+                </Link>
+              </li>
+              <li>
+                <Link href="/workbench" className="transition-colors hover:text-zinc-950">
+                  Anti-Bot Speed Guard
+                </Link>
+              </li>
+              <li>
+                <Link href="/client" className="transition-colors hover:text-zinc-950">
+                  Consensus Audit
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 3: Resources */}
+          <div>
+            <h3 className="text-[12px] font-semibold text-zinc-900">
+              Resources
+            </h3>
+            <ul className="mt-3 space-y-2 text-[12px] text-zinc-600">
+              <li>
+                <a
+                  href="/VeriLabel_Hackathon_Deck.pptx"
+                  download="VeriLabel_Hackathon_Deck.pptx"
+                  className="inline-flex items-center gap-1.5 transition-colors hover:text-zinc-950"
+                >
+                  <Download className="h-3 w-3 text-zinc-500" />
+                  Pitch Deck (.pptx)
+                </a>
+              </li>
+              <li>
+                <Link href="/client" className="transition-colors hover:text-zinc-950">
+                  Developer API Keys
+                </Link>
+              </li>
+              <li>
+                <Link href="/client" className="transition-colors hover:text-zinc-950">
+                  HuggingFace JSONL
+                </Link>
+              </li>
+              <li>
+                <a
+                  href="/api/health"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-zinc-950"
+                >
+                  API Status
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 4: Connect */}
+          <div>
+            <h3 className="text-[12px] font-semibold text-zinc-900">Connect</h3>
+            <ul className="mt-3 space-y-2 text-[12px] text-zinc-600">
+              <li>
+                <a
+                  href="https://github.com/codingsexpert/verilabel"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-zinc-950"
+                >
+                  GitHub Repo
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.linkedin.com/in/mukesh-singh-36b025326"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-zinc-950"
+                >
+                  LinkedIn
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://discord.gg/7zS3fSrg"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-zinc-950"
+                >
+                  Discord Community
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://x.com/codings_expert"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-zinc-950"
+                >
+                  X (@codings_expert)
+                </a>
+              </li>
+            </ul>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {SOCIAL_LINKS.map((item) => (
-            <a
-              key={item.name}
-              href={item.href}
-              target={item.external ? "_blank" : undefined}
-              rel={item.external ? "noopener noreferrer" : undefined}
-              aria-label={item.name}
-              title={item.name}
-              className="liquid-glass-pill inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-700 transition-all duration-150 hover:bg-zinc-950 hover:text-white"
-            >
-              {item.icon}
-            </a>
-          ))}
+        <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-white/55 pt-5 text-[11px] text-zinc-600 sm:flex-row">
+          <p>Copyright © 2026 VeriLabel. All rights reserved.</p>
+          <p>Quality-Gated AI Data Labelling</p>
         </div>
       </div>
     </footer>
