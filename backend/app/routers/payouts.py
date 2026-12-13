@@ -1,0 +1,98 @@
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.auth import AuthContext, get_optional_user
+from app.db import get_db
+from app.models import AnnotatorPayout, Batch
+
+router = APIRouter(prefix="/api/payouts", tags=["payouts"])
+
+
+@router.get("/summary")
+def get_payouts_summary(
+    user: AuthContext | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Return two-sided marketplace annotator earnings, accuracy reputation, and platform margin."""
+    stmt = select(AnnotatorPayout).order_by(AnnotatorPayout.created_at.desc())
+    if user is not None and user.role == "annotator":
+        identity = user.email or user.phone
+        if identity:
+            stmt = stmt.where(AnnotatorPayout.annotator_identity == identity)
+
+    rows = list(db.scalars(stmt).all())
+    batch_ids = [r.batch_id for r in rows]
+    batch_titles: dict[UUID, str] = {}
+    if batch_ids:
+        for b in db.scalars(select(Batch).where(Batch.id.in_(batch_ids))).all():
+            batch_titles[b.id] = b.title
+
+    active_rows = [r for r in rows if r.status != "reversed_on_reject"]
+    pending_cents = sum(r.annotator_cents for r in active_rows if r.status == "pending_payout")
+    paid_cents = sum(r.annotator_cents for r in active_rows if r.status == "paid")
+    total_earned_cents = pending_cents + paid_cents
+    verified_labels = sum(r.verified_labels_count for r in active_rows)
+    platform_margin_cents = sum(r.platform_margin_cents for r in active_rows)
+    avg_accuracy = (
+        round(sum(r.gold_accuracy_pct for r in active_rows) / len(active_rows))
+        if active_rows
+        else 100
+    )
+
+    return {
+        "total_earned_cents": total_earned_cents,
+        "pending_payout_cents": pending_cents,
+        "paid_cents": paid_cents,
+        "verified_labels_count": verified_labels,
+        "avg_gold_accuracy_pct": avg_accuracy,
+        "platform_margin_cents": platform_margin_cents,
+        "payouts": [
+            {
+                "id": str(r.id),
+                "batch_id": str(r.batch_id),
+                "batch_title": batch_titles.get(r.batch_id, "Batch"),
+                "annotator_identity": r.annotator_identity,
+                "verified_labels_count": r.verified_labels_count,
+                "annotator_cents": r.annotator_cents,
+                "platform_margin_cents": r.platform_margin_cents,
+                "gold_accuracy_pct": r.gold_accuracy_pct,
+                "status": r.status,
+                "stripe_transfer_id": r.stripe_transfer_id,
+                "created_at": r.created_at.isoformat(),
+            }
+            for r in rows
+        ],
+    }
+
+
+@router.post("/{payout_id}/settle")
+def settle_payout(
+    payout_id: UUID,
+    _: AuthContext | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Settle a pending annotator payout (simulating Stripe Connect Express transfer in sandbox)."""
+    record = db.get(AnnotatorPayout, payout_id)
+    if record is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Payout record not found."
+        )
+    if record.status != "pending_payout":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Cannot settle payout in status '{record.status}'.",
+        )
+
+    record.status = "paid"
+    record.stripe_transfer_id = f"tr_sandbox_{str(record.id)[:8]}"
+    db.commit()
+    db.refresh(record)
+    return {
+        "id": str(record.id),
+        "status": record.status,
+        "annotator_cents": record.annotator_cents,
+        "stripe_transfer_id": record.stripe_transfer_id,
+    }

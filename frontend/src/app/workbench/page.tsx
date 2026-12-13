@@ -16,13 +16,16 @@ import {
   fetchBatchAnnotator,
   fetchBatches,
   fetchOrgs,
+  fetchPayoutsSummary,
   formatUsd,
   seedDemo,
+  settlePayout,
   submitBatchLabels,
   suggestBatchLabels,
   type BatchAnnotatorDetail,
   type BatchSubmitResult,
   type BatchSummary,
+  type PayoutSummary,
 } from "@/lib/api";
 import { StatusBadge } from "@/components/client/StatusBadge";
 
@@ -42,6 +45,8 @@ export default function AnnotatorWorkbenchPage() {
   const [submitResult, setSubmitResult] = useState<BatchSubmitResult | null>(
     null
   );
+  const [payouts, setPayouts] = useState<PayoutSummary | null>(null);
+  const [settling, setSettling] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fetchQueue = useCallback(async (preferId?: string) => {
@@ -62,11 +67,12 @@ export default function AnnotatorWorkbenchPage() {
 
   useEffect(() => {
     let active = true;
-    fetchQueue()
-      .then(({ list, targetId }) => {
+    Promise.all([fetchQueue(), fetchPayoutsSummary().catch(() => null)])
+      .then(([{ list, targetId }, payoutData]) => {
         if (!active) return;
         setBatches(list);
         setSelectedBatchId(targetId);
+        setPayouts(payoutData);
       })
       .catch((err) => {
         if (!active) return;
@@ -208,12 +214,14 @@ export default function AnnotatorWorkbenchPage() {
       }));
       const res = await submitBatchLabels(activeDetail.id, payload);
       setSubmitResult(res);
-      const [{ list }, refreshed] = await Promise.all([
+      const [{ list }, refreshed, payoutData] = await Promise.all([
         fetchQueue(activeDetail.id),
         fetchBatchAnnotator(activeDetail.id),
+        fetchPayoutsSummary().catch(() => null),
       ]);
       setBatches(list);
       setDetail(refreshed);
+      if (payoutData) setPayouts(payoutData);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not submit batch."
@@ -252,6 +260,61 @@ export default function AnnotatorWorkbenchPage() {
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
+
+      {/* Annotator Earnings & Reputation Strip */}
+      {payouts && (
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="taste-card rounded-xl border border-zinc-200/90 bg-white px-4 py-3">
+            <p className="text-[11px] font-medium text-zinc-500">Earned ($0.30/label)</p>
+            <p className="mt-1 font-mono text-lg font-semibold text-zinc-950 tabular-nums">
+              {formatUsd(payouts.total_earned_cents)}
+            </p>
+          </div>
+          <div className="taste-card rounded-xl border border-zinc-200/90 bg-white px-4 py-3">
+            <p className="text-[11px] font-medium text-zinc-500">Verified Labels</p>
+            <p className="mt-1 font-mono text-lg font-semibold text-zinc-950 tabular-nums">
+              {payouts.verified_labels_count}
+            </p>
+          </div>
+          <div className="taste-card rounded-xl border border-zinc-200/90 bg-white px-4 py-3">
+            <p className="text-[11px] font-medium text-zinc-500">Gold Accuracy</p>
+            <p className="mt-1 font-mono text-lg font-semibold text-emerald-700 tabular-nums">
+              {payouts.avg_gold_accuracy_pct}%
+            </p>
+          </div>
+          <div className="taste-card flex items-center justify-between gap-2 rounded-xl border border-zinc-200/90 bg-white px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-zinc-500">Pending Payout</p>
+              <p className="mt-1 font-mono text-lg font-semibold text-zinc-950 tabular-nums">
+                {formatUsd(payouts.pending_payout_cents)}
+              </p>
+            </div>
+            {payouts.pending_payout_cents > 0 && (
+              <button
+                type="button"
+                disabled={settling}
+                onClick={async () => {
+                  const firstPending = payouts.payouts.find(
+                    (p) => p.status === "pending_payout"
+                  );
+                  if (!firstPending) return;
+                  setSettling(true);
+                  try {
+                    await settlePayout(firstPending.id);
+                    const next = await fetchPayoutsSummary();
+                    setPayouts(next);
+                  } finally {
+                    setSettling(false);
+                  }
+                }}
+                className="taste-btn shrink-0 rounded-lg bg-zinc-950 px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
+              >
+                {settling ? "..." : "Payout"}
+              </button>
+            )}
+          </div>
+        </section>
+      )}
 
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] text-rose-800">

@@ -475,6 +475,39 @@ export async function uploadTaskImage(
   return (await res.json()) as { media_url: string; bucket: string; path: string };
 }
 
+export interface PayoutSummary {
+  total_earned_cents: number;
+  pending_payout_cents: number;
+  paid_cents: number;
+  verified_labels_count: number;
+  avg_gold_accuracy_pct: number;
+  platform_margin_cents: number;
+  payouts: Array<{
+    id: string;
+    batch_id: string;
+    batch_title: string;
+    verified_labels_count: number;
+    annotator_cents: number;
+    gold_accuracy_pct: number;
+    status: string;
+    stripe_transfer_id: string | null;
+    created_at: string;
+  }>;
+}
+
+export function fetchPayoutsSummary(): Promise<PayoutSummary> {
+  return apiRequest("/api/payouts/summary");
+}
+
+export function settlePayout(payoutId: string): Promise<{
+  id: string;
+  status: string;
+  annotator_cents: number;
+  stripe_transfer_id: string | null;
+}> {
+  return apiRequest(`/api/payouts/${payoutId}/settle`, { method: "POST" });
+}
+
 export function formatUsd(cents: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",

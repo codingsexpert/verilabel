@@ -16,7 +16,14 @@ from app.auth import (
 )
 from app.config import settings
 from app.db import get_db
-from app.models import Batch, CreditNoteRecord, Organization, TaskItem, utc_now
+from app.models import (
+    AnnotatorPayout,
+    Batch,
+    CreditNoteRecord,
+    Organization,
+    TaskItem,
+    utc_now,
+)
 from app.schemas import (
     AISuggestItem,
     AISuggestResponse,
@@ -177,6 +184,7 @@ def ai_suggest_batch_labels(
 def submit_batch_labels(
     batch_id: UUID,
     payload: BatchSubmitRequest,
+    user: AuthContext | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> BatchSubmitResponse:
     """Submit annotator labels, enforce Gold QA Gate, and fire Stripe Meter Event on pass."""
@@ -249,6 +257,26 @@ def submit_batch_labels(
     if qa_result.passed:
         batch.status = "verified_billed"
         batch.stripe_meter_event_id = meter_identifier
+        gross_cents = qa_result.billable_count * settings.label_price_cents
+        payout_cents = qa_result.billable_count * settings.annotator_payout_cents
+        margin_cents = max(gross_cents - payout_cents, 0)
+        annotator_id = (
+            user.email or user.phone or "workbench@verilabel.ai"
+            if user is not None
+            else "workbench@verilabel.ai"
+        )
+        db.add(
+            AnnotatorPayout(
+                batch_id=batch.id,
+                annotator_identity=annotator_id,
+                verified_labels_count=qa_result.billable_count,
+                gross_client_cents=gross_cents,
+                annotator_cents=payout_cents,
+                platform_margin_cents=margin_cents,
+                gold_accuracy_pct=round(qa_result.gold_accuracy * 100),
+                status="pending_payout",
+            )
+        )
         message = (
             f"QA Gate passed ({qa_result.gold_passed_count}/{qa_result.gold_items_count} Gold items). "
             f"{qa_result.billable_count} verified labels reported to Stripe Meter."
@@ -342,6 +370,11 @@ def reject_delivered_batch(
 
     batch.status = "client_rejected_credited"
     batch.audited_at = utc_now()
+    existing_payout = db.scalar(
+        select(AnnotatorPayout).where(AnnotatorPayout.batch_id == batch.id)
+    )
+    if existing_payout is not None:
+        existing_payout.status = "reversed_on_reject"
 
     credit_record = CreditNoteRecord(
         organization_id=batch.organization_id,

@@ -230,3 +230,36 @@ class ApiKey(Base):
     last_used_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+
+
+class AnnotatorPayout(Base):
+    """Two-sided marketplace payout ledger tracking annotator earnings and platform margin."""
+
+    __tablename__ = "annotator_payouts"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    batch_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("batches.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    annotator_identity: Mapped[str] = mapped_column(
+        String(255), nullable=False, default="workbench@verilabel.ai"
+    )
+    verified_labels_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    gross_client_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    annotator_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    platform_margin_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    gold_accuracy_pct: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="pending_payout"
+    )  # pending_payout | paid | reversed_on_reject
+    stripe_transfer_id: Mapped[str | None] = mapped_column(
+        String(128), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )

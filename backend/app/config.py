@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_model: str = "gemini-flash-lite-latest"
     label_price_cents: int = 50
+    annotator_payout_cents: int = 30
     qa_pass_threshold: float = 0.80
     frontend_url: str = "http://localhost:3000"
     environment: str = "development"

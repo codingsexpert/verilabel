@@ -9,6 +9,7 @@ from app.routers.api_keys import router as api_keys_router
 from app.routers.auth_routes import router as auth_router
 from app.routers.batches import router as batches_router
 from app.routers.orgs import router as orgs_router
+from app.routers.payouts import router as payouts_router
 from app.routers.storage import router as storage_router
 from app.routers.stripe_routes import router as stripe_router
 from app.routers.webhooks import router as webhooks_router
@@ -43,6 +44,7 @@ app.include_router(auth_router)
 app.include_router(api_keys_router)
 app.include_router(orgs_router)
 app.include_router(storage_router)
+app.include_router(payouts_router)
 app.include_router(batches_router)
 app.include_router(stripe_router)
 app.include_router(webhooks_router)
