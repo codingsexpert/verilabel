@@ -144,6 +144,8 @@ class LabelSubmissionItem(BaseModel):
 
 class BatchSubmitRequest(BaseModel):
     labels: list[LabelSubmissionItem] = Field(min_length=1)
+    elapsed_seconds: float | None = Field(default=None, ge=0.0)
+    ai_assisted: bool = False
 
 
 class BatchSubmitResponse(BaseModel):
@@ -156,6 +158,7 @@ class BatchSubmitResponse(BaseModel):
     billable_count: int
     estimated_charge_cents: int
     billing_blocked: bool
+    speed_trap_flagged: bool = False
     meter_event_identifier: str | None
     message: str
 
@@ -192,6 +195,8 @@ class BatchRejectResponse(BaseModel):
 class AISuggestItem(BaseModel):
     task_item_id: str
     suggested_label: str
+    confidence: int = 85
+    routing_tier: str = "human_review"
 
 
 class AISuggestResponse(BaseModel):

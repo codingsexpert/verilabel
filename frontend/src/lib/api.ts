@@ -85,6 +85,7 @@ export interface BatchSubmitResult {
   billable_count: number;
   estimated_charge_cents: number;
   billing_blocked: boolean;
+  speed_trap_flagged?: boolean;
   meter_event_identifier: string | null;
   message: string;
 }
@@ -115,7 +116,9 @@ export interface BillingSummary {
     verified_billable_labels: number;
     estimated_verified_cents: number;
     blocked_batches_count: number;
+    blocked_savings_cents?: number;
     issued_credits_cents: number;
+    total_saved_cents?: number;
     label_price_cents: number;
   };
   stripe: {
@@ -260,11 +263,16 @@ export function fetchBatchAnnotator(
 
 export function submitBatchLabels(
   batchId: string,
-  labels: Array<{ task_item_id: string; submitted_label: string }>
+  labels: Array<{ task_item_id: string; submitted_label: string }>,
+  options?: { elapsed_seconds?: number; ai_assisted?: boolean }
 ): Promise<BatchSubmitResult> {
   return apiRequest(`/api/batches/${batchId}/submit`, {
     method: "POST",
-    body: JSON.stringify({ labels }),
+    body: JSON.stringify({
+      labels,
+      elapsed_seconds: options?.elapsed_seconds,
+      ai_assisted: options?.ai_assisted ?? false,
+    }),
   });
 }
 
@@ -272,7 +280,12 @@ export function suggestBatchLabels(batchId: string): Promise<{
   batch_id: string;
   source: string;
   model: string | null;
-  suggestions: Array<{ task_item_id: string; suggested_label: string }>;
+  suggestions: Array<{
+    task_item_id: string;
+    suggested_label: string;
+    confidence?: number;
+    routing_tier?: "fast_track" | "human_review";
+  }>;
 }> {
   return apiRequest(`/api/batches/${batchId}/ai-suggest`, {
     method: "POST",
@@ -357,9 +370,55 @@ export function fetchBillingSummary(
 
 export function exportBatchUrl(
   batchId: string,
-  format: "json" | "csv"
+  format: "json" | "csv" | "jsonl"
 ): string {
   return `${API_BASE_URL}/api/batches/${batchId}/export?format=${format}`;
+}
+
+export interface BatchCertificate {
+  batch_id: string;
+  title: string;
+  organization_name: string;
+  data_type: string;
+  status: string;
+  verified: boolean;
+  total_items: number;
+  billable_count: number;
+  gold_items_count: number;
+  gold_passed_count: number;
+  gold_accuracy_pct: number;
+  dataset_sha256: string;
+  stripe_meter_event_id: string | null;
+  created_at: string;
+  submitted_at: string | null;
+}
+
+export function fetchBatchCertificate(
+  batchId: string
+): Promise<BatchCertificate> {
+  return apiRequest(`/api/batches/${batchId}/certificate`);
+}
+
+export interface BatchConsensusResult {
+  batch_id: string;
+  total_checked: number;
+  agreement_count: number;
+  consensus_pct: number;
+  disputed_items: Array<{
+    task_item_id: string;
+    prompt_text: string;
+    annotator_label: string;
+    second_opinion_label: string;
+    confidence: number;
+  }>;
+}
+
+export function runBatchConsensus(
+  batchId: string
+): Promise<BatchConsensusResult> {
+  return apiRequest(`/api/batches/${batchId}/consensus`, {
+    method: "POST",
+  });
 }
 
 export interface AuthSessionInfo {

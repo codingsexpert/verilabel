@@ -27,10 +27,12 @@ import {
   finalizeDemoInvoice,
   formatUsd,
   rejectBatch,
+  runBatchConsensus,
   seedDemo,
   startStripeCheckout,
   syncStripeSession,
   type BatchClientDetail,
+  type BatchConsensusResult,
   type BatchSummary,
   type BillingSummary,
   type Organization,
@@ -78,6 +80,10 @@ function ClientPortalInner() {
     "Labels failed internal accuracy review"
   );
   const [rejectBusy, setRejectBusy] = useState(false);
+  const [consensusByBatch, setConsensusByBatch] = useState<
+    Record<string, BatchConsensusResult>
+  >({});
+  const [consensusBusyId, setConsensusBusyId] = useState<string | null>(null);
 
   const loadWorkspace = useCallback(async (preferOrgId?: string) => {
     setLoading(true);
@@ -449,7 +455,9 @@ function ClientPortalInner() {
           <p className="mt-2.5 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
             {summary?.local_metrics.blocked_batches_count ?? 0}
           </p>
-          <p className="mt-1 text-xs font-medium text-zinc-700">$0.00 charged</p>
+          <p className="mt-1 text-xs font-medium text-emerald-700 tabular-nums">
+            $0.00 charged · {formatUsd(summary?.local_metrics.total_saved_cents ?? 0)} saved
+          </p>
         </div>
 
         <div className="taste-card liquid-glass rounded-2xl p-5">
@@ -619,9 +627,17 @@ function ClientPortalInner() {
                           </span>
                           <div className="flex flex-wrap items-center gap-2">
                             <a
+                              href={exportBatchUrl(batch.id, "jsonl")}
+                              download
+                              className="taste-btn liquid-glass-pill inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-800 hover:bg-white/80"
+                            >
+                              <Download className="h-3 w-3" />
+                              HF JSONL
+                            </a>
+                            <a
                               href={exportBatchUrl(batch.id, "csv")}
                               download
-                              className="taste-btn inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                              className="taste-btn liquid-glass-pill inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-800 hover:bg-white/80"
                             >
                               <Download className="h-3 w-3" />
                               Export CSV
@@ -629,21 +645,108 @@ function ClientPortalInner() {
                             <a
                               href={exportBatchUrl(batch.id, "json")}
                               download
-                              className="taste-btn inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                              className="taste-btn liquid-glass-pill inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-800 hover:bg-white/80"
                             >
                               <Download className="h-3 w-3" />
                               Export JSON
                             </a>
+                            <Link
+                              href={`/verify/${batch.id}`}
+                              className="taste-btn liquid-glass-pill inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-white/80"
+                            >
+                              Certificate →
+                            </Link>
+                            <button
+                              type="button"
+                              disabled={consensusBusyId === batch.id}
+                              onClick={async () => {
+                                setConsensusBusyId(batch.id);
+                                try {
+                                  const res = await runBatchConsensus(batch.id);
+                                  setConsensusByBatch((prev) => ({
+                                    ...prev,
+                                    [batch.id]: res,
+                                  }));
+                                } catch (err) {
+                                  setBanner({
+                                    tone: "error",
+                                    text:
+                                      err instanceof Error
+                                        ? err.message
+                                        : "Consensus audit failed.",
+                                  });
+                                } finally {
+                                  setConsensusBusyId(null);
+                                }
+                              }}
+                              className="taste-btn liquid-glass-pill rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-800 hover:bg-white/80 disabled:opacity-50"
+                            >
+                              {consensusBusyId === batch.id
+                                ? "Auditing..."
+                                : "Consensus Audit"}
+                            </button>
                             <button
                               type="button"
                               onClick={() =>
                                 setRejectingId(isRejecting ? null : batch.id)
                               }
-                              className="taste-btn rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
+                              className="taste-btn liquid-glass-pill rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-800 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
                             >
                               Reject & Issue Credit
                             </button>
                           </div>
+                        </div>
+                      )}
+
+                      {consensusByBatch[batch.id] && (
+                        <div className="border-b border-white/60 bg-white/35 px-4 py-2.5 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-medium text-zinc-900">
+                              AI + Human Consensus:{" "}
+                              <span
+                                className={
+                                  consensusByBatch[batch.id].consensus_pct >= 80
+                                    ? "text-emerald-700"
+                                    : "text-amber-700"
+                                }
+                              >
+                                {consensusByBatch[batch.id].consensus_pct}%
+                              </span>{" "}
+                              ({consensusByBatch[batch.id].agreement_count}/
+                              {consensusByBatch[batch.id].total_checked} agreed)
+                            </span>
+                            <span className="text-[11px] text-zinc-500">
+                              {consensusByBatch[batch.id].disputed_items.length}{" "}
+                              disputed item(s)
+                            </span>
+                          </div>
+                          {consensusByBatch[batch.id].disputed_items.length >
+                            0 && (
+                            <div className="mt-2 space-y-1.5">
+                              {consensusByBatch[batch.id].disputed_items.map(
+                                (d) => (
+                                  <div
+                                    key={d.task_item_id}
+                                    className="rounded-lg border border-amber-200/80 bg-amber-50/70 px-3 py-1.5 text-[11px] text-amber-950"
+                                  >
+                                    <span className="font-medium">
+                                      Disputed:
+                                    </span>{" "}
+                                    &ldquo;{d.prompt_text.slice(0, 75)}&rdquo; ·
+                                    Human:{" "}
+                                    <span className="font-semibold">
+                                      {d.annotator_label}
+                                    </span>{" "}
+                                    vs Second Opinion:{" "}
+                                    <span className="font-semibold">
+                                      {d.second_opinion_label}
+                                    </span>{" "}
+                                    ({d.confidence}%)
+                                  </div>
+                                )
+                              )}
+                            </div>
+                          )}
                         </div>
                       )}
 

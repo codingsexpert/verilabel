@@ -349,6 +349,11 @@ def get_billing_summary(org: Organization, db: Session) -> dict[str, Any]:
         b.billable_count for b in batches if b.status == "verified_billed"
     )
     blocked_batches = sum(1 for b in batches if b.status == "qa_failed_blocked")
+    blocked_savings_cents = sum(
+        max(0, b.total_items - b.gold_items_count) * settings.label_price_cents
+        for b in batches
+        if b.status == "qa_failed_blocked"
+    )
     rejected_credits_cents = sum(cn.amount_cents for cn in local_credit_notes)
 
     stripe_data: dict[str, Any] = {
@@ -452,7 +457,9 @@ def get_billing_summary(org: Organization, db: Session) -> dict[str, Any]:
             "verified_billable_labels": verified_labels,
             "estimated_verified_cents": verified_labels * settings.label_price_cents,
             "blocked_batches_count": blocked_batches,
+            "blocked_savings_cents": blocked_savings_cents,
             "issued_credits_cents": rejected_credits_cents,
+            "total_saved_cents": blocked_savings_cents + rejected_credits_cents,
             "label_price_cents": settings.label_price_cents,
         },
         "stripe": stripe_data,

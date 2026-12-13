@@ -1,4 +1,5 @@
 import csv
+import hashlib
 import io
 import json
 from typing import Literal
@@ -174,6 +175,8 @@ def ai_suggest_batch_labels(
             AISuggestItem(
                 task_item_id=item.task_item_id,
                 suggested_label=item.suggested_label,
+                confidence=item.confidence,
+                routing_tier=item.routing_tier,
             )
             for item in result.suggestions
         ],
@@ -229,13 +232,25 @@ def submit_batch_labels(
             detail=str(exc),
         ) from exc
 
+    # Anti-bot speed-trap: reject unrealistically fast bulk submissions
+    min_human_seconds = len(payload.labels) * (0.35 if payload.ai_assisted else 0.8)
+    speed_trap_flagged = bool(
+        len(payload.labels) >= 3
+        and payload.elapsed_seconds is not None
+        and payload.elapsed_seconds < min_human_seconds
+    )
+    effective_passed = qa_result.passed and not speed_trap_flagged
+    effective_billable = qa_result.billable_count if effective_passed else 0
+    effective_charge_cents = qa_result.estimated_charge_cents if effective_passed else 0
+    effective_blocked = qa_result.billing_blocked or speed_trap_flagged
+
     meter_identifier: str | None = None
-    if qa_result.passed:
+    if effective_passed:
         try:
             meter_identifier = record_verified_labels_meter_event(
                 org=org,
                 batch=batch,
-                billable_count=qa_result.billable_count,
+                billable_count=effective_billable,
                 db=db,
             )
         except StripeConfigurationError as exc:
@@ -251,14 +266,14 @@ def submit_batch_labels(
         item.submitted_label = submitted_by_id[str(item.id)]
 
     batch.gold_passed_count = qa_result.gold_passed_count
-    batch.billable_count = qa_result.billable_count
+    batch.billable_count = effective_billable
     batch.submitted_at = utc_now()
 
-    if qa_result.passed:
+    if effective_passed:
         batch.status = "verified_billed"
         batch.stripe_meter_event_id = meter_identifier
-        gross_cents = qa_result.billable_count * settings.label_price_cents
-        payout_cents = qa_result.billable_count * settings.annotator_payout_cents
+        gross_cents = effective_billable * settings.label_price_cents
+        payout_cents = effective_billable * settings.annotator_payout_cents
         margin_cents = max(gross_cents - payout_cents, 0)
         annotator_id = (
             user.email or user.phone or "workbench@verilabel.ai"
@@ -269,7 +284,7 @@ def submit_batch_labels(
             AnnotatorPayout(
                 batch_id=batch.id,
                 annotator_identity=annotator_id,
-                verified_labels_count=qa_result.billable_count,
+                verified_labels_count=effective_billable,
                 gross_client_cents=gross_cents,
                 annotator_cents=payout_cents,
                 platform_margin_cents=margin_cents,
@@ -279,7 +294,14 @@ def submit_batch_labels(
         )
         message = (
             f"QA Gate passed ({qa_result.gold_passed_count}/{qa_result.gold_items_count} Gold items). "
-            f"{qa_result.billable_count} verified labels reported to Stripe Meter."
+            f"{effective_billable} verified labels reported to Stripe Meter."
+        )
+    elif speed_trap_flagged:
+        batch.status = "qa_failed_blocked"
+        batch.stripe_meter_event_id = None
+        message = (
+            f"Anti-bot speed trap triggered: submitted in {payload.elapsed_seconds:.1f}s "
+            f"(min {min_human_seconds:.1f}s required). Billing hard-blocked: $0.00 charged."
         )
     else:
         batch.status = "qa_failed_blocked"
@@ -293,25 +315,27 @@ def submit_batch_labels(
 
     dispatch_client_webhook(
         webhook_url=org.webhook_url,
-        event_type="batch.verified" if qa_result.passed else "batch.qa_failed",
+        event_type="batch.verified" if effective_passed else "batch.qa_failed",
         payload={
             "batch_id": str(batch.id),
             "status": batch.status,
             "gold_accuracy": qa_result.gold_accuracy,
-            "billable_count": qa_result.billable_count,
+            "billable_count": effective_billable,
+            "speed_trap_flagged": speed_trap_flagged,
         },
     )
 
     return BatchSubmitResponse(
         batch_id=batch.id,
         status=batch.status,
-        qa_passed=qa_result.passed,
+        qa_passed=effective_passed,
         gold_items_count=qa_result.gold_items_count,
         gold_passed_count=qa_result.gold_passed_count,
         gold_accuracy=qa_result.gold_accuracy,
-        billable_count=qa_result.billable_count,
-        estimated_charge_cents=qa_result.estimated_charge_cents,
-        billing_blocked=qa_result.billing_blocked,
+        billable_count=effective_billable,
+        estimated_charge_cents=effective_charge_cents,
+        billing_blocked=effective_blocked,
+        speed_trap_flagged=speed_trap_flagged,
         meter_event_identifier=meter_identifier,
         message=message,
     )
@@ -403,11 +427,11 @@ def reject_delivered_batch(
 @router.get("/batches/{batch_id}/export")
 def export_verified_batch(
     batch_id: UUID,
-    format: Literal["json", "csv"] = Query(default="json"),
+    format: Literal["json", "csv", "jsonl"] = Query(default="json"),
     _: AuthContext | None = Depends(require_client_role),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Export QA-verified labels as JSON or CSV for AI model training."""
+    """Export QA-verified labels as JSON, JSONL (HuggingFace), or CSV."""
     batch = db.scalar(
         select(Batch)
         .options(selectinload(Batch.task_items))
@@ -452,6 +476,28 @@ def export_verified_batch(
             },
         )
 
+    if format == "jsonl":
+        lines = [
+            json.dumps(
+                {
+                    "id": str(item.id),
+                    "text": item.prompt_text,
+                    "media_url": item.media_url,
+                    "label": item.submitted_label,
+                    "batch_id": str(batch.id),
+                },
+                ensure_ascii=False,
+            )
+            for item in billable_items
+        ]
+        return Response(
+            content="\n".join(lines) + ("\n" if lines else ""),
+            media_type="application/x-ndjson; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="{safe_slug}.jsonl"'
+            },
+        )
+
     payload = {
         "batch_id": str(batch.id),
         "title": batch.title,
@@ -475,6 +521,114 @@ def export_verified_batch(
             "Content-Disposition": f'attachment; filename="{safe_slug}.json"'
         },
     )
+
+
+@router.get("/batches/{batch_id}/certificate")
+def get_batch_certificate(
+    batch_id: UUID,
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Return a public, tamper-evident Quality Certificate for a batch (no raw gold answers)."""
+    batch = db.scalar(
+        select(Batch)
+        .options(selectinload(Batch.task_items), selectinload(Batch.organization))
+        .where(Batch.id == batch_id)
+    )
+    if batch is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Batch not found.",
+        )
+
+    billable_items = sorted(
+        (item for item in batch.task_items if not item.is_gold),
+        key=lambda x: str(x.id),
+    )
+    hasher = hashlib.sha256()
+    for item in billable_items:
+        row = f"{item.id}|{item.prompt_text}|{item.submitted_label or ''}\n"
+        hasher.update(row.encode("utf-8"))
+
+    gold_accuracy_pct = (
+        round((batch.gold_passed_count / batch.gold_items_count) * 100)
+        if batch.gold_items_count > 0
+        else 0
+    )
+
+    return {
+        "batch_id": str(batch.id),
+        "title": batch.title,
+        "organization_name": batch.organization.name if batch.organization else "VeriLabel Workspace",
+        "data_type": batch.data_type,
+        "status": batch.status,
+        "verified": batch.status == "verified_billed",
+        "total_items": batch.total_items,
+        "billable_count": batch.billable_count,
+        "gold_items_count": batch.gold_items_count,
+        "gold_passed_count": batch.gold_passed_count,
+        "gold_accuracy_pct": gold_accuracy_pct,
+        "dataset_sha256": hasher.hexdigest(),
+        "stripe_meter_event_id": batch.stripe_meter_event_id,
+        "created_at": batch.created_at.isoformat(),
+        "submitted_at": batch.submitted_at.isoformat() if batch.submitted_at else None,
+    }
+
+
+@router.post("/batches/{batch_id}/consensus")
+def check_batch_consensus(
+    batch_id: UUID,
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Cross-check human labels against an independent AI pass to surface disputed items."""
+    batch = db.scalar(
+        select(Batch)
+        .options(selectinload(Batch.task_items))
+        .where(Batch.id == batch_id)
+    )
+    if batch is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Batch not found.",
+        )
+
+    non_gold = [item for item in batch.task_items if not item.is_gold and item.submitted_label]
+    if not non_gold:
+        return {
+            "batch_id": str(batch.id),
+            "total_checked": 0,
+            "agreement_count": 0,
+            "consensus_pct": 0,
+            "disputed_items": [],
+        }
+
+    second_pass = suggest_labels_for_batch(non_gold)
+    ai_by_id = {s.task_item_id: s for s in second_pass.suggestions}
+
+    disputed: list[dict[str, object]] = []
+    agreed = 0
+    for item in non_gold:
+        sugg = ai_by_id.get(str(item.id))
+        if sugg and sugg.suggested_label == item.submitted_label:
+            agreed += 1
+        elif sugg:
+            disputed.append(
+                {
+                    "task_item_id": str(item.id),
+                    "prompt_text": item.prompt_text,
+                    "annotator_label": item.submitted_label,
+                    "second_opinion_label": sugg.suggested_label,
+                    "confidence": sugg.confidence,
+                }
+            )
+
+    consensus_pct = round((agreed / len(non_gold)) * 100)
+    return {
+        "batch_id": str(batch.id),
+        "total_checked": len(non_gold),
+        "agreement_count": agreed,
+        "consensus_pct": consensus_pct,
+        "disputed_items": disputed,
+    }
 
 
 @router.get("/credit-notes", response_model=list[CreditNoteRead])

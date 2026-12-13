@@ -48,6 +48,11 @@ export default function AnnotatorWorkbenchPage() {
   const [payouts, setPayouts] = useState<PayoutSummary | null>(null);
   const [settling, setSettling] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [batchStartedAt, setBatchStartedAt] = useState<number | null>(null);
+  const [usedAiAssist, setUsedAiAssist] = useState(false);
+  const [aiMeta, setAiMeta] = useState<
+    Record<string, { confidence: number; routing_tier: string }>
+  >({});
 
   const fetchQueue = useCallback(async (preferId?: string) => {
     let orgs = await fetchOrgs();
@@ -95,6 +100,9 @@ export default function AnnotatorWorkbenchPage() {
       .then((data) => {
         if (!active) return;
         setDetail(data);
+        setBatchStartedAt(Date.now());
+        setUsedAiAssist(false);
+        setAiMeta({});
         const initial: Record<string, string> = {};
         for (const item of data.task_items) {
           if (item.submitted_label) {
@@ -185,14 +193,24 @@ export default function AnnotatorWorkbenchPage() {
     try {
       const res = await suggestBatchLabels(activeDetail.id);
       const next: Record<string, string> = { ...selections };
+      const meta: Record<string, { confidence: number; routing_tier: string }> = {};
+      let fastCount = 0;
+      let reviewCount = 0;
       for (const s of res.suggestions) {
         next[s.task_item_id] = s.suggested_label;
+        const conf = s.confidence ?? 85;
+        const tier = s.routing_tier ?? (conf >= 90 ? "fast_track" : "human_review");
+        meta[s.task_item_id] = { confidence: conf, routing_tier: tier };
+        if (tier === "fast_track") fastCount += 1;
+        else reviewCount += 1;
       }
       setSelections(next);
+      setAiMeta(meta);
+      setUsedAiAssist(true);
       setAiNote(
         res.source === "gemini"
-          ? "AI filled all suggested labels. Review any item and click Submit when ready."
-          : "Suggested labels filled. Review and click Submit when ready."
+          ? `Gemini AI routed ${fastCount} fast-track (≥90%) and ${reviewCount} for human review. Verify and submit.`
+          : `AI routed ${fastCount} fast-track (≥90%) and ${reviewCount} for human review. Verify and submit.`
       );
     } catch (err) {
       setError(
@@ -212,7 +230,15 @@ export default function AnnotatorWorkbenchPage() {
         task_item_id: item.id,
         submitted_label: selections[item.id] || "",
       }));
-      const res = await submitBatchLabels(activeDetail.id, payload);
+      const elapsedSeconds =
+        batchStartedAt !== null
+          ? Math.max(0, (Date.now() - batchStartedAt) / 1000)
+          : undefined;
+      const res = await submitBatchLabels(activeDetail.id, payload, {
+        elapsed_seconds:
+          elapsedSeconds !== undefined ? Number(elapsedSeconds.toFixed(2)) : undefined,
+        ai_assisted: usedAiAssist,
+      });
       setSubmitResult(res);
       const [{ list }, refreshed, payoutData] = await Promise.all([
         fetchQueue(activeDetail.id),
@@ -344,19 +370,22 @@ export default function AnnotatorWorkbenchPage() {
               >
                 {submitResult.qa_passed
                   ? `Quality Check Passed — ${submitResult.billable_count} labels billed (${formatUsd(submitResult.estimated_charge_cents)})`
-                  : "Quality Check Failed — $0.00 Charged to Client"}
+                  : submitResult.speed_trap_flagged
+                    ? "Anti-Bot Speed Guard Triggered — $0.00 Charged"
+                    : "Quality Check Failed — $0.00 Charged to Client"}
               </h2>
               <p
                 className={`mt-1 text-xs ${
                   submitResult.qa_passed ? "text-emerald-800" : "text-rose-800"
                 }`}
               >
-                Benchmark accuracy: {submitResult.gold_passed_count}/
-                {submitResult.gold_items_count} (
-                {Math.round(submitResult.gold_accuracy * 100)}%)
-                {submitResult.qa_passed
-                  ? " · Usage reported to Stripe Billing Meter."
-                  : " · Below 80% minimum threshold, billing blocked."}
+                {submitResult.speed_trap_flagged
+                  ? submitResult.message
+                  : `Benchmark accuracy: ${submitResult.gold_passed_count}/${submitResult.gold_items_count} (${Math.round(submitResult.gold_accuracy * 100)}%)${
+                      submitResult.qa_passed
+                        ? " · Usage reported to Stripe Billing Meter."
+                        : " · Below 80% minimum threshold, billing blocked."
+                    }`}
               </p>
             </div>
           </div>
@@ -517,10 +546,26 @@ export default function AnnotatorWorkbenchPage() {
               {/* Focus Mode (Default — Easy on Mac & iPad) */}
               {viewMode === "focus" && currentTask ? (
                 <div className="flex flex-col gap-6 py-2">
-                  <div className="flex items-center justify-between text-xs text-zinc-400">
-                    <span className="font-mono">
-                      Item {focusedIndex + 1} of {totalTasks}
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono">
+                        Item {focusedIndex + 1} of {totalTasks}
+                      </span>
+                      {aiMeta[currentTask.id] && (
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                            aiMeta[currentTask.id].routing_tier === "fast_track"
+                              ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200"
+                              : "bg-amber-50 text-amber-800 ring-1 ring-amber-200"
+                          }`}
+                        >
+                          {aiMeta[currentTask.id].confidence}% ·{" "}
+                          {aiMeta[currentTask.id].routing_tier === "fast_track"
+                            ? "Fast-Track"
+                            : "Human Review"}
+                        </span>
+                      )}
+                    </div>
                     {selections[currentTask.id] && (
                       <span className="inline-flex items-center gap-1 font-medium text-zinc-800">
                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
