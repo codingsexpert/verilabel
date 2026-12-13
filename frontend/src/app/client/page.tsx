@@ -321,7 +321,7 @@ function ClientPortalInner() {
                 aria-label="Select workspace"
                 value={org?.id || ""}
                 onChange={(e) => loadWorkspace(e.target.value)}
-                className="max-w-full rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-lg font-semibold tracking-tight text-zinc-950 focus:border-zinc-950 focus:outline-none"
+                className="liquid-glass-pill max-w-full rounded-lg px-3 py-1.5 text-lg font-semibold tracking-tight text-zinc-950 focus:border-zinc-950 focus:outline-none"
               >
                 {orgs.map((o) => (
                   <option key={o.id} value={o.id}>
@@ -338,7 +338,7 @@ function ClientPortalInner() {
             <button
               type="button"
               onClick={() => setShowNewOrg((prev) => !prev)}
-              className="taste-btn rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950"
+              className="taste-btn liquid-glass-pill rounded-lg px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-white/80 hover:text-zinc-950"
             >
               {showNewOrg ? "Cancel" : "+ Workspace"}
             </button>
@@ -597,7 +597,7 @@ function ClientPortalInner() {
                         className={`taste-btn inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium ${
                           isExpanded
                             ? "border-zinc-950 bg-zinc-950 text-white"
-                            : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950"
+                            : "liquid-glass-pill text-zinc-800 hover:bg-white/80 hover:text-zinc-950"
                         }`}
                       >
                         {isExpanded ? "Close" : "Inspect"}
@@ -611,9 +611,9 @@ function ClientPortalInner() {
                   </div>
 
                   {isExpanded && (
-                    <div className="mt-3.5 overflow-hidden rounded-xl border border-zinc-200 bg-white">
+                    <div className="mt-3.5 overflow-hidden rounded-xl border border-white/70 bg-white/45 backdrop-blur-sm">
                       {batch.status === "verified_billed" && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50/80 px-4 py-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/60 bg-white/35 px-4 py-2.5">
                           <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
                             Batch Actions
                           </span>

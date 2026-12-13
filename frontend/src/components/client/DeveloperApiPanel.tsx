@@ -142,7 +142,7 @@ export function DeveloperApiPanel({ organizationId }: DeveloperApiPanelProps) {
           value={keyName}
           onChange={(e) => setKeyName(e.target.value)}
           placeholder="Key name (e.g. Prod ML Pipeline)"
-          className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-zinc-950 focus:outline-none"
+          className="min-w-0 flex-1 rounded-lg border border-white/70 bg-white/55 px-3 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-500 focus:border-zinc-950 focus:bg-white/80 focus:outline-none"
         />
         <button
           type="submit"
@@ -193,11 +193,11 @@ export function DeveloperApiPanel({ organizationId }: DeveloperApiPanelProps) {
             value={webhookUrl}
             onChange={(e) => setWebhookUrl(e.target.value)}
             placeholder="https://api.yourapp.com/webhooks/verilabel"
-            className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-zinc-950 focus:outline-none"
+            className="min-w-0 flex-1 rounded-lg border border-white/70 bg-white/55 px-3 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-500 focus:border-zinc-950 focus:bg-white/80 focus:outline-none"
           />
           <button
             type="submit"
-            className="taste-btn shrink-0 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+            className="taste-btn liquid-glass-pill shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-white/80"
           >
             Save
           </button>

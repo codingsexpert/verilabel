@@ -75,7 +75,7 @@ export function LiveQaSimulator() {
                     className={`taste-btn rounded-lg border px-3 py-2 text-left text-xs font-medium transition-all ${
                       active
                         ? "border-zinc-950 bg-zinc-950 text-white shadow-xs"
-                        : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50"
+                        : "border-white/70 bg-white/50 text-zinc-800 hover:bg-white/75"
                     }`}
                   >
                     {opt}
@@ -94,19 +94,19 @@ export function LiveQaSimulator() {
                 QA & Stripe Output
               </span>
               {qaPassed ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-zinc-700">
+                <span className="inline-flex items-center gap-1 rounded-full border border-white/70 bg-white/55 px-2.5 py-0.5 text-[11px] font-medium text-zinc-800">
                   <CheckCircle2 className="h-3 w-3 text-emerald-600" />
                   100% Pass
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-zinc-700">
+                <span className="inline-flex items-center gap-1 rounded-full border border-white/70 bg-white/55 px-2.5 py-0.5 text-[11px] font-medium text-zinc-800">
                   <ShieldAlert className="h-3 w-3 text-rose-600" />
                   0% Blocked
                 </span>
               )}
             </div>
 
-            <div className="rounded-xl border border-slate-200/80 bg-white p-3.5">
+            <div className="rounded-xl border border-white/70 bg-white/50 p-3.5 backdrop-blur-sm">
               <div className="flex items-baseline justify-between">
                 <span className="text-xs text-slate-500">Stripe Charge</span>
                 <span
@@ -147,7 +147,7 @@ export function LiveQaSimulator() {
             <button
               type="button"
               onClick={() => setRejected((prev) => !prev)}
-              className="taste-btn inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950"
+              className="taste-btn liquid-glass-pill inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-zinc-800 hover:bg-white/80 hover:text-zinc-950"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               {rejected
@@ -155,7 +155,7 @@ export function LiveQaSimulator() {
                 : "Simulate Client Reject → Credit Note"}
             </button>
           ) : (
-            <div className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-[11px] font-medium text-zinc-700">
+            <div className="liquid-glass-pill inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-medium text-zinc-800">
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
               Client saved $1.00 automatically.
             </div>

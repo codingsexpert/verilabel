@@ -8,12 +8,15 @@ export default function Home() {
       <section className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
         <div className="flex min-w-0 flex-col gap-5 sm:gap-6 lg:col-span-5">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1 text-[11px] font-medium text-zinc-700 sm:text-xs">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            <span className="liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium text-zinc-800 sm:text-xs">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
               Stripe Billing Meters · Gemini AI · Gold QA
             </span>
             <h1 className="mt-4 text-3xl font-semibold tracking-tight text-zinc-950 sm:text-[46px] sm:leading-[1.06]">
-              Verify AI labels before Stripe bills a cent.
+              Verify AI labels{" "}
+              <span className="animate-text-shimmer">
+                before Stripe bills a cent.
+              </span>
             </h1>
             <p className="mt-4 text-[16px] leading-relaxed text-zinc-600">
               Embed hidden benchmark checks inside every dataset. Verified work
@@ -39,7 +42,7 @@ export default function Home() {
             </Link>
             <Link
               href="/workbench"
-              className="taste-btn inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-[13px] font-medium text-slate-800 shadow-2xs hover:border-slate-300 hover:bg-slate-50"
+              className="taste-btn liquid-glass-pill inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-[13px] font-medium text-zinc-900 hover:bg-white/80"
             >
               Team Workbench
             </Link>

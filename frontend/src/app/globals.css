@@ -2,13 +2,13 @@
 
 :root {
   color-scheme: light;
-  --background: #efe1ba;
+  --background: #f5efe0;
   --foreground: #111113;
   --vl-accent: #111113;
-  --vl-sand: #ead79f;
-  --vl-cream: #efe1ba;
-  --vl-border: #dfd0a6;
-  --vl-surface: #fbf6e8;
+  --vl-sand: #eadcc0;
+  --vl-cream: #f5efe0;
+  --vl-border: #e5dac0;
+  --vl-surface: #fbf8f0;
 }
 
 @theme inline {
@@ -21,11 +21,11 @@
 html,
 body {
   overflow-x: hidden;
-  background-color: #efe1ba;
+  background-color: #f5efe0;
   background-image:
-    radial-gradient(#cbb57a 1px, transparent 1px),
-    radial-gradient(circle at 12% 10%, rgba(255, 249, 228, 0.7), transparent 45%),
-    radial-gradient(circle at 88% 82%, rgba(234, 215, 159, 0.9), transparent 50%);
+    radial-gradient(#d8ccb0 1px, transparent 1px),
+    radial-gradient(circle at 12% 10%, rgba(255, 252, 245, 0.8), transparent 45%),
+    radial-gradient(circle at 88% 82%, rgba(235, 222, 192, 0.7), transparent 50%);
   background-size: 24px 24px, 100% 100%, 100% 100%;
   color: #111113;
   font-family: var(--font-sans-ui), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -35,27 +35,27 @@ body {
 .liquid-glass {
   background: linear-gradient(
     145deg,
-    rgba(255, 252, 244, 0.68) 0%,
-    rgba(247, 236, 206, 0.44) 100%
+    rgba(255, 253, 248, 0.62) 0%,
+    rgba(246, 239, 222, 0.42) 100%
   );
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.66);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    inset 0 -1px 0 rgba(186, 156, 94, 0.14),
-    0 12px 32px -14px rgba(72, 54, 20, 0.14),
-    0 2px 6px -1px rgba(72, 54, 20, 0.05);
+    inset 0 -1px 0 rgba(176, 156, 114, 0.12),
+    0 12px 32px -14px rgba(72, 58, 30, 0.11),
+    0 2px 6px -1px rgba(72, 58, 30, 0.04);
 }
 
 .liquid-glass-pill {
-  background: rgba(255, 251, 240, 0.58);
+  background: rgba(255, 252, 244, 0.52);
   backdrop-filter: blur(12px) saturate(140%);
   -webkit-backdrop-filter: blur(12px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.65);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    0 2px 8px -2px rgba(72, 54, 20, 0.08);
+    0 2px 8px -2px rgba(72, 58, 30, 0.06);
 }
 
 .font-brand {
@@ -130,4 +130,28 @@ a[href] {
 .animate-flow-line {
   stroke-dasharray: 4 4;
   animation: flow-pulse 1.2s linear infinite;
+}
+
+@keyframes text-shimmer-sweep {
+  0% {
+    background-position: 200% center;
+  }
+  100% {
+    background-position: -200% center;
+  }
+}
+
+.animate-text-shimmer {
+  background: linear-gradient(
+    110deg,
+    #111113 30%,
+    #047857 48%,
+    #b45309 54%,
+    #111113 70%
+  );
+  background-size: 250% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: text-shimmer-sweep 5.5s ease-in-out infinite;
 }

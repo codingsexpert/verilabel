@@ -254,7 +254,7 @@ export default function AnnotatorWorkbenchPage() {
 
         <Link
           href="/client"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+          className="liquid-glass-pill inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium text-zinc-800 hover:bg-white/80"
         >
           Client Portal
           <ArrowRight className="h-3.5 w-3.5" />
@@ -476,7 +476,7 @@ export default function AnnotatorWorkbenchPage() {
                         type="button"
                         disabled={aiBusy || submitting}
                         onClick={handleAiSuggest}
-                        className="taste-btn inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-45"
+                        className="taste-btn liquid-glass-pill inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-white/80 disabled:opacity-45"
                       >
                         <Cpu className="h-3.5 w-3.5 text-zinc-500" />
                         {aiBusy ? "Filling..." : "Gemini AI Pre-Label"}
