@@ -314,14 +314,14 @@ function ClientPortalInner() {
 
       {/* Clean Header */}
       <section className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
             {orgs.length > 1 ? (
               <select
                 aria-label="Select workspace"
                 value={org?.id || ""}
                 onChange={(e) => loadWorkspace(e.target.value)}
-                className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-lg font-semibold tracking-tight text-zinc-950 focus:border-zinc-950 focus:outline-none"
+                className="max-w-full rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-lg font-semibold tracking-tight text-zinc-950 focus:border-zinc-950 focus:outline-none"
               >
                 {orgs.map((o) => (
                   <option key={o.id} value={o.id}>

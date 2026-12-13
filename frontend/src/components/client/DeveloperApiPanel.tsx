@@ -117,7 +117,7 @@ export function DeveloperApiPanel({ organizationId }: DeveloperApiPanelProps) {
             Copy your API key now — it won&apos;t be shown again:
           </p>
           <div className="mt-2 flex items-center gap-2">
-            <code className="flex-1 truncate rounded bg-white px-2.5 py-1.5 font-mono text-[11px] text-zinc-900 ring-1 ring-emerald-200">
+            <code className="min-w-0 flex-1 truncate rounded bg-white px-2.5 py-1.5 font-mono text-[11px] text-zinc-900 ring-1 ring-emerald-200">
               {newRawKey}
             </code>
             <button
