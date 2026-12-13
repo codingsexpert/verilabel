@@ -6,10 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Download, LogOut, ShieldCheck, User } from "lucide-react";
 import {
   fetchAuthMe,
-  fetchHealthStatus,
   setAuthToken,
   type AuthSessionInfo,
-  type HealthStatus,
 } from "@/lib/api";
 import { getSupabaseClient } from "@/lib/supabase";
 
@@ -22,23 +20,18 @@ const NAV_ITEMS = [
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const [health, setHealth] = useState<HealthStatus | null>(null);
   const [auth, setAuth] = useState<AuthSessionInfo | null>(null);
-  const [checked, setChecked] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      fetchHealthStatus(),
-      fetchAuthMe().catch(() => null),
-    ]).then(([healthData, authData]) => {
-      if (!active) return;
-      setHealth(healthData);
-      setAuth(authData);
-      setChecked(true);
-    });
+    fetchAuthMe()
+      .catch(() => null)
+      .then((authData) => {
+        if (!active) return;
+        setAuth(authData);
+      });
     return () => {
       active = false;
     };
@@ -111,36 +104,6 @@ export function Navbar() {
             <Download className="h-3.5 w-3.5 text-zinc-500" />
             Pitch Deck
           </a>
-
-          <div
-            className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-medium text-zinc-700"
-            title={
-              health
-                ? health.stripe_configured
-                  ? "Backend online · Stripe Test Mode connected"
-                  : "Backend online · Local Demo Mode"
-                : "Connecting to backend"
-            }
-          >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                health
-                  ? "bg-emerald-500"
-                  : checked
-                    ? "bg-rose-500"
-                    : "bg-zinc-400"
-              }`}
-            />
-            <span>
-              {health
-                ? health.stripe_configured
-                  ? "Stripe"
-                  : "Local"
-                : checked
-                  ? "Offline"
-                  : "..."}
-            </span>
-          </div>
 
           {auth?.authenticated ? (
             <div ref={menuRef} className="relative">
