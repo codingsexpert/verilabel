@@ -440,6 +440,41 @@ export function updateOrgWebhook(
   });
 }
 
+export function createOrganization(payload: {
+  name: string;
+  email: string;
+  country?: string;
+}): Promise<Organization> {
+  return apiRequest("/api/orgs", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function uploadTaskImage(
+  file: File
+): Promise<{ media_url: string; bucket: string; path: string }> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const token = getAuthToken();
+  const res = await fetch(`${API_BASE_URL}/api/storage/upload`, {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    body: formData,
+  });
+  if (!res.ok) {
+    let detail = `Upload failed (${res.status})`;
+    try {
+      const body = (await res.json()) as { detail?: string };
+      if (body.detail) detail = body.detail;
+    } catch {
+      // ignore
+    }
+    throw new Error(detail);
+  }
+  return (await res.json()) as { media_url: string; bucket: string; path: string };
+}
+
 export function formatUsd(cents: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",

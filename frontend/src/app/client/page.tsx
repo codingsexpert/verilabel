@@ -18,6 +18,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import {
+  createOrganization,
   exportBatchUrl,
   fetchBatchClient,
   fetchBatches,
@@ -50,7 +51,12 @@ function ClientPortalInner() {
   const checkoutParam = searchParams.get("checkout");
   const sessionIdParam = searchParams.get("session_id");
 
+  const [orgs, setOrgs] = useState<Organization[]>([]);
   const [org, setOrg] = useState<Organization | null>(null);
+  const [showNewOrg, setShowNewOrg] = useState(false);
+  const [newOrgName, setNewOrgName] = useState("");
+  const [newOrgEmail, setNewOrgEmail] = useState("");
+  const [creatingOrg, setCreatingOrg] = useState(false);
   const [batches, setBatches] = useState<BatchSummary[]>([]);
   const [summary, setSummary] = useState<BillingSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -73,17 +79,29 @@ function ClientPortalInner() {
   );
   const [rejectBusy, setRejectBusy] = useState(false);
 
-  const loadWorkspace = useCallback(async () => {
+  const loadWorkspace = useCallback(async (preferOrgId?: string) => {
     setLoading(true);
     try {
-      let orgs = await fetchOrgs();
-      if (orgs.length === 0) {
+      let orgList = await fetchOrgs();
+      if (orgList.length === 0) {
         await seedDemo(false);
-        orgs = await fetchOrgs();
+        orgList = await fetchOrgs();
       }
-      const primaryOrg = orgs[0] ?? null;
+      setOrgs(orgList);
+      const savedId =
+        preferOrgId ||
+        (typeof window !== "undefined"
+          ? window.localStorage.getItem("verilabel_org_id")
+          : null);
+      const primaryOrg =
+        (savedId && orgList.find((o) => o.id === savedId)) ||
+        orgList[0] ||
+        null;
       setOrg(primaryOrg);
       if (primaryOrg) {
+        if (typeof window !== "undefined") {
+          window.localStorage.setItem("verilabel_org_id", primaryOrg.id);
+        }
         const [batchList, billing] = await Promise.all([
           fetchBatches(primaryOrg.id),
           fetchBillingSummary(primaryOrg.id),
@@ -237,6 +255,35 @@ function ClientPortalInner() {
     }
   }
 
+  async function handleCreateOrg(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newOrgName.trim() || !newOrgEmail.trim()) return;
+    setCreatingOrg(true);
+    setBanner(null);
+    try {
+      const created = await createOrganization({
+        name: newOrgName.trim(),
+        email: newOrgEmail.trim(),
+        country: "US",
+      });
+      setNewOrgName("");
+      setNewOrgEmail("");
+      setShowNewOrg(false);
+      await loadWorkspace(created.id);
+      setBanner({
+        tone: "success",
+        text: `Workspace "${created.name}" created and selected.`,
+      });
+    } catch (err) {
+      setBanner({
+        tone: "error",
+        text: err instanceof Error ? err.message : "Could not create workspace.",
+      });
+    } finally {
+      setCreatingOrg(false);
+    }
+  }
+
   const hasUninvoicedVerified = batches.some(
     (b) => b.status === "verified_billed" && !b.stripe_invoice_id
   );
@@ -269,10 +316,32 @@ function ClientPortalInner() {
       <section className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
-              {org ? org.name : "Client Portal"}
-            </h1>
+            {orgs.length > 1 ? (
+              <select
+                aria-label="Select workspace"
+                value={org?.id || ""}
+                onChange={(e) => loadWorkspace(e.target.value)}
+                className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-lg font-semibold tracking-tight text-zinc-950 focus:border-zinc-950 focus:outline-none"
+              >
+                {orgs.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
+                {org ? org.name : "Client Portal"}
+              </h1>
+            )}
             {org && <StatusBadge status={org.subscription_status} />}
+            <button
+              type="button"
+              onClick={() => setShowNewOrg((prev) => !prev)}
+              className="taste-btn rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950"
+            >
+              {showNewOrg ? "Cancel" : "+ Workspace"}
+            </button>
           </div>
           <p className="mt-1 text-[13px] text-zinc-500">
             {org
@@ -318,6 +387,44 @@ function ClientPortalInner() {
           </button>
         </div>
       </section>
+
+      {/* Create New Workspace Inline Form */}
+      {showNewOrg && (
+        <form
+          onSubmit={handleCreateOrg}
+          className="flex flex-wrap items-end gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xs"
+        >
+          <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs font-medium text-zinc-700">
+            Workspace Name
+            <input
+              type="text"
+              required
+              value={newOrgName}
+              onChange={(e) => setNewOrgName(e.target.value)}
+              placeholder="Acme Robotics AI"
+              className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs text-zinc-950 focus:border-zinc-950 focus:outline-none"
+            />
+          </label>
+          <label className="flex min-w-[200px] flex-1 flex-col gap-1 text-xs font-medium text-zinc-700">
+            Billing Email
+            <input
+              type="email"
+              required
+              value={newOrgEmail}
+              onChange={(e) => setNewOrgEmail(e.target.value)}
+              placeholder="billing@acmerobotics.ai"
+              className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs text-zinc-950 focus:border-zinc-950 focus:outline-none"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={creatingOrg}
+            className="taste-btn rounded-lg bg-zinc-950 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
+          >
+            {creatingOrg ? "Creating..." : "Create Workspace"}
+          </button>
+        </form>
+      )}
 
       {/* Bento KPI Grid */}
       <section className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">

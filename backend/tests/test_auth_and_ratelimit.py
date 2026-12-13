@@ -120,8 +120,11 @@ def test_production_mode_enforces_auth_and_blocks_demo_seed(
         settings.environment = prev_env
 
 
-def test_rate_limiter_blocks_ai_suggest_burst(client: TestClient) -> None:
+def test_rate_limiter_blocks_ai_suggest_burst(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     reset_rate_limits()
+    monkeypatch.setattr(settings, "gemini_api_key", "")
     seed = client.post("/api/demo/seed").json()
     org_id = seed["organization_id"]
     batches = client.get(f"/api/batches?organization_id={org_id}").json()

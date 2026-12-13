@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Trash2, Upload, X } from "lucide-react";
-import { createBatch } from "@/lib/api";
+import { ImagePlus, Plus, Trash2, Upload, X } from "lucide-react";
+import { createBatch, uploadTaskImage } from "@/lib/api";
 
 interface DraftItem {
   prompt_text: string;
@@ -71,6 +71,7 @@ export function CreateBatchModal({
     },
   ]);
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -105,6 +106,20 @@ export function CreateBatchModal({
     setItems((prev) =>
       prev.map((item, i) => (i === idx ? { ...item, ...patch } : item))
     );
+  }
+
+  async function handleTaskImageUpload(idx: number, file?: File) {
+    if (!file) return;
+    setUploadingIdx(idx);
+    setError(null);
+    try {
+      const res = await uploadTaskImage(file);
+      updateItem(idx, { media_url: res.media_url });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Image upload failed.");
+    } finally {
+      setUploadingIdx(null);
+    }
   }
 
   async function handleFileImport(e: React.ChangeEvent<HTMLInputElement>) {
@@ -379,6 +394,26 @@ export function CreateBatchModal({
 
                 <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="flex flex-wrap items-center gap-3">
+                    {dataType === "image_classification" && (
+                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
+                        <ImagePlus className="h-3.5 w-3.5 text-zinc-500" />
+                        {uploadingIdx === idx
+                          ? "Uploading..."
+                          : item.media_url
+                            ? "Image Uploaded ✓"
+                            : "Upload Image"}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                          className="sr-only"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            e.target.value = "";
+                            handleTaskImageUpload(idx, f);
+                          }}
+                        />
+                      </label>
+                    )}
                     <label className="inline-flex items-center gap-2 font-medium text-zinc-700">
                       <input
                         type="checkbox"
