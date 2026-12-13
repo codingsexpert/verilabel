@@ -1,3 +1,5 @@
+import { getSupabaseClient } from "@/lib/supabase";
+
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "";
 
@@ -187,9 +189,44 @@ export function setAuthToken(token: string | null): void {
   }
 }
 
+async function resolveFreshToken(): Promise<string | null> {
+  if (typeof window === "undefined") return null;
+  const sb = getSupabaseClient();
+  if (sb) {
+    try {
+      const { data } = await sb.auth.getSession();
+      if (data.session?.access_token) {
+        setAuthToken(data.session.access_token);
+        return data.session.access_token;
+      }
+    } catch {
+      // Fall back to stored token if Supabase getSession fails
+    }
+  }
+  return getAuthToken();
+}
+
+async function forceRefreshToken(): Promise<string | null> {
+  if (typeof window === "undefined") return null;
+  const sb = getSupabaseClient();
+  if (sb) {
+    try {
+      const { data } = await sb.auth.refreshSession();
+      if (data.session?.access_token) {
+        setAuthToken(data.session.access_token);
+        return data.session.access_token;
+      }
+    } catch {
+      // Ignore refresh failure
+    }
+  }
+  setAuthToken(null);
+  return null;
+}
+
 async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = getAuthToken();
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+  let token = await resolveFreshToken();
+  let res = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     cache: "no-store",
     headers: {
@@ -198,6 +235,19 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
       ...(init?.headers || {}),
     },
   });
+
+  if (res.status === 401 && token) {
+    token = await forceRefreshToken();
+    res = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init?.headers || {}),
+      },
+    });
+  }
 
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
@@ -515,12 +565,20 @@ export async function uploadTaskImage(
 ): Promise<{ media_url: string; bucket: string; path: string }> {
   const formData = new FormData();
   formData.append("file", file);
-  const token = getAuthToken();
-  const res = await fetch(`${API_BASE_URL}/api/storage/upload`, {
+  let token = await resolveFreshToken();
+  let res = await fetch(`${API_BASE_URL}/api/storage/upload`, {
     method: "POST",
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     body: formData,
   });
+  if (res.status === 401 && token) {
+    token = await forceRefreshToken();
+    res = await fetch(`${API_BASE_URL}/api/storage/upload`, {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      body: formData,
+    });
+  }
   if (!res.ok) {
     let detail = `Upload failed (${res.status})`;
     try {

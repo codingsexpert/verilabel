@@ -71,6 +71,7 @@ export function CreateBatchModal({
     },
   ]);
   const [submitting, setSubmitting] = useState(false);
+  const [showAllItems, setShowAllItems] = useState(false);
   const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -167,8 +168,9 @@ export function CreateBatchModal({
         return;
       }
 
-      // CSV import: expects prompt_text,is_gold,expected_label (or simple 1-column prompts)
-      const lines = content
+      // CSV import: expects prompt_text (or text/prompt/review/comment), is_gold, expected_label
+      const cleanContent = content.replace(/^\uFEFF/, "");
+      const lines = cleanContent
         .split(/\r?\n/)
         .map((l) => l.trim())
         .filter(Boolean);
@@ -176,24 +178,32 @@ export function CreateBatchModal({
         throw new Error("CSV needs a header row and at least 2 data rows.");
       }
       const header = parseCsvLine(lines[0]).map((h) => h.toLowerCase());
-      const hasHeader = header.includes("prompt_text");
+      const promptAliases = ["prompt_text", "text", "prompt", "review", "comment", "content"];
+      const matchedPromptIdx = header.findIndex((h) => promptAliases.includes(h));
+      const hasHeader =
+        matchedPromptIdx >= 0 ||
+        header.includes("is_gold") ||
+        header.includes("expected_label");
       const dataLines = hasHeader ? lines.slice(1) : lines;
-      const promptIdx = hasHeader ? header.indexOf("prompt_text") : 0;
+      const promptIdx = matchedPromptIdx >= 0 ? matchedPromptIdx : 0;
       const goldIdx = hasHeader ? header.indexOf("is_gold") : 1;
       const expIdx = hasHeader ? header.indexOf("expected_label") : 2;
       const mediaIdx = hasHeader ? header.indexOf("media_url") : -1;
 
-      const imported: DraftItem[] = dataLines.map((line) => {
-        const cols = parseCsvLine(line);
-        const goldRaw = (cols[goldIdx] || "").toLowerCase();
-        const isGold = goldRaw === "true" || goldRaw === "1" || goldRaw === "yes";
-        return {
-          prompt_text: cols[promptIdx] || "",
-          media_url: mediaIdx >= 0 ? cols[mediaIdx] || null : null,
-          is_gold: isGold,
-          expected_label: cols[expIdx] || parsedOptions[0] || "",
-        };
-      });
+      const imported: DraftItem[] = dataLines
+        .map((line) => {
+          const cols = parseCsvLine(line);
+          const goldRaw = goldIdx >= 0 ? (cols[goldIdx] || "").toLowerCase() : "";
+          const isGold = goldRaw === "true" || goldRaw === "1" || goldRaw === "yes";
+          return {
+            prompt_text: cols[promptIdx] || "",
+            media_url: mediaIdx >= 0 ? cols[mediaIdx] || null : null,
+            is_gold: isGold,
+            expected_label:
+              (expIdx >= 0 ? cols[expIdx] : "") || parsedOptions[0] || "",
+          };
+        })
+        .filter((row) => row.prompt_text.trim().length > 0);
 
       if (imported.length < 2) {
         throw new Error("CSV must have at least 2 valid task rows.");
@@ -271,22 +281,26 @@ export function CreateBatchModal({
     }
   }
 
+  const goldTotal = items.filter((i) => i.is_gold).length;
+  const billableTotal = Math.max(0, items.length - goldTotal);
+  const visibleItems = showAllItems ? items : items.slice(0, 8);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-4">
-          <div>
-            <h2 className="text-base font-semibold text-zinc-950">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/35 p-3 backdrop-blur-sm sm:p-4">
+      <div className="liquid-glass max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl p-5 shadow-2xl sm:p-6">
+        <div className="flex items-start justify-between gap-3 border-b border-white/60 pb-4">
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold tracking-tight text-zinc-950">
               Create Labelling Batch
             </h2>
-            <p className="mt-0.5 text-xs text-zinc-500">
+            <p className="mt-0.5 text-xs text-zinc-600">
               Upload a JSON/CSV dataset or add tasks manually with 1+ hidden
               benchmarks.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100">
-              <Upload className="h-3.5 w-3.5" />
+          <div className="flex shrink-0 items-center gap-2">
+            <label className="liquid-glass-pill inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-white/80">
+              <Upload className="h-3.5 w-3.5 text-indigo-600" />
               Import JSON / CSV
               <input
                 type="file"
@@ -298,7 +312,7 @@ export function CreateBatchModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+              className="liquid-glass-pill rounded-xl p-1.5 text-zinc-600 hover:bg-white/80 hover:text-zinc-950"
               aria-label="Close modal"
             >
               <X className="h-4 w-4" />
@@ -315,7 +329,7 @@ export function CreateBatchModal({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
-                className="rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-teal-600 focus:outline-none"
+                className="rounded-xl border border-white/70 bg-white/55 px-3 py-2 text-sm text-zinc-950 focus:border-indigo-500 focus:bg-white/80 focus:outline-none"
               />
             </label>
 
@@ -331,7 +345,7 @@ export function CreateBatchModal({
                     | "image_classification"
                   )
                 }
-                className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-teal-600 focus:outline-none"
+                className="rounded-xl border border-white/70 bg-white/55 px-3 py-2 text-sm text-zinc-950 focus:border-indigo-500 focus:bg-white/80 focus:outline-none"
               >
                 <option value="text_classification">Text Tagging</option>
                 <option value="rlhf_ranking">Safety Review</option>
@@ -346,29 +360,47 @@ export function CreateBatchModal({
               type="text"
               value={optionsText}
               onChange={(e) => setOptionsText(e.target.value)}
-              className="rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-teal-600 focus:outline-none"
+              placeholder="Positive, Neutral, Negative"
+              className="rounded-xl border border-white/70 bg-white/55 px-3 py-2 text-sm text-zinc-950 focus:border-indigo-500 focus:bg-white/80 focus:outline-none"
             />
           </label>
 
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-zinc-700">
-                Task Items ({items.length})
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/65 bg-white/40 px-3.5 py-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2 font-medium text-zinc-800">
+              <span>{items.length} Tasks</span>
+              <span className="text-zinc-400">·</span>
+              <span className="text-indigo-700">{goldTotal} Hidden Gold</span>
+              <span className="text-zinc-400">·</span>
+              <span className="font-mono text-zinc-900">
+                {billableTotal} Billable (${(billableTotal * 0.5).toFixed(2)})
               </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {items.length > 8 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllItems((prev) => !prev)}
+                  className="liquid-glass-pill rounded-lg px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-white/80"
+                >
+                  {showAllItems ? "Show First 8" : `Show All ${items.length}`}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={addItem}
-                className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
+                className="liquid-glass-pill inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-zinc-800 hover:bg-white/80"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3 w-3" />
                 Add Task
               </button>
             </div>
+          </div>
 
-            {items.map((item, idx) => (
+          <div className="flex flex-col gap-2.5">
+            {visibleItems.map((item, idx) => (
               <div
                 key={idx}
-                className="flex flex-col gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3"
+                className="flex flex-col gap-2.5 rounded-xl border border-white/70 bg-white/45 p-3 backdrop-blur-sm"
               >
                 <div className="flex items-start gap-2">
                   <textarea
@@ -378,13 +410,13 @@ export function CreateBatchModal({
                     onChange={(e) =>
                       updateItem(idx, { prompt_text: e.target.value })
                     }
-                    className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 focus:border-teal-600 focus:outline-none"
+                    className="flex-1 rounded-lg border border-white/70 bg-white/65 px-3 py-1.5 text-sm text-zinc-950 focus:border-indigo-500 focus:bg-white/90 focus:outline-none"
                   />
                   {items.length > 2 && (
                     <button
                       type="button"
                       onClick={() => removeItem(idx)}
-                      className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-200/70 hover:text-rose-600"
+                      className="rounded-md p-1.5 text-zinc-400 hover:bg-rose-50 hover:text-rose-600"
                       aria-label="Remove item"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -395,8 +427,8 @@ export function CreateBatchModal({
                 <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="flex flex-wrap items-center gap-3">
                     {dataType === "image_classification" && (
-                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
-                        <ImagePlus className="h-3.5 w-3.5 text-zinc-500" />
+                      <label className="liquid-glass-pill inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-white/80">
+                        <ImagePlus className="h-3.5 w-3.5 text-indigo-600" />
                         {uploadingIdx === idx
                           ? "Uploading..."
                           : item.media_url
@@ -421,12 +453,12 @@ export function CreateBatchModal({
                         onChange={(e) =>
                           updateItem(idx, { is_gold: e.target.checked })
                         }
-                        className="h-3.5 w-3.5 accent-teal-700"
+                        className="h-3.5 w-3.5 accent-indigo-600"
                       />
                       Hidden Benchmark Item
                     </label>
                     {item.media_url && (
-                      <span className="font-mono text-[11px] text-zinc-400">
+                      <span className="max-w-[240px] truncate font-mono text-[11px] text-emerald-700">
                         {item.media_url}
                       </span>
                     )}
@@ -444,7 +476,7 @@ export function CreateBatchModal({
                         onChange={(e) =>
                           updateItem(idx, { expected_label: e.target.value })
                         }
-                        className="rounded-md border border-zinc-300 bg-white px-2 py-1 text-xs text-zinc-900"
+                        className="rounded-md border border-white/70 bg-white/70 px-2 py-1 text-xs text-zinc-900 focus:border-indigo-500 focus:outline-none"
                       >
                         {parsedOptions.map((opt) => (
                           <option key={opt} value={opt}>
@@ -460,23 +492,23 @@ export function CreateBatchModal({
           </div>
 
           {error && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            <div className="rounded-xl border border-rose-200 bg-rose-50/90 px-3 py-2 text-xs text-rose-700">
               {error}
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 border-t border-zinc-200 pt-4">
+          <div className="flex items-center justify-end gap-2 border-t border-white/60 pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-zinc-200 px-4 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+              className="liquid-glass-pill rounded-xl px-4 py-2 text-xs font-medium text-zinc-700 hover:bg-white/80"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-zinc-950 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
+              className="taste-btn vl-btn-primary rounded-xl px-4 py-2 text-xs font-medium disabled:opacity-50"
             >
               {submitting ? "Creating..." : "Launch Batch"}
             </button>
