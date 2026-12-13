@@ -30,6 +30,7 @@ export default function LoginPage() {
     const sb = getSupabaseClient();
 
     async function syncSession() {
+      let targetRole: string | null = null;
       if (sb) {
         const { data } = await sb.auth.getSession();
         if (data.session?.access_token) {
@@ -37,28 +38,50 @@ export default function LoginPage() {
           const pendingRole = window.localStorage.getItem(PENDING_ROLE_KEY);
           if (pendingRole === "annotator" || pendingRole === "client") {
             window.localStorage.removeItem(PENDING_ROLE_KEY);
-            if (active) {
-              router.push(
-                pendingRole === "annotator" ? "/workbench" : "/client"
-              );
-              router.refresh();
-              return;
-            }
+            targetRole = pendingRole;
           }
         }
       }
-      fetchAuthMe()
-        .then((me) => {
-          if (active) setSession(me);
-        })
-        .catch(() => {
-          if (active) setSession(null);
-        });
+
+      if (targetRole && active) {
+        router.replace(targetRole === "annotator" ? "/workbench" : "/client");
+        router.refresh();
+        return;
+      }
+
+      try {
+        const me = await fetchAuthMe();
+        if (!active) return;
+        if (me?.authenticated) {
+          router.replace(me.role === "annotator" ? "/workbench" : "/client");
+          router.refresh();
+          return;
+        }
+        setSession(me);
+      } catch {
+        if (active) setSession(null);
+      }
     }
 
     syncSession();
+
+    const sub = sb?.auth.onAuthStateChange((event, sbSession) => {
+      if (
+        (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") &&
+        sbSession?.access_token
+      ) {
+        setAuthToken(sbSession.access_token);
+        const pendingRole = window.localStorage.getItem(PENDING_ROLE_KEY);
+        window.localStorage.removeItem(PENDING_ROLE_KEY);
+        const dest = pendingRole === "annotator" ? "/workbench" : "/client";
+        router.replace(dest);
+        router.refresh();
+      }
+    });
+
     return () => {
       active = false;
+      sub?.data.subscription.unsubscribe();
     };
   }, [router]);
 
@@ -145,18 +168,6 @@ export default function LoginPage() {
     }
   }
 
-  async function handleSignOut() {
-    const sb = getSupabaseClient();
-    if (sb) await sb.auth.signOut();
-    setAuthToken(null);
-    setSession({
-      authenticated: false,
-      auth_enforced: false,
-      role: "anonymous_dev",
-    });
-    router.refresh();
-  }
-
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
       <div className="liquid-glass rounded-2xl p-6 sm:p-7">
@@ -175,41 +186,12 @@ export default function LoginPage() {
         </div>
 
         {session?.authenticated ? (
-          <div className="mt-5 flex flex-col gap-4">
-            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-xs">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-                Signed In Account
-              </p>
-              <p className="mt-1 truncate text-sm font-semibold text-zinc-950">
-                {session.email || session.phone}
-              </p>
-              <p className="mt-0.5 capitalize text-zinc-600">
-                Role: {session.role}
-              </p>
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  router.push(
-                    session.role === "annotator" ? "/workbench" : "/client"
-                  )
-                }
-                className="taste-btn flex-1 rounded-lg bg-zinc-950 px-4 py-2.5 text-xs font-medium text-white hover:bg-zinc-800"
-              >
-                {session.role === "annotator"
-                  ? "Go to Team Workbench"
-                  : "Go to Client Portal"}
-              </button>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="taste-btn rounded-lg border border-zinc-200 bg-white px-4 py-2.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
-              >
-                Sign out
-              </button>
-            </div>
+          <div className="mt-6 rounded-xl border border-white/70 bg-white/50 p-5 text-center text-xs text-zinc-700">
+            Signed in as{" "}
+            <span className="font-semibold text-zinc-950">
+              {session.email || session.phone}
+            </span>
+            . Redirecting to your workspace...
           </div>
         ) : (
           <>
