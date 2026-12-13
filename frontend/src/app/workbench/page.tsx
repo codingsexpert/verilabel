@@ -264,25 +264,25 @@ export default function AnnotatorWorkbenchPage() {
       {/* Annotator Earnings & Reputation Strip */}
       {payouts && (
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="taste-card rounded-xl border border-zinc-200/90 bg-white px-4 py-3">
-            <p className="text-[11px] font-medium text-zinc-500">Earned ($0.30/label)</p>
+          <div className="taste-card liquid-glass rounded-2xl px-4 py-3">
+            <p className="text-[11px] font-medium text-zinc-600">Earned ($0.30/label)</p>
             <p className="mt-1 font-mono text-lg font-semibold text-zinc-950 tabular-nums">
               {formatUsd(payouts.total_earned_cents)}
             </p>
           </div>
-          <div className="taste-card rounded-xl border border-zinc-200/90 bg-white px-4 py-3">
-            <p className="text-[11px] font-medium text-zinc-500">Verified Labels</p>
+          <div className="taste-card liquid-glass rounded-2xl px-4 py-3">
+            <p className="text-[11px] font-medium text-zinc-600">Verified Labels</p>
             <p className="mt-1 font-mono text-lg font-semibold text-zinc-950 tabular-nums">
               {payouts.verified_labels_count}
             </p>
           </div>
-          <div className="taste-card rounded-xl border border-zinc-200/90 bg-white px-4 py-3">
-            <p className="text-[11px] font-medium text-zinc-500">Gold Accuracy</p>
+          <div className="taste-card liquid-glass rounded-2xl px-4 py-3">
+            <p className="text-[11px] font-medium text-zinc-600">Gold Accuracy</p>
             <p className="mt-1 font-mono text-lg font-semibold text-emerald-700 tabular-nums">
               {payouts.avg_gold_accuracy_pct}%
             </p>
           </div>
-          <div className="taste-card flex items-center justify-between gap-2 rounded-xl border border-zinc-200/90 bg-white px-4 py-3">
+          <div className="taste-card liquid-glass flex items-center justify-between gap-2 rounded-2xl px-4 py-3">
             <div className="min-w-0">
               <p className="text-[11px] font-medium text-zinc-500">Pending Payout</p>
               <p className="mt-1 font-mono text-lg font-semibold text-zinc-950 tabular-nums">
@@ -395,10 +395,10 @@ export default function AnnotatorWorkbenchPage() {
                   key={b.id}
                   type="button"
                   onClick={() => selectBatch(b.id)}
-                  className={`flex flex-col items-start gap-2 rounded-xl border px-3.5 py-3 text-left transition-all duration-150 ${
+                  className={`flex flex-col items-start gap-2 rounded-xl px-3.5 py-3 text-left transition-all duration-150 ${
                     selected
-                      ? "border-zinc-950 bg-white text-zinc-950 ring-1 ring-zinc-950 shadow-xs"
-                      : "border-zinc-200/90 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50/70 hover:text-zinc-950"
+                      ? "liquid-glass border-zinc-950/80 text-zinc-950 ring-1 ring-zinc-950/80"
+                      : "liquid-glass-pill text-zinc-700 hover:bg-white/75 hover:text-zinc-950"
                   }`}
                 >
                   <span className="line-clamp-2 text-[13px] font-medium">
@@ -417,7 +417,7 @@ export default function AnnotatorWorkbenchPage() {
         </aside>
 
         {/* Main Workspace */}
-        <section className="flex min-w-0 flex-col gap-5 rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xs sm:p-6">
+        <section className="liquid-glass flex min-w-0 flex-col gap-5 rounded-2xl p-4 sm:p-6">
           {!activeDetail || loadingDetail ? (
             <p className="py-16 text-center text-[13px] text-zinc-400">
               {loadingDetail

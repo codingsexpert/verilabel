@@ -159,7 +159,7 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
-      <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs sm:p-7">
+      <div className="liquid-glass rounded-2xl p-6 sm:p-7">
         <div className="flex items-center gap-2.5">
           <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-950 text-white">
             <ShieldCheck className="h-4 w-4 text-emerald-400" />

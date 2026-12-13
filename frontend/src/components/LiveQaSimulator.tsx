@@ -19,9 +19,9 @@ export function LiveQaSimulator() {
   }
 
   return (
-    <div className="rounded-2xl border border-slate-200/90 bg-white shadow-[0_4px_12px_rgba(15,23,42,0.04),0_20px_48px_rgba(79,70,229,0.08)]">
+    <div className="liquid-glass rounded-2xl">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/60 px-5 py-3.5">
         <div className="flex items-center gap-2">
           <span className="inline-flex h-2 w-2 rounded-full bg-zinc-950" />
           <span className="text-xs font-semibold text-slate-900">
