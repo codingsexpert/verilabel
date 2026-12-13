@@ -59,7 +59,7 @@ export const SOCIAL_LINKS = [
 
 export function Footer() {
   return (
-    <footer className="border-t border-zinc-200/90 bg-white">
+    <footer className="border-t border-[#dfd0a6] bg-[#fbf6e8]">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
           {/* Brand & Social Icons */}
@@ -87,7 +87,7 @@ export function Footer() {
                   rel={item.external ? "noopener noreferrer" : undefined}
                   aria-label={item.name}
                   title={item.name}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600 transition-colors duration-150 hover:border-zinc-300 hover:bg-zinc-950 hover:text-white"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#dfd0a6] bg-[#efe1ba]/60 text-zinc-700 transition-colors duration-150 hover:border-zinc-950 hover:bg-zinc-950 hover:text-[#fbf6e8]"
                 >
                   {item.icon}
                 </a>
@@ -176,7 +176,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-zinc-100 pt-6 text-xs text-zinc-500 sm:flex-row">
+        <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-[#dfd0a6]/70 pt-6 text-xs text-zinc-600 sm:flex-row">
           <p>© 2026 VeriLabel. All rights reserved.</p>
           <p>Quality-gated AI data labelling · Built with FastAPI &amp; Next.js</p>
         </div>

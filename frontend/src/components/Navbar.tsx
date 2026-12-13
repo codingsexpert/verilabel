@@ -58,7 +58,7 @@ export function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+    <header className="sticky top-0 z-30 border-b border-[#dfd0a6] bg-[#fbf6e8]/95 backdrop-blur-sm shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-8">
         <div className="flex min-w-0 items-center gap-4 lg:gap-6">
           <Link
@@ -84,8 +84,8 @@ export function Navbar() {
                   aria-current={active ? "page" : undefined}
                   className={`relative shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
                     active
-                      ? "bg-zinc-950 text-white"
-                      : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950"
+                      ? "bg-zinc-950 text-[#fbf6e8]"
+                      : "text-zinc-700 hover:bg-[#ead79f]/55 hover:text-zinc-950"
                   }`}
                 >
                   {item.label}
@@ -99,7 +99,7 @@ export function Navbar() {
           <a
             href="/VeriLabel_Hackathon_Deck.pptx"
             download="VeriLabel_Hackathon_Deck.pptx"
-            className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 font-medium text-zinc-700 transition-colors duration-150 hover:bg-zinc-100 hover:text-zinc-950 sm:inline-flex"
+            className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-[#dfd0a6] bg-[#efe1ba]/60 px-2.5 py-1.5 font-medium text-zinc-800 transition-colors duration-150 hover:bg-[#ead79f] hover:text-zinc-950 sm:inline-flex"
           >
             <Download className="h-3.5 w-3.5 text-zinc-500" />
             Pitch Deck
@@ -167,7 +167,7 @@ export function Navbar() {
       {/* Mobile & Tablet Tab Row (< 1024px) */}
       <nav
         aria-label="Mobile navigation"
-        className="grid grid-cols-3 gap-1.5 border-t border-zinc-200/70 bg-zinc-50/90 px-3 py-2 lg:hidden"
+        className="grid grid-cols-3 gap-1.5 border-t border-[#dfd0a6]/80 bg-[#efe1ba]/70 px-3 py-2 lg:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const active = pathname === item.href;
@@ -178,8 +178,8 @@ export function Navbar() {
               aria-current={active ? "page" : undefined}
               className={`truncate whitespace-nowrap rounded-lg px-2 py-1.5 text-center text-[12px] font-medium transition-colors ${
                 active
-                  ? "bg-white text-zinc-950 shadow-2xs ring-1 ring-zinc-200"
-                  : "text-zinc-600 hover:text-zinc-950"
+                  ? "bg-[#fbf6e8] text-zinc-950 shadow-2xs ring-1 ring-[#dfd0a6]"
+                  : "text-zinc-700 hover:text-zinc-950"
               }`}
             >
               {item.label}
