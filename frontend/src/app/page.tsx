@@ -9,8 +9,8 @@ export default function Home() {
       <section className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
         <div className="flex min-w-0 flex-col gap-5 sm:gap-6 lg:col-span-5">
           <div>
-            <span className="liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium text-zinc-800 sm:text-xs">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+            <span className="liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium text-indigo-950 sm:text-xs">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-indigo-600" />
               Stripe Billing Meters · Gemini AI · Gold QA
             </span>
             <AnimatedHeroHeadline />
@@ -31,7 +31,7 @@ export default function Home() {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/client"
-              className="taste-btn group inline-flex items-center gap-2 rounded-lg bg-zinc-950 px-5 py-2.5 text-[13px] font-medium text-white shadow-sm hover:bg-zinc-800"
+              className="taste-btn vl-btn-primary group inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-[13px] font-medium"
             >
               Open Client Portal
               <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />

@@ -82,10 +82,10 @@ export function Navbar() {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
+                  className={`relative shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-medium transition-all duration-150 ${
                     active
-                      ? "bg-zinc-950 text-[#fbf6e8]"
-                      : "text-zinc-700 hover:bg-[#ead79f]/55 hover:text-zinc-950"
+                      ? "vl-btn-primary"
+                      : "text-zinc-700 hover:bg-indigo-500/10 hover:text-indigo-950"
                   }`}
                 >
                   {item.label}

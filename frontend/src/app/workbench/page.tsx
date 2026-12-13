@@ -350,11 +350,10 @@ export default function AnnotatorWorkbenchPage() {
 
       {submitResult && (
         <section
-          className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border p-5 ${
-            submitResult.qa_passed
-              ? "border-emerald-200 bg-emerald-50/70"
-              : "border-rose-200 bg-rose-50/70"
-          }`}
+          className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border p-5 ${submitResult.qa_passed
+            ? "border-emerald-200 bg-emerald-50/70"
+            : "border-rose-200 bg-rose-50/70"
+            }`}
         >
           <div className="flex items-start gap-3">
             {submitResult.qa_passed ? (
@@ -364,9 +363,8 @@ export default function AnnotatorWorkbenchPage() {
             )}
             <div>
               <h2
-                className={`text-sm font-semibold ${
-                  submitResult.qa_passed ? "text-emerald-950" : "text-rose-950"
-                }`}
+                className={`text-sm font-semibold ${submitResult.qa_passed ? "text-emerald-950" : "text-rose-950"
+                  }`}
               >
                 {submitResult.qa_passed
                   ? `Quality Check Passed — ${submitResult.billable_count} labels billed (${formatUsd(submitResult.estimated_charge_cents)})`
@@ -375,17 +373,15 @@ export default function AnnotatorWorkbenchPage() {
                     : "Quality Check Failed — $0.00 Charged to Client"}
               </h2>
               <p
-                className={`mt-1 text-xs ${
-                  submitResult.qa_passed ? "text-emerald-800" : "text-rose-800"
-                }`}
+                className={`mt-1 text-xs ${submitResult.qa_passed ? "text-emerald-800" : "text-rose-800"
+                  }`}
               >
                 {submitResult.speed_trap_flagged
                   ? submitResult.message
-                  : `Benchmark accuracy: ${submitResult.gold_passed_count}/${submitResult.gold_items_count} (${Math.round(submitResult.gold_accuracy * 100)}%)${
-                      submitResult.qa_passed
-                        ? " · Usage reported to Stripe Billing Meter."
-                        : " · Below 80% minimum threshold, billing blocked."
-                    }`}
+                  : `Benchmark accuracy: ${submitResult.gold_passed_count}/${submitResult.gold_items_count} (${Math.round(submitResult.gold_accuracy * 100)}%)${submitResult.qa_passed
+                    ? " · Usage reported to Stripe Billing Meter."
+                    : " · Below 80% minimum threshold, billing blocked."
+                  }`}
               </p>
             </div>
           </div>
@@ -424,11 +420,10 @@ export default function AnnotatorWorkbenchPage() {
                   key={b.id}
                   type="button"
                   onClick={() => selectBatch(b.id)}
-                  className={`flex flex-col items-start gap-2 rounded-xl px-3.5 py-3 text-left transition-all duration-150 ${
-                    selected
-                      ? "liquid-glass border-zinc-950/80 text-zinc-950 ring-1 ring-zinc-950/80"
-                      : "liquid-glass-pill text-zinc-700 hover:bg-white/75 hover:text-zinc-950"
-                  }`}
+                  className={`flex flex-col items-start gap-2 rounded-xl px-3.5 py-3 text-left transition-all duration-150 ${selected
+                    ? "liquid-glass border-zinc-950/80 text-zinc-950 ring-1 ring-zinc-950/80"
+                    : "liquid-glass-pill text-zinc-700 hover:bg-white/75 hover:text-zinc-950"
+                    }`}
                 >
                   <span className="line-clamp-2 text-[13px] font-medium">
                     {b.title}
@@ -478,22 +473,20 @@ export default function AnnotatorWorkbenchPage() {
                     <button
                       type="button"
                       onClick={() => setViewMode("focus")}
-                      className={`rounded-md px-2.5 py-1 transition-colors ${
-                        viewMode === "focus"
-                          ? "bg-white text-zinc-950 shadow-2xs"
-                          : "text-zinc-500 hover:text-zinc-900"
-                      }`}
+                      className={`rounded-md px-2.5 py-1 transition-colors ${viewMode === "focus"
+                        ? "bg-white text-zinc-950 shadow-2xs"
+                        : "text-zinc-500 hover:text-zinc-900"
+                        }`}
                     >
                       One-by-One
                     </button>
                     <button
                       type="button"
                       onClick={() => setViewMode("list")}
-                      className={`rounded-md px-2.5 py-1 transition-colors ${
-                        viewMode === "list"
-                          ? "bg-white text-zinc-950 shadow-2xs"
-                          : "text-zinc-500 hover:text-zinc-900"
-                      }`}
+                      className={`rounded-md px-2.5 py-1 transition-colors ${viewMode === "list"
+                        ? "bg-white text-zinc-950 shadow-2xs"
+                        : "text-zinc-500 hover:text-zinc-900"
+                        }`}
                     >
                       All Items
                     </button>
@@ -515,7 +508,7 @@ export default function AnnotatorWorkbenchPage() {
                         type="button"
                         disabled={!allLabelled || submitting}
                         onClick={handleSubmit}
-                        className="taste-btn inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-4 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-35"
+                        className="taste-btn vl-btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-35"
                       >
                         <Send className="h-3.5 w-3.5" />
                         {submitting ? "Checking..." : "Submit Batch"}
@@ -526,13 +519,12 @@ export default function AnnotatorWorkbenchPage() {
               </div>
 
               {/* Clean Progress Bar */}
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/60">
                 <div
-                  className="h-full rounded-full bg-zinc-950 transition-all duration-300"
+                  className="h-full rounded-full bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-500 transition-all duration-300"
                   style={{
-                    width: `${
-                      totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0
-                    }%`,
+                    width: `${totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0
+                      }%`,
                   }}
                 />
               </div>
@@ -553,11 +545,10 @@ export default function AnnotatorWorkbenchPage() {
                       </span>
                       {aiMeta[currentTask.id] && (
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                            aiMeta[currentTask.id].routing_tier === "fast_track"
-                              ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200"
-                              : "bg-amber-50 text-amber-800 ring-1 ring-amber-200"
-                          }`}
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${aiMeta[currentTask.id].routing_tier === "fast_track"
+                            ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200"
+                            : "bg-amber-50 text-amber-800 ring-1 ring-amber-200"
+                            }`}
                         >
                           {aiMeta[currentTask.id].confidence}% ·{" "}
                           {aiMeta[currentTask.id].routing_tier === "fast_track"
@@ -602,22 +593,20 @@ export default function AnnotatorWorkbenchPage() {
                           onClick={() =>
                             chooseOption(currentTask.id, option, focusedIndex)
                           }
-                          className={`taste-btn flex items-center justify-between rounded-xl border px-4 py-3.5 text-left text-[13px] font-medium transition-all ${
-                            active
-                              ? "border-zinc-950 bg-zinc-950 text-white shadow-xs"
-                              : isEditable
-                                ? "border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400 hover:bg-zinc-50"
-                                : "border-zinc-200 bg-zinc-50 text-zinc-500"
-                          }`}
+                          className={`taste-btn flex items-center justify-between rounded-xl border px-4 py-3.5 text-left text-[13px] font-medium transition-all ${active
+                            ? "border-zinc-950 bg-zinc-950 text-white shadow-xs"
+                            : isEditable
+                              ? "border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400 hover:bg-zinc-50"
+                              : "border-zinc-200 bg-zinc-50 text-zinc-500"
+                            }`}
                         >
                           <span>{option}</span>
                           {isEditable && optIdx < 9 && (
                             <span
-                              className={`rounded px-1.5 py-0.5 font-mono text-[11px] ${
-                                active
-                                  ? "bg-zinc-800 text-zinc-100"
-                                  : "bg-zinc-100 text-zinc-500"
-                              }`}
+                              className={`rounded px-1.5 py-0.5 font-mono text-[11px] ${active
+                                ? "bg-zinc-800 text-zinc-100"
+                                : "bg-zinc-100 text-zinc-500"
+                                }`}
                             >
                               {optIdx + 1}
                             </span>
@@ -651,13 +640,12 @@ export default function AnnotatorWorkbenchPage() {
                             type="button"
                             onClick={() => setFocusedIndex(idx)}
                             aria-label={`Go to item ${idx + 1}`}
-                            className={`h-2 rounded-full transition-all ${
-                              current
-                                ? "w-5 bg-zinc-950"
-                                : done
-                                  ? "w-2 bg-zinc-500"
-                                  : "w-2 bg-zinc-200 hover:bg-zinc-300"
-                            }`}
+                            className={`h-2 rounded-full transition-all ${current
+                              ? "w-5 bg-zinc-950"
+                              : done
+                                ? "w-2 bg-zinc-500"
+                                : "w-2 bg-zinc-200 hover:bg-zinc-300"
+                              }`}
                           />
                         );
                       })}
@@ -732,13 +720,12 @@ export default function AnnotatorWorkbenchPage() {
                                 type="button"
                                 disabled={!isEditable}
                                 onClick={() => chooseOption(item.id, option)}
-                                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                                  active
-                                    ? "border-teal-700 bg-teal-700 text-white"
-                                    : isEditable
-                                      ? "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
-                                      : "border-zinc-200 bg-zinc-50 text-zinc-400"
-                                }`}
+                                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${active
+                                  ? "border-teal-700 bg-teal-700 text-white"
+                                  : isEditable
+                                    ? "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
+                                    : "border-zinc-200 bg-zinc-50 text-zinc-400"
+                                  }`}
                               >
                                 {option}
                               </button>

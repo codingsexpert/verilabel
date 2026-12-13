@@ -382,7 +382,7 @@ function ClientPortalInner() {
             type="button"
             onClick={handleCheckout}
             disabled={checkoutBusy || !org}
-            className="taste-btn inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-4 py-2 text-xs font-medium text-white shadow-xs hover:bg-zinc-800 disabled:opacity-50"
+            className="taste-btn vl-btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium disabled:opacity-50"
           >
             <CreditCard className="h-3.5 w-3.5" />
             {checkoutBusy
@@ -652,7 +652,7 @@ function ClientPortalInner() {
                             </a>
                             <Link
                               href={`/verify/${batch.id}`}
-                              className="taste-btn liquid-glass-pill inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-white/80"
+                              className="taste-btn liquid-glass-pill inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-white/80"
                             >
                               Certificate →
                             </Link>
