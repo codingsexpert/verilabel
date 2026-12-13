@@ -144,11 +144,11 @@ a[href] {
 .animate-text-shimmer {
   background: linear-gradient(
     110deg,
-    #065f46 0%,
-    #0d9488 28%,
-    #d97706 50%,
-    #0f766e 72%,
-    #065f46 100%
+    #4338ca 0%,
+    #7c3aed 30%,
+    #2563eb 55%,
+    #4f46e5 80%,
+    #4338ca 100%
   );
   background-size: 220% auto;
   -webkit-background-clip: text;
