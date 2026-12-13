@@ -59,11 +59,11 @@ export const SOCIAL_LINKS = [
 
 export function Footer() {
   return (
-    <footer className="mt-8 w-full border-t border-white/65 bg-gradient-to-br from-rose-200/25 via-white/35 to-indigo-200/25 backdrop-blur-md">
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-8">
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-6">
+    <footer className="mt-8 w-full border-t border-white/65 bg-[#fbf8f0]/75 backdrop-blur-md">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8 sm:py-10">
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
           {/* Brand + Social Icons */}
-          <div className="col-span-2 sm:col-span-3 lg:col-span-2">
+          <div className="lg:max-w-xs">
             <Link
               href="/"
               className="font-brand inline-flex items-center gap-2 text-[17px] text-zinc-950"
@@ -94,146 +94,153 @@ export function Footer() {
             </div>
           </div>
 
-          {/* Column 1: Platform */}
-          <div>
-            <h3 className="text-[12px] font-semibold text-zinc-900">Platform</h3>
-            <ul className="mt-3 space-y-2 text-[12px] text-zinc-600">
-              <li>
-                <Link href="/" className="transition-colors hover:text-zinc-950">
-                  Overview
-                </Link>
-              </li>
-              <li>
-                <Link href="/client" className="transition-colors hover:text-zinc-950">
-                  Client Portal
-                </Link>
-              </li>
-              <li>
-                <Link href="/workbench" className="transition-colors hover:text-zinc-950">
-                  Team Workbench
-                </Link>
-              </li>
-              <li>
-                <Link href="/login" className="transition-colors hover:text-zinc-950">
-                  Sign in
-                </Link>
-              </li>
-            </ul>
-          </div>
+          {/* 4 Columns Always Side-by-Side (Mobile + Desktop) */}
+          <div className="grid flex-1 grid-cols-4 gap-3 sm:gap-8 lg:max-w-3xl">
+            {/* Column 1: Platform */}
+            <div className="min-w-0">
+              <h3 className="truncate text-[11px] font-semibold text-zinc-900 sm:text-[12px]">
+                Platform
+              </h3>
+              <ul className="mt-2.5 space-y-1.5 text-[11px] text-zinc-600 sm:mt-3 sm:space-y-2 sm:text-[12px]">
+                <li>
+                  <Link href="/" className="block truncate transition-colors hover:text-zinc-950">
+                    Overview
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/client" className="block truncate transition-colors hover:text-zinc-950">
+                    Client Portal
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/workbench" className="block truncate transition-colors hover:text-zinc-950">
+                    Workbench
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/login" className="block truncate transition-colors hover:text-zinc-950">
+                    Sign in
+                  </Link>
+                </li>
+              </ul>
+            </div>
 
-          {/* Column 2: Quality Engine */}
-          <div>
-            <h3 className="text-[12px] font-semibold text-zinc-900">
-              Quality Engine
-            </h3>
-            <ul className="mt-3 space-y-2 text-[12px] text-zinc-600">
-              <li>
-                <Link href="/" className="transition-colors hover:text-zinc-950">
-                  Gold QA Simulator
-                </Link>
-              </li>
-              <li>
-                <Link href="/workbench" className="transition-colors hover:text-zinc-950">
-                  AI Confidence Routing
-                </Link>
-              </li>
-              <li>
-                <Link href="/workbench" className="transition-colors hover:text-zinc-950">
-                  Anti-Bot Speed Guard
-                </Link>
-              </li>
-              <li>
-                <Link href="/client" className="transition-colors hover:text-zinc-950">
-                  Consensus Audit
-                </Link>
-              </li>
-            </ul>
-          </div>
+            {/* Column 2: Quality Engine */}
+            <div className="min-w-0">
+              <h3 className="truncate text-[11px] font-semibold text-zinc-900 sm:text-[12px]">
+                Quality
+              </h3>
+              <ul className="mt-2.5 space-y-1.5 text-[11px] text-zinc-600 sm:mt-3 sm:space-y-2 sm:text-[12px]">
+                <li>
+                  <Link href="/" className="block truncate transition-colors hover:text-zinc-950">
+                    Gold QA Gate
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/workbench" className="block truncate transition-colors hover:text-zinc-950">
+                    AI Routing
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/workbench" className="block truncate transition-colors hover:text-zinc-950">
+                    Speed Guard
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/client" className="block truncate transition-colors hover:text-zinc-950">
+                    Consensus
+                  </Link>
+                </li>
+              </ul>
+            </div>
 
-          {/* Column 3: Resources */}
-          <div>
-            <h3 className="text-[12px] font-semibold text-zinc-900">
-              Resources
-            </h3>
-            <ul className="mt-3 space-y-2 text-[12px] text-zinc-600">
-              <li>
-                <a
-                  href="/VeriLabel_Hackathon_Deck.pptx"
-                  download="VeriLabel_Hackathon_Deck.pptx"
-                  className="inline-flex items-center gap-1.5 transition-colors hover:text-zinc-950"
-                >
-                  <Download className="h-3 w-3 text-zinc-500" />
-                  Pitch Deck (.pptx)
-                </a>
-              </li>
-              <li>
-                <Link href="/client" className="transition-colors hover:text-zinc-950">
-                  Developer API Keys
-                </Link>
-              </li>
-              <li>
-                <Link href="/client" className="transition-colors hover:text-zinc-950">
-                  HuggingFace JSONL
-                </Link>
-              </li>
-              <li>
-                <a
-                  href="/api/health"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="transition-colors hover:text-zinc-950"
-                >
-                  API Status
-                </a>
-              </li>
-            </ul>
-          </div>
+            {/* Column 3: Resources */}
+            <div className="min-w-0">
+              <h3 className="truncate text-[11px] font-semibold text-zinc-900 sm:text-[12px]">
+                Resources
+              </h3>
+              <ul className="mt-2.5 space-y-1.5 text-[11px] text-zinc-600 sm:mt-3 sm:space-y-2 sm:text-[12px]">
+                <li>
+                  <a
+                    href="/VeriLabel_Hackathon_Deck.pptx"
+                    download="VeriLabel_Hackathon_Deck.pptx"
+                    className="inline-flex max-w-full items-center gap-1 truncate transition-colors hover:text-zinc-950"
+                  >
+                    <Download className="h-3 w-3 shrink-0 text-zinc-500" />
+                    <span className="truncate">Pitch Deck</span>
+                  </a>
+                </li>
+                <li>
+                  <Link href="/client" className="block truncate transition-colors hover:text-zinc-950">
+                    API Keys
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/client" className="block truncate transition-colors hover:text-zinc-950">
+                    HF JSONL
+                  </Link>
+                </li>
+                <li>
+                  <a
+                    href="/api/health"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block truncate transition-colors hover:text-zinc-950"
+                  >
+                    API Status
+                  </a>
+                </li>
+              </ul>
+            </div>
 
-          {/* Column 4: Connect */}
-          <div>
-            <h3 className="text-[12px] font-semibold text-zinc-900">Connect</h3>
-            <ul className="mt-3 space-y-2 text-[12px] text-zinc-600">
-              <li>
-                <a
-                  href="https://github.com/codingsexpert/verilabel"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="transition-colors hover:text-zinc-950"
-                >
-                  GitHub Repo
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://www.linkedin.com/in/mukesh-singh-36b025326"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="transition-colors hover:text-zinc-950"
-                >
-                  LinkedIn
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://discord.gg/7zS3fSrg"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="transition-colors hover:text-zinc-950"
-                >
-                  Discord Community
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://x.com/codings_expert"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="transition-colors hover:text-zinc-950"
-                >
-                  X (@codings_expert)
-                </a>
-              </li>
-            </ul>
+            {/* Column 4: Connect */}
+            <div className="min-w-0">
+              <h3 className="truncate text-[11px] font-semibold text-zinc-900 sm:text-[12px]">
+                Connect
+              </h3>
+              <ul className="mt-2.5 space-y-1.5 text-[11px] text-zinc-600 sm:mt-3 sm:space-y-2 sm:text-[12px]">
+                <li>
+                  <a
+                    href="https://github.com/codingsexpert/verilabel"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block truncate transition-colors hover:text-zinc-950"
+                  >
+                    GitHub
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://www.linkedin.com/in/mukesh-singh-36b025326"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block truncate transition-colors hover:text-zinc-950"
+                  >
+                    LinkedIn
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://discord.gg/7zS3fSrg"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block truncate transition-colors hover:text-zinc-950"
+                  >
+                    Discord
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://x.com/codings_expert"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block truncate transition-colors hover:text-zinc-950"
+                  >
+                    X
+                  </a>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
 
