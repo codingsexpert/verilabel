@@ -262,6 +262,12 @@ def send_phone_otp(payload: PhoneOtpSendRequest) -> dict[str, object]:
     challenge_token = _sign_otp_challenge("phone", phone, otp, payload.role, ttl_seconds=300)
     sms_sent = _send_twilio_sms(phone, otp)
 
+    if not sms_sent and settings.is_production:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="SMS delivery is not configured on this server. Please sign in with Email OTP or Google.",
+        )
+
     response: dict[str, object] = {
         "sent": True,
         "phone": phone,
@@ -269,7 +275,7 @@ def send_phone_otp(payload: PhoneOtpSendRequest) -> dict[str, object]:
         "expires_in_seconds": 300,
         "challenge_token": challenge_token,
     }
-    if not sms_sent:
+    if not sms_sent and not settings.is_production:
         response["demo_otp"] = otp
     return response
 
@@ -323,6 +329,12 @@ def send_email_otp(payload: EmailOtpSendRequest) -> dict[str, object]:
     challenge_token = _sign_otp_challenge("email", email, otp, payload.role, ttl_seconds=300)
     email_sent = _send_email_otp_message(email, otp)
 
+    if not email_sent and settings.is_production:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Could not send OTP to this email (Resend free tier only sends to verified owner email without a custom domain). Use Continue with Google instead.",
+        )
+
     response: dict[str, object] = {
         "sent": True,
         "email": email,
@@ -330,7 +342,7 @@ def send_email_otp(payload: EmailOtpSendRequest) -> dict[str, object]:
         "expires_in_seconds": 300,
         "challenge_token": challenge_token,
     }
-    if not email_sent:
+    if not email_sent and not settings.is_production:
         response["demo_otp"] = otp
     return response
 

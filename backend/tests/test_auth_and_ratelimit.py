@@ -324,3 +324,26 @@ def test_email_otp_flow_wrong_code_and_per_user_isolation(client: TestClient) ->
     orgs = client.get("/api/orgs", headers={"Authorization": f"Bearer {token}"})
     assert orgs.status_code == 200
     assert [o["id"] for o in orgs.json()] == [org_id]
+
+
+def test_production_never_leaks_demo_otp(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reset_rate_limits()
+    monkeypatch.setattr(settings, "environment", "production")
+    monkeypatch.setattr("app.routers.auth_routes._send_email_otp_message", lambda *_: False)
+    monkeypatch.setattr("app.routers.auth_routes._send_twilio_sms", lambda *_: False)
+
+    e_resp = client.post(
+        "/api/auth/email-otp/send",
+        json={"email": "victim@example.com", "role": "client"},
+    )
+    assert e_resp.status_code == 400
+    assert "demo_otp" not in e_resp.json()
+
+    p_resp = client.post(
+        "/api/auth/phone-otp/send",
+        json={"phone": "+919876540000", "role": "client"},
+    )
+    assert p_resp.status_code == 503
+    assert "demo_otp" not in p_resp.json()
