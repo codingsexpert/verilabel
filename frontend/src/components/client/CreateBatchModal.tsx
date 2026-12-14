@@ -73,6 +73,8 @@ export function CreateBatchModal({
   const [submitting, setSubmitting] = useState(false);
   const [showAllItems, setShowAllItems] = useState(false);
   const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [importedFileName, setImportedFileName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -123,15 +125,18 @@ export function CreateBatchModal({
     }
   }
 
-  async function handleFileImport(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
+  async function importDatasetFile(file: File) {
+    const lowerName = file.name.toLowerCase();
+    if (!lowerName.endsWith(".json") && !lowerName.endsWith(".csv")) {
+      setError("Only .json or .csv dataset files are supported.");
+      return;
+    }
     setError(null);
+    setImportedFileName(file.name);
 
     try {
       const content = await file.text();
-      if (file.name.toLowerCase().endsWith(".json")) {
+      if (lowerName.endsWith(".json")) {
         const parsed = JSON.parse(content) as {
           title?: string;
           data_type?: "text_classification" | "rlhf_ranking" | "image_classification";
@@ -213,10 +218,37 @@ export function CreateBatchModal({
       );
       setItems(imported);
     } catch (err) {
+      setImportedFileName(null);
       setError(
         err instanceof Error ? err.message : "Could not parse uploaded file."
       );
     }
+  }
+
+  function handleFileImport(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) void importDatasetFile(file);
+  }
+
+  function handleDragOver(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isDragging) setIsDragging(true);
+  }
+
+  function handleDragLeave(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.currentTarget === e.target) setIsDragging(false);
+  }
+
+  function handleDrop(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) void importDatasetFile(file);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -287,7 +319,28 @@ export function CreateBatchModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 p-3 backdrop-blur-sm sm:p-4">
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-zinc-950/12 bg-[#fdfaf2]/98 shadow-[0_24px_60px_-15px_rgba(24,20,10,0.32)] backdrop-blur-xl">
+      <div
+        onDragEnter={handleDragOver}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className={`relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border bg-[#fdfaf2]/98 shadow-[0_24px_60px_-15px_rgba(24,20,10,0.32)] backdrop-blur-xl transition-colors ${
+          isDragging ? "border-emerald-700 ring-2 ring-emerald-700/30" : "border-zinc-950/12"
+        }`}
+      >
+        {isDragging && (
+          <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-[#fdfaf2]/92 backdrop-blur-xs">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-sm">
+              <Upload className="h-5 w-5" />
+            </div>
+            <p className="text-sm font-semibold text-zinc-950">
+              Drop JSON or CSV dataset here
+            </p>
+            <p className="text-xs text-zinc-600">
+              Tasks and hidden benchmarks will load automatically
+            </p>
+          </div>
+        )}
         {/* Pinned Header */}
         <div className="flex items-start justify-between gap-3 border-b border-zinc-950/8 px-5 py-4 sm:px-6">
           <div className="min-w-0">
@@ -324,6 +377,39 @@ export function CreateBatchModal({
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           {/* Scrollable Body */}
           <div className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-5 sm:p-6">
+            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed border-zinc-950/20 bg-white/70 px-4 py-2.5 text-xs transition-colors hover:border-emerald-700/60 hover:bg-white">
+              <div className="flex items-center gap-2.5 text-zinc-700">
+                <Upload className="h-4 w-4 shrink-0 text-emerald-700" />
+                <span>
+                  {importedFileName ? (
+                    <>
+                      Loaded{" "}
+                      <strong className="font-semibold text-zinc-950">
+                        {importedFileName}
+                      </strong>{" "}
+                      — drop another file to replace
+                    </>
+                  ) : (
+                    <>
+                      <strong className="font-semibold text-zinc-950">
+                        Drag &amp; drop
+                      </strong>{" "}
+                      your <code className="font-mono">.json</code> or{" "}
+                      <code className="font-mono">.csv</code> dataset here, or{" "}
+                      <span className="font-medium text-emerald-800 underline underline-offset-2">
+                        browse
+                      </span>
+                    </>
+                  )}
+                </span>
+              </div>
+              <input
+                type="file"
+                accept=".json,.csv"
+                onChange={handleFileImport}
+                className="hidden"
+              />
+            </label>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="flex flex-col gap-1.5 text-xs font-medium text-zinc-700">
                 Batch Title
