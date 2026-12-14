@@ -34,20 +34,17 @@ export function LiveQaSimulator() {
 
         {qaPassed ? (
           rejected ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-700/20 bg-amber-50/90 px-2.5 py-0.5 text-xs font-medium text-amber-800">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-600" />
+            <span className="inline-flex items-center rounded-md border border-amber-700/20 bg-amber-50/90 px-2.5 py-1 text-xs font-medium text-amber-800">
               Credit Note Issued
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/20 bg-emerald-50/90 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-              QA Passed · 100%
+            <span className="inline-flex items-center rounded-md border border-emerald-700/20 bg-emerald-50/90 px-2.5 py-1 text-xs font-medium text-emerald-800">
+              QA Passed (100%)
             </span>
           )
         ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-700/20 bg-rose-50/90 px-2.5 py-0.5 text-xs font-medium text-rose-800">
-            <span className="h-1.5 w-1.5 rounded-full bg-rose-600" />
-            QA Blocked · 0%
+          <span className="inline-flex items-center rounded-md border border-rose-700/20 bg-rose-50/90 px-2.5 py-1 text-xs font-medium text-rose-800">
+            QA Blocked (0%)
           </span>
         )}
       </div>

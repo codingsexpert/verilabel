@@ -9,8 +9,7 @@ export default function Home() {
       <section className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
         <div className="flex min-w-0 flex-col gap-5 sm:gap-6 lg:col-span-5">
           <div>
-            <span className="liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium text-indigo-950 sm:text-[13px]">
-              <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />
+            <span className="liquid-glass-pill inline-flex items-center rounded-md px-3 py-1 text-xs font-medium text-indigo-950 sm:text-[13px]">
               Stripe Billing Meters · Gemini AI · Gold QA
             </span>
             <AnimatedHeroHeadline />
