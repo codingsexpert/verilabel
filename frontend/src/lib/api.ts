@@ -514,6 +514,52 @@ export async function devLogin(
   return res;
 }
 
+export async function sendEmailOtp(
+  email: string,
+  role: "client" | "annotator"
+): Promise<{
+  sent: boolean;
+  email: string;
+  delivery: "email" | "in_app";
+  expires_in_seconds: number;
+  challenge_token: string;
+  demo_otp?: string;
+}> {
+  return apiRequest("/api/auth/email-otp/send", {
+    method: "POST",
+    body: JSON.stringify({ email, role }),
+  });
+}
+
+export async function verifyEmailOtp(
+  email: string,
+  otp: string,
+  challengeToken: string,
+  role: "client" | "annotator"
+): Promise<{
+  access_token: string;
+  role: string;
+  email: string;
+  organization_id: string | null;
+}> {
+  const res = await apiRequest<{
+    access_token: string;
+    role: string;
+    email: string;
+    organization_id: string | null;
+  }>("/api/auth/email-otp/verify", {
+    method: "POST",
+    body: JSON.stringify({
+      email,
+      otp,
+      challenge_token: challengeToken,
+      role,
+    }),
+  });
+  setAuthToken(res.access_token);
+  return res;
+}
+
 export async function sendPhoneOtp(
   phone: string,
   role: "client" | "annotator"

@@ -2,12 +2,21 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle2, Phone, RotateCcw, ShieldAlert } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Mail,
+  Phone,
+  RotateCcw,
+  ShieldAlert,
+} from "lucide-react";
 import {
   devLogin,
   fetchAuthMe,
+  sendEmailOtp,
   sendPhoneOtp,
   setAuthToken,
+  verifyEmailOtp,
   verifyPhoneOtp,
   type AuthSessionInfo,
 } from "@/lib/api";
@@ -18,13 +27,15 @@ const PENDING_ROLE_KEY = "verilabel_pending_role";
 export default function LoginPage() {
   const router = useRouter();
   const [role, setRole] = useState<"client" | "annotator">("client");
+  const [otpChannel, setOtpChannel] = useState<"email" | "phone">("email");
+  const [otpEmail, setOtpEmail] = useState("");
   const [phone, setPhone] = useState("+91");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [challengeToken, setChallengeToken] = useState("");
   const [demoOtp, setDemoOtp] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
-  const [email, setEmail] = useState("founder@novavoice.ai");
+  const [devEmail, setDevEmail] = useState("founder@novavoice.ai");
   const [session, setSession] = useState<AuthSessionInfo | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -96,6 +107,16 @@ export default function LoginPage() {
     };
   }, [router]);
 
+  function resetOtpState() {
+    setOtpSent(false);
+    setOtp("");
+    setChallengeToken("");
+    setDemoOtp(null);
+    setNotice(null);
+    setError(null);
+    setResendCooldown(0);
+  }
+
   async function handleGoogleSignIn() {
     setError(null);
     setNotice(null);
@@ -130,6 +151,40 @@ export default function LoginPage() {
   async function requestOtp() {
     setError(null);
     setNotice(null);
+
+    if (otpChannel === "email") {
+      const cleanEmail = otpEmail.trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cleanEmail)) {
+        setError("Enter a valid email address (e.g. you@gmail.com).");
+        return;
+      }
+      setOtpEmail(cleanEmail);
+      setBusy(true);
+      try {
+        const res = await sendEmailOtp(cleanEmail, role);
+        setChallengeToken(res.challenge_token);
+        setOtpSent(true);
+        setOtp("");
+        setResendCooldown(30);
+        if (res.delivery === "email") {
+          setDemoOtp(null);
+          setNotice(`6-digit OTP sent to ${res.email}. Check your inbox.`);
+        } else {
+          setDemoOtp(res.demo_otp ?? null);
+          setNotice(`OTP generated for ${res.email}. Valid for 5 minutes.`);
+        }
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Could not send email OTP. Please try again."
+        );
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
     const formattedPhone = normalizePhoneE164(phone.trim());
     if (!/^\+\d{10,15}$/.test(formattedPhone)) {
       setError(
@@ -150,13 +205,13 @@ export default function LoginPage() {
         setNotice(`6-digit OTP sent via SMS to ${res.phone}.`);
       } else {
         setDemoOtp(res.demo_otp ?? null);
-        setNotice(
-          `OTP generated for ${res.phone}. Valid for 5 minutes.`
-        );
+        setNotice(`OTP generated for ${res.phone}. Valid for 5 minutes.`);
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not send OTP. Please try again."
+        err instanceof Error
+          ? err.message
+          : "Could not send OTP. Please try again."
       );
     } finally {
       setBusy(false);
@@ -171,7 +226,6 @@ export default function LoginPage() {
   async function handleVerifyOtp(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const formattedPhone = normalizePhoneE164(phone.trim());
     const cleanOtp = otp.trim();
     if (!/^\d{6}$/.test(cleanOtp)) {
       setError("Please enter the 6-digit numeric OTP.");
@@ -179,9 +233,26 @@ export default function LoginPage() {
     }
     setBusy(true);
     try {
-      const res = await verifyPhoneOtp(formattedPhone, cleanOtp, challengeToken, role);
-      router.replace(res.role === "annotator" ? "/workbench" : "/client");
-      router.refresh();
+      if (otpChannel === "email") {
+        const res = await verifyEmailOtp(
+          otpEmail.trim().toLowerCase(),
+          cleanOtp,
+          challengeToken,
+          role
+        );
+        router.replace(res.role === "annotator" ? "/workbench" : "/client");
+        router.refresh();
+      } else {
+        const formattedPhone = normalizePhoneE164(phone.trim());
+        const res = await verifyPhoneOtp(
+          formattedPhone,
+          cleanOtp,
+          challengeToken,
+          role
+        );
+        router.replace(res.role === "annotator" ? "/workbench" : "/client");
+        router.refresh();
+      }
     } catch (err) {
       setError(
         err instanceof Error
@@ -198,7 +269,7 @@ export default function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await devLogin(email.trim(), role);
+      const res = await devLogin(devEmail.trim(), role);
       router.push(res.role === "annotator" ? "/workbench" : "/client");
       router.refresh();
     } catch (err) {
@@ -272,7 +343,7 @@ export default function LoginPage() {
                         type="button"
                         onClick={() => {
                           setRole(r);
-                          setEmail(
+                          setDevEmail(
                             r === "client"
                               ? "founder@novavoice.ai"
                               : "worker@verilabel.ai"
@@ -332,30 +403,72 @@ export default function LoginPage() {
               <div className="my-4 flex items-center gap-3">
                 <div className="h-px flex-1 bg-zinc-950/10" />
                 <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">
-                  or mobile otp
+                  or sign in with otp
                 </span>
                 <div className="h-px flex-1 bg-zinc-950/10" />
               </div>
 
-              {/* Phone Number + OTP Sign-In */}
+              {/* Email / Phone OTP Channel Switcher */}
+              <div className="mb-3 grid grid-cols-2 gap-1 rounded-lg border border-zinc-950/10 bg-white/55 p-0.5 text-xs font-medium">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtpChannel("email");
+                    resetOtpState();
+                  }}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-md py-1.5 transition-colors ${
+                    otpChannel === "email"
+                      ? "bg-white text-zinc-950 shadow-2xs"
+                      : "text-zinc-600 hover:text-zinc-950"
+                  }`}
+                >
+                  <Mail className="h-3.5 w-3.5" />
+                  Email OTP
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtpChannel("phone");
+                    resetOtpState();
+                  }}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-md py-1.5 transition-colors ${
+                    otpChannel === "phone"
+                      ? "bg-white text-zinc-950 shadow-2xs"
+                      : "text-zinc-600 hover:text-zinc-950"
+                  }`}
+                >
+                  <Phone className="h-3.5 w-3.5" />
+                  Mobile OTP
+                </button>
+              </div>
+
+              {/* Email or Phone OTP Form */}
               <form
                 onSubmit={otpSent ? handleVerifyOtp : handleSendOtp}
                 className="flex flex-col gap-2.5"
               >
-                <label className="flex items-center gap-1.5 text-xs font-medium text-zinc-700">
-                  <Phone className="h-3.5 w-3.5 text-zinc-500" />
-                  Mobile Number
-                </label>
                 <div className="flex gap-2">
-                  <input
-                    type="tel"
-                    required
-                    disabled={otpSent}
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+919876543210"
-                    className="min-w-0 flex-1 rounded-lg border border-zinc-950/12 bg-white px-3 py-2 text-xs text-zinc-950 focus:border-orange-700 focus:outline-none disabled:opacity-65"
-                  />
+                  {otpChannel === "email" ? (
+                    <input
+                      type="email"
+                      required
+                      disabled={otpSent}
+                      value={otpEmail}
+                      onChange={(e) => setOtpEmail(e.target.value)}
+                      placeholder="you@gmail.com"
+                      className="min-w-0 flex-1 rounded-lg border border-zinc-950/12 bg-white px-3 py-2 text-xs text-zinc-950 focus:border-orange-700 focus:outline-none disabled:opacity-65"
+                    />
+                  ) : (
+                    <input
+                      type="tel"
+                      required
+                      disabled={otpSent}
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+919876543210"
+                      className="min-w-0 flex-1 rounded-lg border border-zinc-950/12 bg-white px-3 py-2 text-xs text-zinc-950 focus:border-orange-700 focus:outline-none disabled:opacity-65"
+                    />
+                  )}
                   {!otpSent && (
                     <button
                       type="submit"
@@ -395,16 +508,12 @@ export default function LoginPage() {
                     <div className="flex items-center justify-between text-[11px] text-zinc-600">
                       <button
                         type="button"
-                        onClick={() => {
-                          setOtpSent(false);
-                          setOtp("");
-                          setDemoOtp(null);
-                          setNotice(null);
-                          setError(null);
-                        }}
+                        onClick={resetOtpState}
                         className="hover:text-zinc-950 hover:underline"
                       >
-                        Change number
+                        {otpChannel === "email"
+                          ? "Change email"
+                          : "Change number"}
                       </button>
                       <button
                         type="button"
@@ -435,8 +544,8 @@ export default function LoginPage() {
                     <input
                       type="email"
                       required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      value={devEmail}
+                      onChange={(e) => setDevEmail(e.target.value)}
                       className="min-w-0 flex-1 rounded-lg border border-zinc-950/12 bg-white px-3 py-1.5 text-xs text-zinc-950 focus:border-orange-700 focus:outline-none"
                     />
                     <button

@@ -1,3 +1,4 @@
+from email.message import EmailMessage
 import base64
 import hashlib
 import hmac
@@ -5,6 +6,7 @@ import json
 import os
 import re
 import secrets
+import smtplib
 import time
 from typing import Literal
 from uuid import UUID
@@ -29,6 +31,7 @@ from app.models import Organization, UserAccount
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 _PHONE_RE = re.compile(r"^\+\d{10,15}$")
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 class DevLoginRequest(BaseModel):
@@ -44,6 +47,18 @@ class PhoneOtpSendRequest(BaseModel):
 
 class PhoneOtpVerifyRequest(BaseModel):
     phone: str = Field(min_length=10, max_length=20)
+    otp: str = Field(min_length=4, max_length=8)
+    challenge_token: str = Field(min_length=10, max_length=2048)
+    role: Literal["client", "annotator"] = "client"
+
+
+class EmailOtpSendRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=255)
+    role: Literal["client", "annotator"] = "client"
+
+
+class EmailOtpVerifyRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=255)
     otp: str = Field(min_length=4, max_length=8)
     challenge_token: str = Field(min_length=10, max_length=2048)
     role: Literal["client", "annotator"] = "client"
@@ -66,11 +81,17 @@ def _b64_dec(raw: str) -> bytes:
     return base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))
 
 
-def _sign_otp_challenge(phone: str, otp: str, role: str, ttl_seconds: int = 300) -> str:
+def _sign_otp_challenge(
+    subject_key: str,
+    subject_val: str,
+    otp: str,
+    role: str,
+    ttl_seconds: int = 300,
+) -> str:
     nonce = secrets.token_hex(8)
     otp_hash = hashlib.sha256(f"{nonce}:{otp}".encode("utf-8")).hexdigest()
     payload = {
-        "phone": phone,
+        subject_key: subject_val,
         "nonce": nonce,
         "otp_hash": otp_hash,
         "role": role,
@@ -85,7 +106,12 @@ def _sign_otp_challenge(phone: str, otp: str, role: str, ttl_seconds: int = 300)
     return f"{body}.{_b64_enc(sig)}"
 
 
-def _verify_otp_challenge(token: str, phone: str, otp: str) -> dict[str, object]:
+def _verify_otp_challenge(
+    token: str,
+    subject_key: str,
+    subject_val: str,
+    otp: str,
+) -> dict[str, object]:
     parts = token.split(".")
     if len(parts) != 2:
         raise HTTPException(
@@ -115,10 +141,10 @@ def _verify_otp_challenge(token: str, phone: str, otp: str) -> dict[str, object]
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="OTP expired. Please request a new 6-digit code.",
         )
-    if payload.get("phone") != phone:
+    if payload.get(subject_key) != subject_val:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Phone number does not match the OTP request.",
+            detail=f"{subject_key.title()} does not match the OTP request.",
         )
     nonce = str(payload.get("nonce") or "")
     expected_hash = str(payload.get("otp_hash") or "")
@@ -129,6 +155,56 @@ def _verify_otp_challenge(token: str, phone: str, otp: str) -> dict[str, object]
             detail="Incorrect 6-digit OTP. Please check and try again.",
         )
     return payload
+
+
+def _send_email_otp_message(to_email: str, otp: str) -> bool:
+    """Send 6-digit OTP via Resend API or SMTP if configured."""
+    resend_key = os.getenv("RESEND_API_KEY", "").strip()
+    if resend_key:
+        from_addr = os.getenv("RESEND_FROM_EMAIL", "VeriLabel <onboarding@resend.dev>").strip()
+        try:
+            resp = httpx.post(
+                "https://api.resend.com/emails",
+                headers={
+                    "Authorization": f"Bearer {resend_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "from": from_addr,
+                    "to": [to_email],
+                    "subject": f"{otp} is your VeriLabel sign-in code",
+                    "html": (
+                        f"<p>Your VeriLabel verification code is "
+                        f"<strong style='font-size:18px;letter-spacing:2px'>{otp}</strong>.</p>"
+                        f"<p>This code expires in 5 minutes.</p>"
+                    ),
+                },
+                timeout=6.0,
+            )
+            if 200 <= resp.status_code < 300:
+                return True
+        except Exception:
+            pass
+
+    smtp_user = os.getenv("SMTP_USER", "").strip()
+    smtp_pass = os.getenv("SMTP_PASS", "").strip()
+    if smtp_user and smtp_pass:
+        smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
+        smtp_port = int(os.getenv("SMTP_PORT", "587"))
+        msg = EmailMessage()
+        msg["Subject"] = f"{otp} is your VeriLabel sign-in code"
+        msg["From"] = smtp_user
+        msg["To"] = to_email
+        msg.set_content(f"Your VeriLabel verification code is {otp}. Valid for 5 minutes.")
+        try:
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=8.0) as server:
+                server.starttls()
+                server.login(smtp_user, smtp_pass)
+                server.send_message(msg)
+            return True
+        except Exception:
+            return False
+    return False
 
 
 def _send_twilio_sms(phone: str, otp: str) -> bool:
@@ -183,7 +259,7 @@ def send_phone_otp(payload: PhoneOtpSendRequest) -> dict[str, object]:
             detail="Enter a valid mobile number with country code (e.g. +919876543210).",
         )
     otp = f"{secrets.randbelow(900000) + 100000}"
-    challenge_token = _sign_otp_challenge(phone, otp, payload.role, ttl_seconds=300)
+    challenge_token = _sign_otp_challenge("phone", phone, otp, payload.role, ttl_seconds=300)
     sms_sent = _send_twilio_sms(phone, otp)
 
     response: dict[str, object] = {
@@ -212,7 +288,7 @@ def verify_phone_otp(
             detail="Please enter the 6-digit numeric OTP.",
         )
 
-    claims = _verify_otp_challenge(payload.challenge_token, phone, otp_clean)
+    claims = _verify_otp_challenge(payload.challenge_token, "phone", phone, otp_clean)
     role = str(claims.get("role") or payload.role or "client")
     user = _upsert_user_from_claims(
         db,
@@ -230,6 +306,67 @@ def verify_phone_otp(
         "token_type": "bearer",
         "role": user.role,
         "phone": user.phone,
+        "organization_id": str(user.organization_id) if user.organization_id else None,
+    }
+
+
+@router.post("/email-otp/send", dependencies=[Depends(enforce_rate_limit("email_otp_send", 6, 60))])
+def send_email_otp(payload: EmailOtpSendRequest) -> dict[str, object]:
+    """Generate a 6-digit OTP and deliver via Resend/SMTP or instant in-app fallback."""
+    email = payload.email.strip().lower()
+    if not _EMAIL_RE.fullmatch(email):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Enter a valid email address (e.g. you@example.com).",
+        )
+    otp = f"{secrets.randbelow(900000) + 100000}"
+    challenge_token = _sign_otp_challenge("email", email, otp, payload.role, ttl_seconds=300)
+    email_sent = _send_email_otp_message(email, otp)
+
+    response: dict[str, object] = {
+        "sent": True,
+        "email": email,
+        "delivery": "email" if email_sent else "in_app",
+        "expires_in_seconds": 300,
+        "challenge_token": challenge_token,
+    }
+    if not email_sent:
+        response["demo_otp"] = otp
+    return response
+
+
+@router.post("/email-otp/verify", dependencies=[Depends(enforce_rate_limit("email_otp_verify", 10, 60))])
+def verify_email_otp(
+    payload: EmailOtpVerifyRequest,
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Verify the 6-digit email OTP and issue a scoped VeriLabel session JWT."""
+    email = payload.email.strip().lower()
+    otp_clean = payload.otp.strip()
+    if not re.fullmatch(r"\d{6}", otp_clean):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Please enter the 6-digit numeric OTP.",
+        )
+
+    claims = _verify_otp_challenge(payload.challenge_token, "email", email, otp_clean)
+    role = str(claims.get("role") or payload.role or "client")
+    user = _upsert_user_from_claims(
+        db,
+        email=email,
+        default_role=role,
+    )
+    token = create_access_token(
+        email=user.email,
+        phone=user.phone,
+        role=user.role,
+        organization_id=user.organization_id,
+    )
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "role": user.role,
+        "email": user.email,
         "organization_id": str(user.organization_id) if user.organization_id else None,
     }
 

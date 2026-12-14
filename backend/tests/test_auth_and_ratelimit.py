@@ -281,3 +281,46 @@ def test_phone_otp_flow_wrong_code_and_per_user_isolation(client: TestClient) ->
     orgs_w = client.get("/api/orgs", headers={"Authorization": f"Bearer {token_w}"})
     assert orgs_w.status_code == 200
     assert orgs_w.json() == []
+
+
+def test_email_otp_flow_wrong_code_and_per_user_isolation(client: TestClient) -> None:
+    reset_rate_limits()
+
+    send_e = client.post(
+        "/api/auth/email-otp/send",
+        json={"email": "Alice.Sharma@Example.com", "role": "client"},
+    )
+    assert send_e.status_code == 200
+    data_e = send_e.json()
+    assert data_e["email"] == "alice.sharma@example.com"
+    assert len(data_e["demo_otp"]) == 6
+
+    bad = client.post(
+        "/api/auth/email-otp/verify",
+        json={
+            "email": "alice.sharma@example.com",
+            "otp": "000000" if data_e["demo_otp"] != "000000" else "999999",
+            "challenge_token": data_e["challenge_token"],
+            "role": "client",
+        },
+    )
+    assert bad.status_code == 400
+    assert "Incorrect 6-digit OTP" in bad.json()["detail"]
+
+    ok = client.post(
+        "/api/auth/email-otp/verify",
+        json={
+            "email": "alice.sharma@example.com",
+            "otp": data_e["demo_otp"],
+            "challenge_token": data_e["challenge_token"],
+            "role": "client",
+        },
+    )
+    assert ok.status_code == 200
+    token = ok.json()["access_token"]
+    org_id = ok.json()["organization_id"]
+    assert org_id is not None
+
+    orgs = client.get("/api/orgs", headers={"Authorization": f"Bearer {token}"})
+    assert orgs.status_code == 200
+    assert [o["id"] for o in orgs.json()] == [org_id]
