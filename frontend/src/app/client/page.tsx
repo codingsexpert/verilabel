@@ -597,7 +597,7 @@ function ClientPortalInner() {
             <div className="h-14 rounded-xl border border-white/50 bg-[#e8dcc0]/35" />
           </div>
         ) : (
-          <div className="divide-y divide-zinc-100">
+          <div className="max-h-[640px] divide-y divide-zinc-100 overflow-y-auto overscroll-contain">
             {batches.map((batch) => {
               const isExpanded = expandedBatchId === batch.id;
               const detail = batchDetails[batch.id];
@@ -818,7 +818,7 @@ function ClientPortalInner() {
                         </div>
                       )}
 
-                      <div className="divide-y divide-zinc-100">
+                      <div className="max-h-[340px] divide-y divide-zinc-100 overflow-y-auto overscroll-contain">
                         {!detail ? (
                           <p className="p-4 text-xs text-zinc-400">
                             Loading items...
