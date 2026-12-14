@@ -7,7 +7,6 @@ import {
   ChevronDown,
   Download,
   LogOut,
-  ShieldCheck,
   Sparkles,
   User,
 } from "lucide-react";
@@ -147,11 +146,8 @@ export function Navbar() {
         <div className="flex min-w-0 items-center gap-5 lg:gap-7">
           <Link
             href="/"
-            className="font-brand inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap text-[18px] text-zinc-950"
+            className="font-brand inline-flex shrink-0 items-center whitespace-nowrap text-[19px] text-zinc-950"
           >
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-zinc-950 via-zinc-900 to-indigo-950 text-white shadow-sm">
-              <ShieldCheck className="h-4 w-4 text-emerald-400" />
-            </span>
             VeriLabel
           </Link>
 

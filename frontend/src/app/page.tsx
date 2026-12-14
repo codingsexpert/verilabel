@@ -53,20 +53,20 @@ export default function Home() {
 
           <div className="grid grid-cols-3 gap-3 border-t border-slate-200/90 pt-5 sm:gap-4">
             <div className="min-w-0">
-              <p className="font-mono text-lg font-semibold text-slate-950 tabular-nums sm:text-xl">
-                $0.50
+              <p className="font-mono text-lg font-semibold tabular-nums sm:text-xl">
+                <span className="animate-text-shimmer inline-block">$0.50</span>
               </p>
               <p className="text-xs text-slate-600 sm:text-[13px]">Per verified label</p>
             </div>
             <div className="min-w-0">
-              <p className="font-mono text-lg font-semibold text-emerald-700 tabular-nums sm:text-xl">
-                ≥ 80%
+              <p className="font-mono text-lg font-semibold tabular-nums sm:text-xl">
+                <span className="animate-text-shimmer inline-block">≥ 80%</span>
               </p>
               <p className="text-xs text-slate-600 sm:text-[13px]">Gold QA gate</p>
             </div>
             <div className="min-w-0">
-              <p className="font-mono text-lg font-semibold text-slate-950 tabular-nums sm:text-xl">
-                $0.00
+              <p className="font-mono text-lg font-semibold tabular-nums sm:text-xl">
+                <span className="animate-text-shimmer inline-block">$0.00</span>
               </p>
               <p className="text-xs text-slate-600 sm:text-[13px]">On failed batches</p>
             </div>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Download, Mail, ShieldCheck } from "lucide-react";
+import { Download, Mail } from "lucide-react";
 
 /**
  * Update these URLs with your actual social / platform links.
@@ -66,11 +66,8 @@ export function Footer() {
           <div className="lg:max-w-xs">
             <Link
               href="/"
-              className="font-brand inline-flex items-center gap-2 text-[17px] text-zinc-950"
+              className="font-brand inline-flex items-center text-[18px] text-zinc-950"
             >
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-950 text-white">
-                <ShieldCheck className="h-4 w-4 text-emerald-400" />
-              </span>
               VeriLabel
             </Link>
             <p className="mt-3 max-w-xs text-[12px] leading-relaxed text-zinc-600">

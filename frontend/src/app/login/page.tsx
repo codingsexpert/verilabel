@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Phone, ShieldCheck } from "lucide-react";
+import { Phone } from "lucide-react";
 import {
   devLogin,
   fetchAuthMe,
@@ -200,18 +200,13 @@ export default function LoginPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
       <div className="liquid-glass rounded-2xl p-6 sm:p-7">
-        <div className="flex items-center gap-2.5">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-950 text-white">
-            <ShieldCheck className="h-4 w-4 text-emerald-400" />
-          </span>
-          <div>
-            <h1 className="text-xl font-semibold text-zinc-950">
-              Sign in to VeriLabel
-            </h1>
-            <p className="text-xs text-zinc-500">
-              Google, Phone OTP, or workspace role login
-            </p>
-          </div>
+        <div>
+          <h1 className="text-xl font-semibold text-zinc-950">
+            Sign in to VeriLabel
+          </h1>
+          <p className="text-xs text-zinc-500">
+            Google, Phone OTP, or workspace role login
+          </p>
         </div>
 
         {session?.authenticated ? (
