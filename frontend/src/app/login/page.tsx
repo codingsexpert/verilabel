@@ -80,6 +80,7 @@ export default function LoginPage() {
           return;
         }
         setSession(me);
+        resetOtpState();
       } catch {
         if (active) setSession(null);
       }
@@ -240,6 +241,7 @@ export default function LoginPage() {
           challengeToken,
           role
         );
+        resetOtpState();
         router.replace(res.role === "annotator" ? "/workbench" : "/client");
         router.refresh();
       } else {
@@ -250,6 +252,7 @@ export default function LoginPage() {
           challengeToken,
           role
         );
+        resetOtpState();
         router.replace(res.role === "annotator" ? "/workbench" : "/client");
         router.refresh();
       }
