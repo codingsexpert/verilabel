@@ -92,7 +92,7 @@ export function Footer() {
           </div>
 
           {/* 4 Columns Always Side-by-Side (Mobile + Desktop) */}
-          <div className="grid flex-1 grid-cols-4 gap-3 sm:gap-8 lg:max-w-3xl">
+          <div className="grid flex-1 grid-cols-3 gap-4 sm:gap-8 lg:max-w-xl">
             {/* Column 1: Platform */}
             <div className="min-w-0">
               <h3 className="truncate text-[11px] font-semibold text-zinc-900 sm:text-[12px]">
@@ -190,54 +190,6 @@ export function Footer() {
               </ul>
             </div>
 
-            {/* Column 4: Connect */}
-            <div className="min-w-0">
-              <h3 className="truncate text-[11px] font-semibold text-zinc-900 sm:text-[12px]">
-                Connect
-              </h3>
-              <ul className="mt-2.5 space-y-1.5 text-[11px] text-zinc-600 sm:mt-3 sm:space-y-2 sm:text-[12px]">
-                <li>
-                  <a
-                    href="https://github.com/codingsexpert/verilabel"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block truncate transition-colors hover:text-zinc-950"
-                  >
-                    GitHub
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://www.linkedin.com/in/mukesh-singh-36b025326"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block truncate transition-colors hover:text-zinc-950"
-                  >
-                    LinkedIn
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://discord.gg/7zS3fSrg"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block truncate transition-colors hover:text-zinc-950"
-                  >
-                    Discord
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://x.com/codings_expert"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block truncate transition-colors hover:text-zinc-950"
-                  >
-                    X
-                  </a>
-                </li>
-              </ul>
-            </div>
           </div>
         </div>
 
