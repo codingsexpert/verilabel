@@ -141,9 +141,9 @@ export function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/65 bg-gradient-to-r from-rose-100/30 via-[#fbf8f0]/80 to-indigo-100/35 backdrop-blur-md shadow-[inset_0_-1px_0_rgba(186,156,94,0.12),0_4px_20px_-8px_rgba(72,54,20,0.08)]">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
-        <div className="flex min-w-0 items-center gap-5 lg:gap-7">
+    <header className="sticky top-0 z-30 border-b border-zinc-950/8 bg-[#fbf8f0]/88 backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
+        <div className="flex min-w-0 items-center gap-7 lg:gap-9">
           <Link
             href="/"
             className="font-brand inline-flex shrink-0 items-center whitespace-nowrap text-[19px] text-zinc-950"
@@ -153,7 +153,7 @@ export function Navbar() {
 
           <nav
             aria-label="Primary navigation"
-            className="hidden shrink-0 items-center gap-1 rounded-xl border border-white/70 bg-white/45 p-1 backdrop-blur-sm lg:flex"
+            className="hidden shrink-0 items-center gap-6 lg:flex"
           >
             {NAV_ITEMS.map((item) => {
               const active = pathname === item.href;
@@ -169,17 +169,17 @@ export function Navbar() {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     onClick={() => setHoveredNav(null)}
-                    className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-3.5 text-[13px] font-medium transition-all duration-150 ${
+                    className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap text-[13px] transition-colors duration-150 ${
                       active
-                        ? "vl-btn-primary"
-                        : "text-zinc-700 hover:bg-zinc-950/6 hover:text-zinc-950"
+                        ? "font-semibold text-zinc-950"
+                        : "font-medium text-zinc-600 hover:text-zinc-950"
                     }`}
                   >
                     {item.label}
                     <ChevronDown
                       className={`h-3 w-3 transition-transform duration-150 ${
                         isOpen ? "rotate-180" : ""
-                      } ${active ? "text-white/80" : "text-zinc-500"}`}
+                      } ${active ? "text-zinc-950" : "text-zinc-500"}`}
                     />
                   </Link>
 
@@ -217,14 +217,14 @@ export function Navbar() {
           </nav>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2.5 text-xs">
+        <div className="flex shrink-0 items-center gap-2 text-xs">
           <a
             href="/VeriLabel_Hackathon_Deck.pptx"
             download="VeriLabel_Hackathon_Deck.pptx"
             title="Download VeriLabel Pitch Deck (.pptx)"
-            className="liquid-glass-pill hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 font-medium text-zinc-800 transition-colors duration-150 hover:bg-white/80 hover:text-zinc-950 sm:inline-flex"
+            className="hidden h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-zinc-950/10 bg-white/90 px-3 font-medium text-zinc-800 shadow-2xs transition-colors duration-150 hover:bg-white hover:text-zinc-950 sm:inline-flex"
           >
-            <Download className="h-3.5 w-3.5 text-indigo-600" />
+            <Download className="h-3.5 w-3.5 text-zinc-600" />
             Pitch Deck
           </a>
 
@@ -238,10 +238,10 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={() => setMenuOpen((prev) => !prev)}
-                className="liquid-glass-pill inline-flex h-9 items-center gap-2 rounded-xl px-3 text-xs font-medium text-zinc-900 transition-colors hover:bg-white/80"
+                className="inline-flex h-8 items-center gap-2 rounded-lg border border-zinc-950/10 bg-white/90 px-2.5 text-xs font-medium text-zinc-900 shadow-2xs transition-colors hover:bg-white"
               >
-                <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-semibold text-white">
-                  <User className="h-3 w-3" />
+                <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-emerald-700 text-[10px] font-semibold text-white">
+                  <User className="h-2.5 w-2.5" />
                 </span>
                 <span className="max-w-[130px] truncate">
                   {maskIdentity(auth.email, auth.phone, auth.role)}
@@ -294,7 +294,7 @@ export function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="vl-btn-primary inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-xs font-medium transition-all"
+              className="vl-btn-primary inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 text-xs font-medium transition-all"
             >
               <User className="h-3.5 w-3.5" />
               <span>Sign in</span>
