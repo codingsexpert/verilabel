@@ -21,7 +21,9 @@ def list_organizations(
 ) -> list[Organization]:
     """List AI lab client organizations scoped to the authenticated user."""
     stmt = select(Organization).order_by(Organization.created_at.asc())
-    if user is not None and user.role != "admin" and user.organization_id is not None:
+    if user is not None and user.role != "admin":
+        if user.organization_id is None:
+            return []
         stmt = stmt.where(Organization.id == user.organization_id)
     return list(db.scalars(stmt).all())
 

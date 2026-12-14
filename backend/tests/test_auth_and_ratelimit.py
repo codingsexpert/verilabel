@@ -185,3 +185,99 @@ def test_supabase_google_and_phone_otp_tokens(
     assert p_me.status_code == 200
     assert p_me.json()["phone"] == "+919876543210"
     assert p_me.json()["role"] == "annotator"
+
+
+def test_phone_otp_flow_wrong_code_and_per_user_isolation(client: TestClient) -> None:
+    reset_rate_limits()
+
+    # User A requests OTP as client
+    send_a = client.post(
+        "/api/auth/phone-otp/send",
+        json={"phone": "9876541111", "role": "client"},
+    )
+    assert send_a.status_code == 200
+    data_a = send_a.json()
+    assert data_a["phone"] == "+919876541111"
+    assert len(data_a["demo_otp"]) == 6
+
+    # Wrong OTP fails with clear error
+    bad_verify = client.post(
+        "/api/auth/phone-otp/verify",
+        json={
+            "phone": "9876541111",
+            "otp": "000000" if data_a["demo_otp"] != "000000" else "999999",
+            "challenge_token": data_a["challenge_token"],
+            "role": "client",
+        },
+    )
+    assert bad_verify.status_code == 400
+    assert "Incorrect 6-digit OTP" in bad_verify.json()["detail"]
+
+    # Correct OTP signs in and creates isolated workspace A
+    ok_a = client.post(
+        "/api/auth/phone-otp/verify",
+        json={
+            "phone": "+919876541111",
+            "otp": data_a["demo_otp"],
+            "challenge_token": data_a["challenge_token"],
+            "role": "client",
+        },
+    )
+    assert ok_a.status_code == 200
+    token_a = ok_a.json()["access_token"]
+    org_a = ok_a.json()["organization_id"]
+    assert org_a is not None
+
+    orgs_a = client.get("/api/orgs", headers={"Authorization": f"Bearer {token_a}"})
+    assert orgs_a.status_code == 200
+    assert [o["id"] for o in orgs_a.json()] == [org_a]
+
+    # User B signs in with a different phone number -> separate workspace B
+    send_b = client.post(
+        "/api/auth/phone-otp/send",
+        json={"phone": "+919876542222", "role": "client"},
+    )
+    assert send_b.status_code == 200
+    data_b = send_b.json()
+    ok_b = client.post(
+        "/api/auth/phone-otp/verify",
+        json={
+            "phone": "+919876542222",
+            "otp": data_b["demo_otp"],
+            "challenge_token": data_b["challenge_token"],
+            "role": "client",
+        },
+    )
+    assert ok_b.status_code == 200
+    token_b = ok_b.json()["access_token"]
+    org_b = ok_b.json()["organization_id"]
+    assert org_b is not None and org_b != org_a
+
+    # User B only sees workspace B and is forbidden from accessing workspace A
+    orgs_b = client.get("/api/orgs", headers={"Authorization": f"Bearer {token_b}"})
+    assert orgs_b.status_code == 200
+    assert [o["id"] for o in orgs_b.json()] == [org_b]
+    cross_org = client.get(
+        f"/api/orgs/{org_a}", headers={"Authorization": f"Bearer {token_b}"}
+    )
+    assert cross_org.status_code == 403
+
+    # Annotator cannot list client orgs
+    send_w = client.post(
+        "/api/auth/phone-otp/send",
+        json={"phone": "+919876543333", "role": "annotator"},
+    )
+    data_w = send_w.json()
+    ok_w = client.post(
+        "/api/auth/phone-otp/verify",
+        json={
+            "phone": "+919876543333",
+            "otp": data_w["demo_otp"],
+            "challenge_token": data_w["challenge_token"],
+            "role": "annotator",
+        },
+    )
+    token_w = ok_w.json()["access_token"]
+    orgs_w = client.get("/api/orgs", headers={"Authorization": f"Bearer {token_w}"})
+    assert orgs_w.status_code == 200
+    assert orgs_w.json() == []

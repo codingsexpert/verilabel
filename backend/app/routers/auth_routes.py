@@ -1,23 +1,156 @@
+import base64
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import time
 from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
+import httpx
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import AuthContext, create_access_token, get_optional_user
+from app.auth import (
+    AuthContext,
+    _upsert_user_from_claims,
+    create_access_token,
+    enforce_rate_limit,
+    get_optional_user,
+)
 from app.config import settings
 from app.db import get_db
 from app.models import Organization, UserAccount
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
+_PHONE_RE = re.compile(r"^\+\d{10,15}$")
+
 
 class DevLoginRequest(BaseModel):
     email: str = Field(min_length=3, max_length=255)
     role: Literal["client", "annotator"] = "client"
     organization_id: UUID | None = None
+
+
+class PhoneOtpSendRequest(BaseModel):
+    phone: str = Field(min_length=10, max_length=20)
+    role: Literal["client", "annotator"] = "client"
+
+
+class PhoneOtpVerifyRequest(BaseModel):
+    phone: str = Field(min_length=10, max_length=20)
+    otp: str = Field(min_length=4, max_length=8)
+    challenge_token: str = Field(min_length=10, max_length=2048)
+    role: Literal["client", "annotator"] = "client"
+
+
+def _normalize_phone(raw: str) -> str:
+    stripped = re.sub(r"[\s\-()]", "", raw.strip())
+    if re.fullmatch(r"\d{10}", stripped):
+        return f"+91{stripped}"
+    if not stripped.startswith("+") and re.fullmatch(r"\d{11,15}", stripped):
+        return f"+{stripped}"
+    return stripped
+
+
+def _b64_enc(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+
+
+def _b64_dec(raw: str) -> bytes:
+    return base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))
+
+
+def _sign_otp_challenge(phone: str, otp: str, role: str, ttl_seconds: int = 300) -> str:
+    nonce = secrets.token_hex(8)
+    otp_hash = hashlib.sha256(f"{nonce}:{otp}".encode("utf-8")).hexdigest()
+    payload = {
+        "phone": phone,
+        "nonce": nonce,
+        "otp_hash": otp_hash,
+        "role": role,
+        "exp": int(time.time()) + ttl_seconds,
+    }
+    body = _b64_enc(json.dumps(payload, separators=(",", ":")).encode("utf-8"))
+    sig = hmac.new(
+        settings.auth_jwt_secret.encode("utf-8"),
+        body.encode("ascii"),
+        hashlib.sha256,
+    ).digest()
+    return f"{body}.{_b64_enc(sig)}"
+
+
+def _verify_otp_challenge(token: str, phone: str, otp: str) -> dict[str, object]:
+    parts = token.split(".")
+    if len(parts) != 2:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid OTP session. Please request a new OTP.",
+        )
+    body, sig_part = parts
+    expected_sig = hmac.new(
+        settings.auth_jwt_secret.encode("utf-8"),
+        body.encode("ascii"),
+        hashlib.sha256,
+    ).digest()
+    try:
+        actual_sig = _b64_dec(sig_part)
+        if not hmac.compare_digest(expected_sig, actual_sig):
+            raise ValueError("bad_sig")
+        payload = json.loads(_b64_dec(body))
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid OTP session. Please request a new OTP.",
+        ) from exc
+
+    exp = payload.get("exp")
+    if not isinstance(exp, (int, float)) or exp < time.time():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="OTP expired. Please request a new 6-digit code.",
+        )
+    if payload.get("phone") != phone:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Phone number does not match the OTP request.",
+        )
+    nonce = str(payload.get("nonce") or "")
+    expected_hash = str(payload.get("otp_hash") or "")
+    actual_hash = hashlib.sha256(f"{nonce}:{otp}".encode("utf-8")).hexdigest()
+    if not hmac.compare_digest(expected_hash, actual_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Incorrect 6-digit OTP. Please check and try again.",
+        )
+    return payload
+
+
+def _send_twilio_sms(phone: str, otp: str) -> bool:
+    sid = os.getenv("TWILIO_ACCOUNT_SID", "").strip()
+    token = os.getenv("TWILIO_AUTH_TOKEN", "").strip()
+    from_num = os.getenv("TWILIO_FROM_NUMBER", "").strip()
+    if not (sid and token and from_num):
+        return False
+    try:
+        resp = httpx.post(
+            f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json",
+            auth=(sid, token),
+            data={
+                "To": phone,
+                "From": from_num,
+                "Body": f"Your VeriLabel verification code is {otp}. Valid for 5 minutes.",
+            },
+            timeout=6.0,
+        )
+        return 200 <= resp.status_code < 300
+    except Exception:
+        return False
 
 
 @router.get("/me")
@@ -40,6 +173,67 @@ def get_me(user: AuthContext | None = Depends(get_optional_user)) -> dict[str, o
     }
 
 
+@router.post("/phone-otp/send", dependencies=[Depends(enforce_rate_limit("phone_otp_send", 6, 60))])
+def send_phone_otp(payload: PhoneOtpSendRequest) -> dict[str, object]:
+    """Generate a 6-digit OTP and deliver via Twilio SMS or instant in-app fallback."""
+    phone = _normalize_phone(payload.phone)
+    if not _PHONE_RE.fullmatch(phone):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Enter a valid mobile number with country code (e.g. +919876543210).",
+        )
+    otp = f"{secrets.randbelow(900000) + 100000}"
+    challenge_token = _sign_otp_challenge(phone, otp, payload.role, ttl_seconds=300)
+    sms_sent = _send_twilio_sms(phone, otp)
+
+    response: dict[str, object] = {
+        "sent": True,
+        "phone": phone,
+        "delivery": "sms" if sms_sent else "in_app",
+        "expires_in_seconds": 300,
+        "challenge_token": challenge_token,
+    }
+    if not sms_sent:
+        response["demo_otp"] = otp
+    return response
+
+
+@router.post("/phone-otp/verify", dependencies=[Depends(enforce_rate_limit("phone_otp_verify", 10, 60))])
+def verify_phone_otp(
+    payload: PhoneOtpVerifyRequest,
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Verify the 6-digit OTP and issue a scoped VeriLabel session JWT."""
+    phone = _normalize_phone(payload.phone)
+    otp_clean = payload.otp.strip()
+    if not re.fullmatch(r"\d{6}", otp_clean):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Please enter the 6-digit numeric OTP.",
+        )
+
+    claims = _verify_otp_challenge(payload.challenge_token, phone, otp_clean)
+    role = str(claims.get("role") or payload.role or "client")
+    user = _upsert_user_from_claims(
+        db,
+        phone=phone,
+        default_role=role,
+    )
+    token = create_access_token(
+        email=user.email,
+        phone=user.phone,
+        role=user.role,
+        organization_id=user.organization_id,
+    )
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "role": user.role,
+        "phone": user.phone,
+        "organization_id": str(user.organization_id) if user.organization_id else None,
+    }
+
+
 @router.post("/dev-login")
 def dev_login(
     payload: DevLoginRequest,
@@ -49,7 +243,7 @@ def dev_login(
     if settings.is_production:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Dev login is disabled in production. Use Supabase Auth.",
+            detail="Dev login is disabled in production. Use Google or Phone OTP.",
         )
 
     email = payload.email.strip().lower()

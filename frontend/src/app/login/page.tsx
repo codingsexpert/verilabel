@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Phone } from "lucide-react";
+import { ArrowRight, CheckCircle2, Phone, RotateCcw, ShieldAlert } from "lucide-react";
 import {
   devLogin,
   fetchAuthMe,
+  sendPhoneOtp,
   setAuthToken,
+  verifyPhoneOtp,
   type AuthSessionInfo,
 } from "@/lib/api";
 import { getSupabaseClient } from "@/lib/supabase";
@@ -19,11 +21,20 @@ export default function LoginPage() {
   const [phone, setPhone] = useState("+91");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
+  const [challengeToken, setChallengeToken] = useState("");
+  const [demoOtp, setDemoOtp] = useState<string | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
   const [email, setEmail] = useState("founder@novavoice.ai");
   const [session, setSession] = useState<AuthSessionInfo | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const id = setTimeout(() => setResendCooldown((prev) => prev - 1), 1000);
+    return () => clearTimeout(id);
+  }, [resendCooldown]);
 
   useEffect(() => {
     let active = true;
@@ -116,69 +127,69 @@ export default function LoginPage() {
     return stripped;
   }
 
-  async function handleSendOtp(e: React.FormEvent) {
-    e.preventDefault();
+  async function requestOtp() {
     setError(null);
     setNotice(null);
     const formattedPhone = normalizePhoneE164(phone.trim());
     if (!/^\+\d{10,15}$/.test(formattedPhone)) {
-      setError("Enter a valid mobile number with country code (e.g. +919876543210).");
+      setError(
+        "Enter a valid 10-digit mobile number or include country code (e.g. +919876543210)."
+      );
       return;
     }
     setPhone(formattedPhone);
-
-    const sb = getSupabaseClient();
-    if (!sb) {
-      setError("Supabase URL or Publishable Key is not configured.");
-      return;
-    }
     setBusy(true);
-    const { error: otpErr } = await sb.auth.signInWithOtp({
-      phone: formattedPhone,
-      options: { data: { role } },
-    });
-    setBusy(false);
-    if (otpErr) {
-      const msg = otpErr.message || "";
-      if (
-        msg.toLowerCase().includes("unsupported phone provider") ||
-        msg.toLowerCase().includes("phone") && msg.toLowerCase().includes("disabled")
-      ) {
-        setError(
-          "Phone OTP is disabled in Supabase (no SMS provider configured). Enable Phone + Twilio/SMS in Supabase Dashboard → Authentication → Providers → Phone, or use Continue with Google."
-        );
+    try {
+      const res = await sendPhoneOtp(formattedPhone, role);
+      setChallengeToken(res.challenge_token);
+      setOtpSent(true);
+      setOtp("");
+      setResendCooldown(30);
+      if (res.delivery === "sms") {
+        setDemoOtp(null);
+        setNotice(`6-digit OTP sent via SMS to ${res.phone}.`);
       } else {
-        setError(msg);
+        setDemoOtp(res.demo_otp ?? null);
+        setNotice(
+          `OTP generated for ${res.phone}. Valid for 5 minutes.`
+        );
       }
-      return;
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not send OTP. Please try again."
+      );
+    } finally {
+      setBusy(false);
     }
-    setOtpSent(true);
-    setNotice(`OTP sent to ${formattedPhone}. Enter the 6-digit code below.`);
+  }
+
+  async function handleSendOtp(e: React.FormEvent) {
+    e.preventDefault();
+    await requestOtp();
   }
 
   async function handleVerifyOtp(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     const formattedPhone = normalizePhoneE164(phone.trim());
-    const sb = getSupabaseClient();
-    if (!sb) return;
-    setBusy(true);
-    window.localStorage.setItem(PENDING_ROLE_KEY, role);
-    const { data, error: verifyErr } = await sb.auth.verifyOtp({
-      phone: formattedPhone,
-      token: otp.trim(),
-      type: "sms",
-    });
-    setBusy(false);
-    if (verifyErr) {
-      setError(verifyErr.message);
+    const cleanOtp = otp.trim();
+    if (!/^\d{6}$/.test(cleanOtp)) {
+      setError("Please enter the 6-digit numeric OTP.");
       return;
     }
-    if (data.session?.access_token) {
-      setAuthToken(data.session.access_token);
-      window.localStorage.removeItem(PENDING_ROLE_KEY);
-      router.replace(role === "annotator" ? "/workbench" : "/client");
+    setBusy(true);
+    try {
+      const res = await verifyPhoneOtp(formattedPhone, cleanOtp, challengeToken, role);
+      router.replace(res.role === "annotator" ? "/workbench" : "/client");
       router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Incorrect OTP. Please check and try again."
+      );
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -199,180 +210,248 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
-      <div className="liquid-glass rounded-2xl p-6 sm:p-7">
-        <div>
+      <div className="liquid-glass overflow-hidden rounded-2xl">
+        {/* Card Header */}
+        <div className="border-b border-zinc-950/8 px-6 py-5">
           <h1 className="text-xl font-semibold text-zinc-950">
             Sign in to VeriLabel
           </h1>
-          <p className="text-xs text-zinc-500">
-            Google, Phone OTP, or workspace role login
+          <p className="mt-1 text-xs text-zinc-600">
+            Every account gets its own isolated workspace &amp; data.
           </p>
         </div>
 
-        {session?.authenticated ? (
-          <div className="mt-6 rounded-xl border border-white/70 bg-white/50 p-5 text-center text-xs text-zinc-700">
-            Signed in as{" "}
-            <span className="font-semibold text-zinc-950">
-              {session.email || session.phone}
-            </span>
-            . Redirecting to your workspace...
-          </div>
-        ) : (
-          <>
-            {error && (
-              <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800">
-                {error}
-              </div>
-            )}
-
-            {notice && (
-              <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
-                {notice}
-              </div>
-            )}
-
-            {/* Role Selector */}
-            <div className="mt-5 flex flex-col gap-1.5 text-xs font-medium text-zinc-700">
-              Workspace Role
-              <div className="grid grid-cols-2 gap-2">
-                {(["client", "annotator"] as const).map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => {
-                      setRole(r);
-                      setEmail(
-                        r === "client"
-                          ? "founder@novavoice.ai"
-                          : "worker@verilabel.ai"
-                      );
-                    }}
-                    className={`taste-btn rounded-lg border px-3 py-2 text-left text-xs font-medium ${
-                      role === r
-                        ? "border-zinc-950 bg-zinc-950 text-white"
-                        : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
-                    }`}
-                  >
-                    <div className="capitalize">{r}</div>
-                    <div
-                      className={`text-[11px] font-normal ${
-                        role === r ? "text-zinc-300" : "text-zinc-500"
-                      }`}
-                    >
-                      {r === "client" ? "Batches & Stripe" : "Workbench only"}
-                    </div>
-                  </button>
-                ))}
-              </div>
+        <div className="p-6">
+          {session?.authenticated ? (
+            <div className="rounded-xl border border-zinc-950/10 bg-white/75 p-5 text-center text-xs text-zinc-700">
+              Signed in as{" "}
+              <span className="font-semibold text-zinc-950">
+                {session.email || session.phone}
+              </span>
+              . Redirecting to your workspace...
             </div>
-
-            {/* Google OAuth Button */}
-            <button
-              type="button"
-              disabled={busy}
-              onClick={handleGoogleSignIn}
-              className="taste-btn mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2.5 text-xs font-medium text-zinc-900 shadow-2xs hover:bg-zinc-50 disabled:opacity-50"
-            >
-              <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  fill="#4285F4"
-                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.09.73-2.48 1.16-4.22 1.16-3.24 0-5.99-2.19-6.97-5.14H1.05v3.14C3.06 21.14 7.21 24 12 24Z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.03 14.01c-.25-.73-.39-1.51-.39-2.31s.14-1.58.39-2.31V6.25H1.05C.38 7.59 0 9.1 0 10.7s.38 3.11 1.05 4.45l3.98-1.14Z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.06 2.86 1.05 7.05l3.98 3.14C6.01 6.94 8.76 4.75 12 4.75Z"
-                />
-              </svg>
-              Continue with Google
-            </button>
-
-            {/* Phone Number + OTP Sign-In */}
-            <form
-              onSubmit={otpSent ? handleVerifyOtp : handleSendOtp}
-              className="mt-4 flex flex-col gap-2.5 border-t border-zinc-100 pt-4"
-            >
-              <label className="flex items-center gap-1.5 text-xs font-medium text-zinc-700">
-                <Phone className="h-3.5 w-3.5 text-zinc-500" />
-                Phone Number (SMS OTP)
-              </label>
-              <div className="flex gap-2">
-                <input
-                  type="tel"
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+919876543210"
-                  className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-950 focus:border-zinc-950 focus:outline-none"
-                />
-                {!otpSent && (
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="taste-btn shrink-0 rounded-lg bg-zinc-950 px-3.5 py-2 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
-                  >
-                    Send OTP
-                  </button>
-                )}
-              </div>
-
-              {otpSent && (
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    required
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value)}
-                    placeholder="6-digit OTP"
-                    className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 font-mono text-xs text-zinc-950 focus:border-zinc-950 focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="taste-btn shrink-0 rounded-lg bg-zinc-950 px-3.5 py-2 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
-                  >
-                    Verify OTP
-                  </button>
+          ) : (
+            <>
+              {error && (
+                <div className="mb-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800">
+                  <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span>{error}</span>
                 </div>
               )}
-            </form>
 
-            {/* Local Dev Quick Switcher */}
-            {session?.auth_enforced === false && (
-              <form
-                onSubmit={handleDevSignIn}
-                className="mt-5 flex flex-col gap-2.5 border-t border-white/60 pt-4"
+              {notice && (
+                <div className="mb-4 flex flex-col gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900">
+                  <div className="flex items-center gap-1.5 font-medium">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                    <span>{notice}</span>
+                  </div>
+                  {demoOtp && (
+                    <div className="flex items-center justify-between rounded-lg bg-white/85 px-2.5 py-1.5 text-zinc-900 ring-1 ring-emerald-700/15">
+                      <span className="text-[11px] text-zinc-600">
+                        Your 6-digit OTP:
+                      </span>
+                      <span className="font-mono text-sm font-bold tracking-widest text-zinc-950">
+                        {demoOtp}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Workspace Role Selector */}
+              <div className="space-y-1.5">
+                <span className="text-xs font-medium text-zinc-700">
+                  Workspace Role
+                </span>
+                <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-zinc-950/10 bg-white/60 p-1">
+                  {(["client", "annotator"] as const).map((r) => {
+                    const active = role === r;
+                    return (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => {
+                          setRole(r);
+                          setEmail(
+                            r === "client"
+                              ? "founder@novavoice.ai"
+                              : "worker@verilabel.ai"
+                          );
+                        }}
+                        className={`taste-btn rounded-lg px-3 py-2 text-left text-xs transition-all ${
+                          active
+                            ? "vl-btn-primary border-orange-800 shadow-xs"
+                            : "text-zinc-700 hover:bg-white/80 hover:text-zinc-950"
+                        }`}
+                      >
+                        <div className="font-semibold capitalize">{r}</div>
+                        <div
+                          className={`text-[11px] ${
+                            active ? "text-white/85" : "text-zinc-600"
+                          }`}
+                        >
+                          {r === "client"
+                            ? "Batches & billing"
+                            : "Label & earn payouts"}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Google OAuth */}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleGoogleSignIn}
+                className="taste-btn mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-950/12 bg-white px-4 py-2.5 text-xs font-medium text-zinc-900 shadow-2xs hover:bg-zinc-50 disabled:opacity-50"
               >
-                <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-600">
-                  Dev Role Login (Local)
-                </p>
+                <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="#4285F4"
+                    d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.09.73-2.48 1.16-4.22 1.16-3.24 0-5.99-2.19-6.97-5.14H1.05v3.14C3.06 21.14 7.21 24 12 24Z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.03 14.01c-.25-.73-.39-1.51-.39-2.31s.14-1.58.39-2.31V6.25H1.05C.38 7.59 0 9.1 0 10.7s.38 3.11 1.05 4.45l3.98-1.14Z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.06 2.86 1.05 7.05l3.98 1.14C6.01 6.94 8.76 4.75 12 4.75Z"
+                  />
+                </svg>
+                Continue with Google
+              </button>
+
+              {/* Divider */}
+              <div className="my-4 flex items-center gap-3">
+                <div className="h-px flex-1 bg-zinc-950/10" />
+                <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+                  or mobile otp
+                </span>
+                <div className="h-px flex-1 bg-zinc-950/10" />
+              </div>
+
+              {/* Phone Number + OTP Sign-In */}
+              <form
+                onSubmit={otpSent ? handleVerifyOtp : handleSendOtp}
+                className="flex flex-col gap-2.5"
+              >
+                <label className="flex items-center gap-1.5 text-xs font-medium text-zinc-700">
+                  <Phone className="h-3.5 w-3.5 text-zinc-500" />
+                  Mobile Number
+                </label>
                 <div className="flex gap-2">
                   <input
-                    type="email"
+                    type="tel"
                     required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="min-w-0 flex-1 rounded-lg border border-white/70 bg-white/55 px-3 py-1.5 text-xs text-zinc-950 focus:border-indigo-500 focus:outline-none"
+                    disabled={otpSent}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+919876543210"
+                    className="min-w-0 flex-1 rounded-lg border border-zinc-950/12 bg-white px-3 py-2 text-xs text-zinc-950 focus:border-orange-700 focus:outline-none disabled:opacity-65"
                   />
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="taste-btn liquid-glass-pill shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-white/80 disabled:opacity-50"
-                  >
-                    Dev Sign In
-                  </button>
+                  {!otpSent && (
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="group taste-btn vl-btn-primary inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium disabled:opacity-50"
+                    >
+                      {busy ? "Sending..." : "Send OTP"}
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
+                    </button>
+                  )}
                 </div>
+
+                {otpSent && (
+                  <div className="mt-1 flex flex-col gap-2.5 rounded-xl border border-zinc-950/10 bg-white/70 p-3">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        autoFocus
+                        required
+                        value={otp}
+                        onChange={(e) =>
+                          setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
+                        }
+                        placeholder="Enter 6-digit OTP"
+                        className="min-w-0 flex-1 rounded-lg border border-zinc-950/12 bg-white px-3 py-2 font-mono text-xs tracking-widest text-zinc-950 focus:border-orange-700 focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        disabled={busy || otp.length !== 6}
+                        className="taste-btn vl-btn-primary shrink-0 rounded-lg px-4 py-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {busy ? "Verifying..." : "Verify"}
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-zinc-600">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOtpSent(false);
+                          setOtp("");
+                          setDemoOtp(null);
+                          setNotice(null);
+                          setError(null);
+                        }}
+                        className="hover:text-zinc-950 hover:underline"
+                      >
+                        Change number
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy || resendCooldown > 0}
+                        onClick={() => void requestOtp()}
+                        className="inline-flex items-center gap-1 font-medium hover:text-zinc-950 disabled:opacity-50"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        {resendCooldown > 0
+                          ? `Resend in ${resendCooldown}s`
+                          : "Resend OTP"}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </form>
-            )}
-          </>
-        )}
+
+              {/* Local Dev Quick Switcher */}
+              {session?.auth_enforced === false && (
+                <form
+                  onSubmit={handleDevSignIn}
+                  className="mt-5 flex flex-col gap-2.5 border-t border-zinc-950/8 pt-4"
+                >
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-600">
+                    Dev Role Login (Local)
+                  </p>
+                  <div className="flex gap-2">
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="min-w-0 flex-1 rounded-lg border border-zinc-950/12 bg-white px-3 py-1.5 text-xs text-zinc-950 focus:border-orange-700 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="taste-btn liquid-glass-pill shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-white/80 disabled:opacity-50"
+                    >
+                      Dev Sign In
+                    </button>
+                  </div>
+                </form>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </main>
   );

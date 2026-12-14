@@ -43,16 +43,21 @@ def _b64url_decode(raw: str) -> bytes:
 
 def create_access_token(
     *,
-    email: str,
+    email: str | None = None,
+    phone: str | None = None,
     role: str,
     organization_id: UUID | None = None,
     ttl_seconds: int = 86400,
 ) -> str:
-    """Issue a signed HS256 JWT for local dev or API clients."""
+    """Issue a signed HS256 JWT for local dev, phone OTP, or API clients."""
+    norm_email = email.strip().lower() if email else None
+    norm_phone = phone.strip() if phone else None
+    subject = norm_email or norm_phone or "user"
     header = _b64url_encode(json.dumps({"alg": "HS256", "typ": "JWT"}).encode())
     payload_dict: dict[str, object] = {
-        "sub": email.strip().lower(),
-        "email": email.strip().lower(),
+        "sub": subject,
+        "email": norm_email,
+        "phone": norm_phone,
         "role": role,
         "org_id": str(organization_id) if organization_id else None,
         "exp": int(time.time()) + ttl_seconds,
@@ -160,6 +165,34 @@ def _upsert_user_from_claims(
         if normalized_phone and not user.phone:
             user.phone = normalized_phone
             dirty = True
+        if default_role in {"client", "annotator"} and user.role != default_role and user.role != "admin":
+            user.role = default_role
+            dirty = True
+        if user.role == "client" and user.organization_id is None:
+            ws_email = normalized_email or (
+                f"{normalized_phone}@phone.verilabel.ai" if normalized_phone else None
+            )
+            if ws_email:
+                existing_org = db.scalar(
+                    select(Organization).where(Organization.email == ws_email)
+                )
+                if existing_org is not None:
+                    user.organization_id = existing_org.id
+                else:
+                    ws_name = (
+                        f"{ws_email.split('@')[0].replace('.', ' ').title()} Workspace"
+                        if normalized_email
+                        else f"Workspace {normalized_phone[-4:]}"
+                    )
+                    new_org = Organization(
+                        name=ws_name[:200],
+                        email=ws_email,
+                        country="US",
+                    )
+                    db.add(new_org)
+                    db.flush()
+                    user.organization_id = new_org.id
+                dirty = True
         if dirty:
             db.commit()
             db.refresh(user)
@@ -250,12 +283,18 @@ def get_optional_user(
 
     token = authorization.split(" ", 1)[1].strip()
     local_claims = _decode_local_jwt(token)
-    if local_claims and isinstance(local_claims.get("email"), str):
+    if local_claims and (
+        isinstance(local_claims.get("email"), str)
+        or isinstance(local_claims.get("phone"), str)
+    ):
         raw_org = local_claims.get("org_id")
         org_uuid = UUID(raw_org) if isinstance(raw_org, str) and raw_org else None
+        claim_email = local_claims.get("email")
+        claim_phone = local_claims.get("phone")
         user = _upsert_user_from_claims(
             db,
-            email=local_claims["email"],
+            email=claim_email if isinstance(claim_email, str) and claim_email else None,
+            phone=claim_phone if isinstance(claim_phone, str) and claim_phone else None,
             default_role=str(local_claims.get("role") or "client"),
             org_id=org_uuid,
         )
