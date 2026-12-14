@@ -535,13 +535,13 @@ export default function AnnotatorWorkbenchPage() {
                         type="button"
                         disabled={!allLabelled || submitting}
                         onClick={handleSubmit}
-                        className={`taste-btn inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-medium ${
+                        className={`group taste-btn inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-medium ${
                           !allLabelled || submitting
                             ? "cursor-not-allowed border border-zinc-950/10 bg-zinc-950/6 text-zinc-500"
                             : "vl-btn-primary"
                         }`}
                       >
-                        <Send className="h-3.5 w-3.5" />
+                        <Send className="h-3.5 w-3.5 transition-transform duration-200 group-enabled:group-hover:-translate-y-0.5 group-enabled:group-hover:translate-x-0.5" />
                         {submitting ? "Checking..." : "Submit Batch"}
                       </button>
                     </>
@@ -667,9 +667,9 @@ export default function AnnotatorWorkbenchPage() {
                       onClick={() =>
                         setFocusedIndex((prev) => Math.max(prev - 1, 0))
                       }
-                      className="taste-btn inline-flex items-center gap-1.5 rounded-lg border border-zinc-950/12 bg-white/80 px-3.5 py-1.5 text-xs font-medium text-zinc-800 hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
+                      className="group taste-btn inline-flex items-center gap-1.5 rounded-lg border border-zinc-950/12 bg-white/80 px-3.5 py-1.5 text-xs font-medium text-zinc-800 hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      <ArrowLeft className="h-3.5 w-3.5" />
+                      <ArrowLeft className="h-3.5 w-3.5 transition-transform duration-150 group-enabled:group-hover:-translate-x-0.5" />
                       Previous
                     </button>
 
@@ -702,10 +702,10 @@ export default function AnnotatorWorkbenchPage() {
                             Math.min(prev + 1, totalTasks - 1)
                           )
                         }
-                        className="taste-btn inline-flex items-center gap-1.5 rounded-lg border border-zinc-950/12 bg-white/80 px-3.5 py-1.5 text-xs font-medium text-zinc-800 hover:bg-white"
+                        className="group taste-btn inline-flex items-center gap-1.5 rounded-lg border border-zinc-950/12 bg-white/80 px-3.5 py-1.5 text-xs font-medium text-zinc-800 hover:bg-white"
                       >
                         Next
-                        <ArrowRight className="h-3.5 w-3.5" />
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
                       </button>
                     ) : isEditable ? (
                       <button

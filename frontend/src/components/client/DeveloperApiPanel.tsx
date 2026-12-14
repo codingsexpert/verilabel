@@ -147,9 +147,9 @@ export function DeveloperApiPanel({ organizationId }: DeveloperApiPanelProps) {
         <button
           type="submit"
           disabled={busy}
-          className="taste-btn inline-flex shrink-0 items-center gap-1 rounded-lg bg-zinc-950 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
+          className="group taste-btn inline-flex shrink-0 items-center gap-1 rounded-lg bg-zinc-950 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-90" />
           Generate Key
         </button>
       </form>
@@ -172,7 +172,7 @@ export function DeveloperApiPanel({ organizationId }: DeveloperApiPanelProps) {
                   type="button"
                   onClick={() => handleRevoke(k.id)}
                   aria-label={`Revoke ${k.name}`}
-                  className="rounded-md p-1.5 text-zinc-500 hover:bg-rose-50 hover:text-rose-700"
+                  className="rounded-md p-1.5 text-zinc-500 transition-transform duration-150 hover:scale-110 hover:bg-rose-50 hover:text-rose-700"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

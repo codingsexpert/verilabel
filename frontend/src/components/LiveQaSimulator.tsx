@@ -165,9 +165,9 @@ export function LiveQaSimulator() {
             <button
               type="button"
               onClick={() => setRejected((prev) => !prev)}
-              className="taste-btn inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-950/12 bg-white/80 px-3 py-2 text-[13px] font-medium text-zinc-800 hover:bg-white hover:text-zinc-950"
+              className="group taste-btn inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-950/12 bg-white/80 px-3 py-2 text-[13px] font-medium text-zinc-800 hover:bg-white hover:text-zinc-950"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-rotate-45 group-active:-rotate-180" />
               {rejected ? "Reset credit note" : "Issue client credit note"}
             </button>
           ) : (

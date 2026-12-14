@@ -43,9 +43,13 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-950/10 bg-white/90 text-zinc-700 shadow-2xs transition-colors hover:bg-white hover:text-zinc-950 dark:border-white/15 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
+      className="group inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-950/10 bg-white/90 text-zinc-700 shadow-2xs transition-colors hover:bg-white hover:text-zinc-950 dark:border-white/15 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
     >
-      {isDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+      {isDark ? (
+        <Sun className="h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-45" />
+      ) : (
+        <Moon className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-rotate-12" />
+      )}
     </button>
   );
 }

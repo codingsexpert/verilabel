@@ -408,9 +408,9 @@ function ClientPortalInner() {
             type="button"
             onClick={handleResetDemo}
             title="Reset demo batches"
-            className="taste-btn inline-flex items-center gap-1.5 rounded-lg liquid-glass-pill px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-white/80 hover:text-zinc-950"
+            className="group taste-btn inline-flex items-center gap-1.5 rounded-lg liquid-glass-pill px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-white/80 hover:text-zinc-950"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-rotate-45 group-active:-rotate-180" />
             Reset
           </button>
 
@@ -418,9 +418,9 @@ function ClientPortalInner() {
             <button
               type="button"
               onClick={() => setShowCreateModal(true)}
-              className="taste-btn vl-btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium"
+              className="group taste-btn vl-btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-90" />
               New Batch
             </button>
           )}

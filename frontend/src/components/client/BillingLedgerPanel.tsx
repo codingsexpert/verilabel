@@ -22,6 +22,13 @@ export function BillingLedgerPanel({
   hasUninvoicedVerified,
 }: BillingLedgerPanelProps) {
   const [tab, setTab] = useState<LedgerTab>("invoices");
+  const [syncing, setSyncing] = useState(false);
+
+  function handleSyncClick() {
+    setSyncing(true);
+    onRefresh();
+    setTimeout(() => setSyncing(false), 650);
+  }
 
   if (!summary) {
     return (
@@ -81,10 +88,14 @@ export function BillingLedgerPanel({
           )}
           <button
             type="button"
-            onClick={onRefresh}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+            onClick={handleSyncClick}
+            className="group inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
           >
-            <RefreshCw className="h-3.5 w-3.5" />
+            <RefreshCw
+              className={`h-3.5 w-3.5 transition-transform duration-500 ${
+                syncing ? "animate-spin" : "group-hover:rotate-90"
+              }`}
+            />
             Sync
           </button>
         </div>
@@ -159,10 +170,10 @@ export function BillingLedgerPanel({
                           href={inv.hosted_invoice_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline"
+                          className="group inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline"
                         >
                           View Invoice
-                          <ExternalLink className="h-3 w-3" />
+                          <ExternalLink className="h-3 w-3 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                         </a>
                       )}
                     </div>

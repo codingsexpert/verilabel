@@ -224,9 +224,9 @@ export function Navbar() {
             href="/VeriLabel_Hackathon_Deck.pptx"
             download="VeriLabel_Hackathon_Deck.pptx"
             title="Download VeriLabel Pitch Deck (.pptx)"
-            className="hidden h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-zinc-950/10 bg-white/90 px-3 font-medium text-zinc-800 shadow-2xs transition-colors duration-150 hover:bg-white hover:text-zinc-950 sm:inline-flex"
+            className="group hidden h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-zinc-950/10 bg-white/90 px-3 font-medium text-zinc-800 shadow-2xs transition-colors duration-150 hover:bg-white hover:text-zinc-950 sm:inline-flex"
           >
-            <Download className="h-3.5 w-3.5 text-zinc-600" />
+            <Download className="h-3.5 w-3.5 text-zinc-600 transition-transform duration-200 group-hover:translate-y-0.5" />
             Pitch Deck
           </a>
 
