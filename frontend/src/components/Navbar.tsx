@@ -176,14 +176,14 @@ export function Navbar() {
                     className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-3.5 text-[13px] font-medium transition-all duration-150 ${
                       active
                         ? "vl-btn-primary"
-                        : "text-zinc-700 hover:bg-indigo-500/10 hover:text-indigo-950"
+                        : "text-zinc-700 hover:bg-zinc-950/6 hover:text-zinc-950"
                     }`}
                   >
                     {item.label}
                     <ChevronDown
                       className={`h-3 w-3 transition-transform duration-150 ${
                         isOpen ? "rotate-180" : ""
-                      } ${active ? "text-white/80" : "text-zinc-400"}`}
+                      } ${active ? "text-white/80" : "text-zinc-500"}`}
                     />
                   </Link>
 
@@ -191,23 +191,23 @@ export function Navbar() {
                     <div
                       onMouseEnter={() => openNavHover(item.href)}
                       onMouseLeave={closeNavHover}
-                      className="liquid-glass absolute left-0 top-full z-40 mt-2.5 w-72 rounded-2xl p-3 shadow-xl"
+                      className="absolute left-0 top-full z-50 mt-2.5 w-72 rounded-2xl border border-zinc-950/10 bg-[#fdfaf2]/96 p-3 shadow-[0_18px_40px_-12px_rgba(24,20,10,0.22)] backdrop-blur-xl"
                     >
-                      <p className="px-2 pb-2 text-[11px] font-medium text-zinc-500">
+                      <p className="px-2 pb-2 text-[11px] font-medium text-zinc-600">
                         {item.summary}
                       </p>
-                      <div className="flex flex-col gap-1 border-t border-white/60 pt-2">
+                      <div className="flex flex-col gap-1 border-t border-zinc-950/8 pt-2">
                         {item.sublinks.map((sub) => (
                           <Link
                             key={sub.label}
                             href={sub.href}
                             onClick={() => setHoveredNav(null)}
-                            className="rounded-xl px-2.5 py-2 transition-colors hover:bg-white/70"
+                            className="rounded-xl px-2.5 py-2 transition-colors hover:bg-zinc-950/5"
                           >
-                            <p className="text-xs font-semibold text-zinc-900">
+                            <p className="text-xs font-semibold text-zinc-950">
                               {sub.label}
                             </p>
-                            <p className="mt-0.5 text-[11px] text-zinc-500">
+                            <p className="mt-0.5 text-[11px] text-zinc-600">
                               {sub.desc}
                             </p>
                           </Link>
@@ -261,9 +261,9 @@ export function Navbar() {
                 <div
                   onMouseEnter={openProfileHover}
                   onMouseLeave={closeProfileHover}
-                  className="liquid-glass absolute right-0 top-full z-40 mt-2.5 w-64 rounded-2xl p-2.5 shadow-xl"
+                  className="absolute right-0 top-full z-50 mt-2.5 w-64 rounded-2xl border border-zinc-950/10 bg-[#fdfaf2]/96 p-2.5 shadow-[0_18px_40px_-12px_rgba(24,20,10,0.22)] backdrop-blur-xl"
                 >
-                  <div className="border-b border-white/60 px-2.5 py-2">
+                  <div className="border-b border-zinc-950/8 px-2.5 py-2">
                     <p className="truncate text-xs font-semibold text-zinc-950">
                       {maskIdentity(auth.email, auth.phone, auth.role)}
                     </p>
