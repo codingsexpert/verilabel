@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   color-scheme: light;
   --background: #f5efe0;
@@ -150,4 +152,171 @@ a[href] {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* Dark Mode Theme */
+html.dark {
+  color-scheme: dark;
+  --background: #0b0c10;
+  --foreground: #f4f4f5;
+  --vl-accent: #e4e4e7;
+  --vl-surface: #14161c;
+}
+
+html.dark,
+html.dark body {
+  background-color: #0b0c10;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cdefs%3E%3Cpattern id='minor' width='10' height='10' patternUnits='userSpaceOnUse'%3E%3Cpath d='M 10 0 L 0 0 0 10' fill='none' stroke='rgba(255,255,255,0.035)' stroke-width='1'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='80' height='80' fill='url(%23minor)'/%3E%3Cpath d='M 80 0 L 0 0 0 80' fill='none' stroke='rgba(255,255,255,0.065)' stroke-width='1'/%3E%3C/svg%3E");
+  color: #f4f4f5;
+}
+
+html.dark .liquid-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(24, 26, 33, 0.86) 0%,
+    rgba(17, 19, 24, 0.78) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 16px 36px -14px rgba(0, 0, 0, 0.55);
+}
+
+html.dark .liquid-glass-pill {
+  background: rgba(28, 31, 39, 0.85);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #e4e4e7;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 2px 8px -2px rgba(0, 0, 0, 0.4);
+}
+
+html.dark .liquid-glass-pill:hover {
+  background: rgba(39, 43, 54, 0.95);
+  color: #ffffff;
+}
+
+html.dark .animate-text-shimmer {
+  background: linear-gradient(110deg, #818cf8 0%, #a78bfa 50%, #60a5fa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html.dark header {
+  background-color: rgba(13, 15, 20, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark footer {
+  background-color: #0e1015 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #161820 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #f4f4f5 !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #71717a !important;
+}
+
+html.dark .text-zinc-950,
+html.dark .text-zinc-900,
+html.dark .text-slate-950,
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f4f4f5 !important;
+}
+
+html.dark .text-zinc-800,
+html.dark .text-zinc-700,
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: #d4d4d8 !important;
+}
+
+html.dark .text-zinc-600,
+html.dark .text-zinc-500,
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #a1a1aa !important;
+}
+
+html.dark .text-indigo-950 {
+  color: #e0e7ff !important;
+}
+
+html.dark .text-emerald-700,
+html.dark .text-emerald-800,
+html.dark .text-emerald-900 {
+  color: #34d399 !important;
+}
+
+html.dark .text-amber-700,
+html.dark .text-amber-800 {
+  color: #fbbf24 !important;
+}
+
+html.dark .text-rose-700,
+html.dark .text-rose-800 {
+  color: #fb7185 !important;
+}
+
+html.dark .text-sky-900 {
+  color: #7dd3fc !important;
+}
+
+html.dark [class*="bg-white"],
+html.dark [class*="bg-[#fdfaf2]"],
+html.dark [class*="bg-[#fbf8f0]"],
+html.dark [class*="bg-[#faf6eb]"] {
+  background-color: rgba(24, 26, 33, 0.9) !important;
+}
+
+html.dark .bg-zinc-50,
+html.dark .bg-zinc-100,
+html.dark .bg-slate-50,
+html.dark .bg-slate-100,
+html.dark [class*="bg-zinc-950/6"],
+html.dark [class*="bg-slate-50/"] {
+  background-color: rgba(32, 35, 44, 0.85) !important;
+}
+
+html.dark .bg-emerald-50,
+html.dark [class*="bg-emerald-50/"] {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+
+html.dark .bg-rose-50,
+html.dark [class*="bg-rose-50/"] {
+  background-color: rgba(244, 63, 94, 0.14) !important;
+}
+
+html.dark .bg-amber-50,
+html.dark [class*="bg-amber-50/"] {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+}
+
+html.dark [class*="bg-sky-50/"] {
+  background-color: rgba(14, 165, 233, 0.14) !important;
+}
+
+html.dark [class*="border-zinc-950"],
+html.dark [class*="divide-zinc-950"],
+html.dark .border-zinc-100,
+html.dark .divide-zinc-100,
+html.dark .border-zinc-200,
+html.dark [class*="border-white/"] {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+html.dark .vl-btn-primary,
+html.dark .vl-btn-primary span {
+  color: #ffffff !important;
 }

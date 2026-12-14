@@ -16,6 +16,7 @@ import {
   type AuthSessionInfo,
 } from "@/lib/api";
 import { getSupabaseClient } from "@/lib/supabase";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface NavSubLink {
   label: string;
@@ -218,6 +219,7 @@ export function Navbar() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2 text-xs">
+          <ThemeToggle />
           <a
             href="/VeriLabel_Hackathon_Deck.pptx"
             download="VeriLabel_Hackathon_Deck.pptx"
