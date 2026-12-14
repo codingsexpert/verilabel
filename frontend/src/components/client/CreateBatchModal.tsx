@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Plus, Trash2, Upload, X } from "lucide-react";
 import { createBatch, uploadTaskImage } from "@/lib/api";
 
@@ -71,7 +71,7 @@ export function CreateBatchModal({
     },
   ]);
   const [submitting, setSubmitting] = useState(false);
-  const [showAllItems, setShowAllItems] = useState(false);
+  const taskListRef = useRef<HTMLDivElement | null>(null);
   const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [importedFileName, setImportedFileName] = useState<string | null>(null);
@@ -99,6 +99,11 @@ export function CreateBatchModal({
         expected_label: parsedOptions[0] ?? "",
       },
     ]);
+    requestAnimationFrame(() => {
+      if (taskListRef.current) {
+        taskListRef.current.scrollTop = taskListRef.current.scrollHeight;
+      }
+    });
   }
 
   function removeItem(idx: number) {
@@ -127,8 +132,8 @@ export function CreateBatchModal({
 
   async function importDatasetFile(file: File) {
     const lowerName = file.name.toLowerCase();
-    if (!lowerName.endsWith(".json") && !lowerName.endsWith(".csv")) {
-      setError("Only .json or .csv dataset files are supported.");
+    if (!lowerName.endsWith(".json") && !lowerName.endsWith(".jsonl") && !lowerName.endsWith(".csv")) {
+      setError("Only .json, .jsonl, or .csv dataset files are supported.");
       return;
     }
     setError(null);
@@ -136,40 +141,109 @@ export function CreateBatchModal({
 
     try {
       const content = await file.text();
-      if (lowerName.endsWith(".json")) {
-        const parsed = JSON.parse(content) as {
-          title?: string;
-          data_type?: "text_classification" | "rlhf_ranking" | "image_classification";
-          options?: string[];
-          items?: Array<{
-            prompt_text?: string;
-            media_url?: string | null;
-            is_gold?: boolean;
-            expected_label?: string | null;
-          }>;
-        };
-        if (!Array.isArray(parsed.items) || parsed.items.length < 2) {
-          throw new Error("JSON must include an 'items' array with at least 2 tasks.");
+      if (lowerName.endsWith(".json") || lowerName.endsWith(".jsonl")) {
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(content);
+        } catch {
+          // Support JSONL (one JSON object per line)
+          const lines = content
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .filter(Boolean);
+          parsed = lines.map((line) => JSON.parse(line));
         }
-        if (parsed.title) setTitle(parsed.title);
-        if (parsed.data_type) setDataType(parsed.data_type);
+
+        const obj =
+          parsed && typeof parsed === "object" && !Array.isArray(parsed)
+            ? (parsed as Record<string, unknown>)
+            : null;
+        const rawRows = Array.isArray(parsed)
+          ? parsed
+          : obj
+            ? (obj.items ?? obj.tasks ?? obj.data ?? obj.rows ?? obj.records)
+            : null;
+
+        if (!Array.isArray(rawRows) || rawRows.length < 2) {
+          throw new Error(
+            "JSON must contain an array (or 'items' / 'tasks' / 'data') with at least 2 tasks."
+          );
+        }
+
+        if (obj && typeof obj.title === "string" && obj.title.trim()) {
+          setTitle(obj.title);
+        } else {
+          setTitle(
+            `Batch · ${file.name.replace(/\.(jsonl?|csv)$/i, "").replace(/[_-]+/g, " ")}`
+          );
+        }
+        if (
+          obj &&
+          (obj.data_type === "text_classification" ||
+            obj.data_type === "rlhf_ranking" ||
+            obj.data_type === "image_classification")
+        ) {
+          setDataType(obj.data_type);
+        }
         const importedOptions =
-          Array.isArray(parsed.options) && parsed.options.length >= 2
-            ? parsed.options
+          obj && Array.isArray(obj.options) && obj.options.length >= 2
+            ? obj.options.map((o) => String(o))
             : parsedOptions;
-        if (Array.isArray(parsed.options) && parsed.options.length >= 2) {
-          setOptionsText(parsed.options.join(", "));
+        if (obj && Array.isArray(obj.options) && obj.options.length >= 2) {
+          setOptionsText(importedOptions.join(", "));
         }
-        setItems(
-          parsed.items.map((row) => ({
-            prompt_text: String(row.prompt_text || ""),
-            media_url: row.media_url ?? null,
-            is_gold: Boolean(row.is_gold),
-            expected_label: String(
-              row.expected_label || importedOptions[0] || ""
-            ),
-          }))
-        );
+
+        const mappedItems: DraftItem[] = rawRows
+          .map((entry): DraftItem | null => {
+            if (typeof entry === "string") {
+              const txt = entry.trim();
+              if (!txt) return null;
+              return {
+                prompt_text: txt,
+                media_url: null,
+                is_gold: false,
+                expected_label: importedOptions[0] ?? "",
+              };
+            }
+            if (!entry || typeof entry !== "object") return null;
+            const row = entry as Record<string, unknown>;
+            const rawPrompt =
+              row.prompt_text ??
+              row.text ??
+              row.prompt ??
+              row.review ??
+              row.comment ??
+              row.content ??
+              row.input ??
+              row.sentence ??
+              row.query ??
+              "";
+            const promptText = String(rawPrompt).trim();
+            if (!promptText) return null;
+            const isGoldRaw = row.is_gold ?? row.gold ?? false;
+            const isGold =
+              typeof isGoldRaw === "boolean"
+                ? isGoldRaw
+                : ["true", "1", "yes"].includes(String(isGoldRaw).toLowerCase());
+            const expectedRaw =
+              row.expected_label ?? row.label ?? row.expected ?? row.answer ?? "";
+            const expectedLabel = String(
+              expectedRaw || importedOptions[0] || ""
+            ).trim();
+            return {
+              prompt_text: promptText,
+              media_url:
+                typeof row.media_url === "string" ? row.media_url : null,
+              is_gold: isGold,
+              expected_label: expectedLabel,
+            };
+          })
+          .filter((item): item is DraftItem => item !== null);
+
+        if (mappedItems.length < 2) {
+          throw new Error("JSON must contain at least 2 valid task rows.");
+        }
+        setItems(mappedItems);
         return;
       }
 
@@ -315,7 +389,6 @@ export function CreateBatchModal({
 
   const goldTotal = items.filter((i) => i.is_gold).length;
   const billableTotal = Math.max(0, items.length - goldTotal);
-  const visibleItems = showAllItems ? items : items.slice(0, 8);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 p-3 backdrop-blur-sm sm:p-4">
@@ -469,15 +542,6 @@ export function CreateBatchModal({
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  {items.length > 8 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowAllItems((prev) => !prev)}
-                      className="rounded-md border border-zinc-950/12 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50"
-                    >
-                      {showAllItems ? "Show First 8" : `Show All ${items.length}`}
-                    </button>
-                  )}
                   <button
                     type="button"
                     onClick={addItem}
@@ -489,8 +553,11 @@ export function CreateBatchModal({
                 </div>
               </div>
 
-              <div className="divide-y divide-zinc-950/8">
-                {visibleItems.map((item, idx) => (
+              <div
+                ref={taskListRef}
+                className="max-h-[300px] divide-y divide-zinc-950/8 overflow-y-auto overscroll-contain"
+              >
+                {items.map((item, idx) => (
                   <div
                     key={idx}
                     className="flex flex-col gap-2.5 p-3.5 transition-colors hover:bg-[#fdfaf2]/60"
