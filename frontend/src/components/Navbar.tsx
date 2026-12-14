@@ -142,22 +142,22 @@ export function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/65 bg-gradient-to-r from-rose-100/30 via-[#fbf8f0]/80 to-indigo-100/35 backdrop-blur-md shadow-[inset_0_-1px_0_rgba(186,156,94,0.12),0_4px_20px_-8px_rgba(72,54,20,0.08)]">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
+    <header className="sticky top-0 z-30 border-b border-[#dfe1e6] bg-white">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
         <div className="flex min-w-0 items-center gap-5 lg:gap-7">
           <Link
             href="/"
-            className="font-brand inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap text-[18px] text-zinc-950"
+            className="font-brand inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-[17px] text-[#172b4d]"
           >
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-zinc-950 via-zinc-900 to-indigo-950 text-white shadow-sm">
-              <ShieldCheck className="h-4 w-4 text-emerald-400" />
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#0c66e4] text-white">
+              <ShieldCheck className="h-4 w-4 text-white" />
             </span>
             VeriLabel
           </Link>
 
           <nav
             aria-label="Primary navigation"
-            className="hidden shrink-0 items-center gap-1 rounded-xl border border-white/70 bg-white/45 p-1 backdrop-blur-sm lg:flex"
+            className="hidden shrink-0 items-center gap-1 lg:flex"
           >
             {NAV_ITEMS.map((item) => {
               const active = pathname === item.href;
@@ -173,17 +173,17 @@ export function Navbar() {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     onClick={() => setHoveredNav(null)}
-                    className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-3.5 text-[13px] font-medium transition-all duration-150 ${
+                    className={`relative inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-3 text-[13px] font-medium transition-colors duration-150 ${
                       active
-                        ? "vl-btn-primary"
-                        : "text-zinc-700 hover:bg-indigo-500/10 hover:text-indigo-950"
+                        ? "bg-[#e9f2ff] text-[#0c66e4]"
+                        : "text-[#44546f] hover:bg-[#f1f2f4] hover:text-[#172b4d]"
                     }`}
                   >
                     {item.label}
                     <ChevronDown
                       className={`h-3 w-3 transition-transform duration-150 ${
                         isOpen ? "rotate-180" : ""
-                      } ${active ? "text-white/80" : "text-zinc-400"}`}
+                      } ${active ? "text-[#0c66e4]" : "text-[#626f86]"}`}
                     />
                   </Link>
 
@@ -191,23 +191,23 @@ export function Navbar() {
                     <div
                       onMouseEnter={() => openNavHover(item.href)}
                       onMouseLeave={closeNavHover}
-                      className="liquid-glass absolute left-0 top-full z-40 mt-2.5 w-72 rounded-2xl p-3 shadow-xl"
+                      className="ads-card absolute left-0 top-full z-40 mt-2 w-72 rounded-lg p-2.5 shadow-lg"
                     >
-                      <p className="px-2 pb-2 text-[11px] font-medium text-zinc-500">
+                      <p className="px-2 pb-2 text-[11px] font-medium text-[#626f86]">
                         {item.summary}
                       </p>
-                      <div className="flex flex-col gap-1 border-t border-white/60 pt-2">
+                      <div className="flex flex-col gap-0.5 border-t border-[#dfe1e6] pt-1.5">
                         {item.sublinks.map((sub) => (
                           <Link
                             key={sub.label}
                             href={sub.href}
                             onClick={() => setHoveredNav(null)}
-                            className="rounded-xl px-2.5 py-2 transition-colors hover:bg-white/70"
+                            className="rounded-md px-2.5 py-2 transition-colors hover:bg-[#f1f2f4]"
                           >
-                            <p className="text-xs font-semibold text-zinc-900">
+                            <p className="text-xs font-semibold text-[#172b4d]">
                               {sub.label}
                             </p>
-                            <p className="mt-0.5 text-[11px] text-zinc-500">
+                            <p className="mt-0.5 text-[11px] text-[#626f86]">
                               {sub.desc}
                             </p>
                           </Link>
@@ -221,14 +221,14 @@ export function Navbar() {
           </nav>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2.5 text-xs">
+        <div className="flex shrink-0 items-center gap-2 text-xs">
           <a
             href="/VeriLabel_Hackathon_Deck.pptx"
             download="VeriLabel_Hackathon_Deck.pptx"
             title="Download VeriLabel Pitch Deck (.pptx)"
-            className="liquid-glass-pill hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 font-medium text-zinc-800 transition-colors duration-150 hover:bg-white/80 hover:text-zinc-950 sm:inline-flex"
+            className="ads-btn-subtle hidden h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 font-medium sm:inline-flex"
           >
-            <Download className="h-3.5 w-3.5 text-indigo-600" />
+            <Download className="h-3.5 w-3.5 text-[#0c66e4]" />
             Pitch Deck
           </a>
 
@@ -242,16 +242,16 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={() => setMenuOpen((prev) => !prev)}
-                className="liquid-glass-pill inline-flex h-9 items-center gap-2 rounded-xl px-3 text-xs font-medium text-zinc-900 transition-colors hover:bg-white/80"
+                className="ads-btn-subtle inline-flex h-8 items-center gap-2 rounded-md px-2.5 text-xs font-medium"
               >
-                <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-semibold text-white">
+                <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#0c66e4] text-[10px] font-semibold text-white">
                   <User className="h-3 w-3" />
                 </span>
                 <span className="max-w-[130px] truncate">
                   {maskIdentity(auth.email, auth.phone, auth.role)}
                 </span>
                 <ChevronDown
-                  className={`h-3.5 w-3.5 text-zinc-500 transition-transform duration-150 ${
+                  className={`h-3.5 w-3.5 text-[#626f86] transition-transform duration-150 ${
                     menuOpen ? "rotate-180" : ""
                   }`}
                 />
@@ -261,23 +261,23 @@ export function Navbar() {
                 <div
                   onMouseEnter={openProfileHover}
                   onMouseLeave={closeProfileHover}
-                  className="liquid-glass absolute right-0 top-full z-40 mt-2.5 w-64 rounded-2xl p-2.5 shadow-xl"
+                  className="ads-card absolute right-0 top-full z-40 mt-2 w-60 rounded-lg p-2 shadow-lg"
                 >
-                  <div className="border-b border-white/60 px-2.5 py-2">
-                    <p className="truncate text-xs font-semibold text-zinc-950">
+                  <div className="border-b border-[#dfe1e6] px-2.5 py-2">
+                    <p className="truncate text-xs font-semibold text-[#172b4d]">
                       {maskIdentity(auth.email, auth.phone, auth.role)}
                     </p>
-                    <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] capitalize text-indigo-700">
+                    <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] capitalize text-[#0c66e4]">
                       <Sparkles className="h-3 w-3" />
                       Role: {auth.role}
                     </p>
                   </div>
 
-                  <div className="mt-1.5 flex flex-col gap-1">
+                  <div className="mt-1 flex flex-col gap-0.5">
                     <Link
                       href={auth.role === "annotator" ? "/workbench" : "/client"}
                       onClick={() => setMenuOpen(false)}
-                      className="rounded-xl px-2.5 py-2 text-xs font-medium text-zinc-800 hover:bg-white/75 hover:text-zinc-950"
+                      className="rounded-md px-2.5 py-1.5 text-xs font-medium text-[#172b4d] hover:bg-[#f1f2f4]"
                     >
                       {auth.role === "annotator"
                         ? "Open Team Workbench"
@@ -286,7 +286,7 @@ export function Navbar() {
                     <button
                       type="button"
                       onClick={handleSignOut}
-                      className="flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-rose-700 hover:bg-rose-50/80"
+                      className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-[#ae2e24] hover:bg-[#ffeceb]"
                     >
                       <LogOut className="h-3.5 w-3.5" />
                       Sign out
@@ -298,7 +298,7 @@ export function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="vl-btn-primary inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-xs font-medium transition-all"
+              className="ads-btn-primary inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3.5 text-xs font-semibold"
             >
               <User className="h-3.5 w-3.5" />
               <span>Sign in</span>
@@ -310,7 +310,7 @@ export function Navbar() {
       {/* Mobile & Tablet Tab Row (< 1024px) */}
       <nav
         aria-label="Mobile navigation"
-        className="grid grid-cols-3 gap-1.5 border-t border-white/55 bg-white/30 px-3 py-2 lg:hidden"
+        className="grid grid-cols-3 gap-1.5 border-t border-[#dfe1e6] bg-[#f7f8f9] px-3 py-1.5 lg:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const active = pathname === item.href;
@@ -319,10 +319,10 @@ export function Navbar() {
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`truncate whitespace-nowrap rounded-lg px-2 py-1.5 text-center text-[12px] font-medium transition-colors ${
+              className={`truncate whitespace-nowrap rounded-md px-2 py-1.5 text-center text-[12px] font-medium transition-colors ${
                 active
-                  ? "vl-btn-primary"
-                  : "text-zinc-700 hover:bg-white/50 hover:text-zinc-950"
+                  ? "bg-[#e9f2ff] text-[#0c66e4]"
+                  : "text-[#44546f] hover:bg-[#f1f2f4] hover:text-[#172b4d]"
               }`}
             >
               {item.label}
