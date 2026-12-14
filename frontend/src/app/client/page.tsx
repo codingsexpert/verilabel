@@ -94,11 +94,7 @@ function ClientPortalInner() {
       Boolean(window.sessionStorage.getItem("verilabel_cached_client"));
     if (!hasCached) setLoading(true);
     try {
-      let orgList = await fetchOrgs();
-      if (orgList.length === 0) {
-        await seedDemo(false);
-        orgList = await fetchOrgs();
-      }
+      const orgList = await fetchOrgs();
       setOrgs(orgList);
       const savedId =
         preferOrgId ||
@@ -157,7 +153,10 @@ function ClientPortalInner() {
     async function init() {
       const me = await fetchAuthMe();
       if (!active) return;
-      if (!me.authenticated && me.auth_enforced) {
+      if (!me.authenticated) {
+        if (typeof window !== "undefined") {
+          window.sessionStorage.removeItem("verilabel_cached_client");
+        }
         router.replace("/login");
         return;
       }

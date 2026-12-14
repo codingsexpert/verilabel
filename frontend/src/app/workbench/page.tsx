@@ -17,10 +17,8 @@ import {
   fetchAuthMe,
   fetchBatchAnnotator,
   fetchBatches,
-  fetchOrgs,
   fetchPayoutsSummary,
   formatUsd,
-  seedDemo,
   settlePayout,
   submitBatchLabels,
   suggestBatchLabels,
@@ -62,13 +60,7 @@ export default function AnnotatorWorkbenchPage() {
   >({});
 
   const fetchQueue = useCallback(async (preferId?: string) => {
-    let orgs = await fetchOrgs();
-    if (orgs.length === 0) {
-      await seedDemo(false);
-      orgs = await fetchOrgs();
-    }
-    const primaryOrg = orgs[0];
-    const list = primaryOrg ? await fetchBatches(primaryOrg.id) : [];
+    const list = await fetchBatches();
     const target =
       (preferId && list.find((b) => b.id === preferId)) ||
       list.find((b) => b.status === "pending") ||
@@ -81,7 +73,7 @@ export default function AnnotatorWorkbenchPage() {
     let active = true;
     fetchAuthMe().then((me) => {
       if (!active) return;
-      if (!me.authenticated && me.auth_enforced) {
+      if (!me.authenticated) {
         router.replace("/login");
         return;
       }
