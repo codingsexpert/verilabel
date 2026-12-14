@@ -208,10 +208,11 @@ html.dark .liquid-glass-pill:hover {
 }
 
 html.dark .animate-text-shimmer {
-  background: linear-gradient(110deg, #312e81 0%, #5b21b6 50%, #1d4ed8 100%);
+  background: linear-gradient(110deg, #ffffff 0%, #f4f4f5 50%, #e4e4e7 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18));
 }
 
 html.dark header {
@@ -242,21 +243,21 @@ html.dark .text-zinc-900,
 html.dark .text-slate-950,
 html.dark .text-slate-900,
 html.dark .text-slate-800 {
-  color: #111113 !important;
+  color: #09090b !important;
 }
 
 html.dark .text-zinc-800,
 html.dark .text-zinc-700,
 html.dark .text-slate-700,
 html.dark .text-slate-600 {
-  color: #27272a !important;
+  color: #18181b !important;
 }
 
 html.dark .text-zinc-600,
 html.dark .text-zinc-500,
 html.dark .text-slate-500,
 html.dark .text-slate-400 {
-  color: #3f3f46 !important;
+  color: #27272a !important;
 }
 
 html.dark .text-indigo-950 {
