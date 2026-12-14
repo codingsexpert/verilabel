@@ -63,8 +63,8 @@ export function LiveQaSimulator() {
 
             <div className="rounded-xl border border-zinc-950/10 bg-white/75 p-4">
               <p className="text-[14px] leading-relaxed text-zinc-900">
-                &ldquo;Someone tried 4 unauthorized transactions on my card 5
-                minutes ago — freeze my account!&rdquo;
+                Someone tried 4 unauthorized transactions on my card 5 minutes
+                ago. Freeze my account!
               </p>
 
               <div className="mt-3 flex items-center justify-between border-t border-zinc-950/8 pt-2.5 text-xs">
