@@ -86,7 +86,6 @@ function ClientPortalInner() {
     Record<string, BatchConsensusResult>
   >({});
   const [consensusBusyId, setConsensusBusyId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"batches" | "billing" | "api">("batches");
 
   const loadWorkspace = useCallback(async (preferOrgId?: string) => {
     const hasCached =
@@ -366,19 +365,16 @@ function ClientPortalInner() {
         </div>
       )}
 
-      {/* Atlassian PageHeader */}
-      <section className="flex flex-wrap items-end justify-between gap-4 border-b border-[#dfe1e6] pb-4">
+      {/* Clean Header */}
+      <section className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium text-[#626f86]">
-            VeriLabel / Client Portal
-          </p>
-          <div className="mt-1 flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             {orgs.length > 1 ? (
               <select
                 aria-label="Select workspace"
                 value={org?.id || ""}
                 onChange={(e) => loadWorkspace(e.target.value)}
-                className="ads-btn-subtle max-w-full rounded-md px-2.5 py-1 text-xl font-semibold tracking-tight text-[#172b4d] focus:border-[#0c66e4] focus:outline-none"
+                className="liquid-glass-pill max-w-full rounded-lg px-3 py-1.5 text-lg font-semibold tracking-tight text-zinc-950 focus:border-zinc-950 focus:outline-none"
               >
                 {orgs.map((o) => (
                   <option key={o.id} value={o.id}>
@@ -387,7 +383,7 @@ function ClientPortalInner() {
                 ))}
               </select>
             ) : (
-              <h1 className="text-2xl font-semibold tracking-tight text-[#172b4d]">
+              <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
                 {org ? org.name : "Client Portal"}
               </h1>
             )}
@@ -395,12 +391,12 @@ function ClientPortalInner() {
             <button
               type="button"
               onClick={() => setShowNewOrg((prev) => !prev)}
-              className="ads-btn-subtle rounded-md px-2.5 py-1 text-[11px] font-medium text-[#44546f]"
+              className="taste-btn liquid-glass-pill rounded-lg px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-white/80 hover:text-zinc-950"
             >
               {showNewOrg ? "Cancel" : "+ Workspace"}
             </button>
           </div>
-          <p className="mt-1 text-[13px] text-[#44546f]">
+          <p className="mt-1 text-[13px] text-zinc-500">
             {org
               ? "$0.50 per verified label · Pay $0 if quality fails"
               : "Loading workspace..."}
@@ -412,36 +408,36 @@ function ClientPortalInner() {
             type="button"
             onClick={handleResetDemo}
             title="Reset demo batches"
-            className="ads-btn-subtle inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium"
+            className="taste-btn inline-flex items-center gap-1.5 rounded-lg liquid-glass-pill px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-white/80 hover:text-zinc-950"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCheckout}
-            disabled={checkoutBusy || !org}
-            className="ads-btn-subtle inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-medium disabled:opacity-50"
-          >
-            <CreditCard className="h-3.5 w-3.5 text-[#44546f]" />
-            {checkoutBusy
-              ? "Opening Stripe..."
-              : org?.subscription_status === "active"
-                ? "Update Card"
-                : "Connect Card ($0.50/label)"}
           </button>
 
           {org && (
             <button
               type="button"
               onClick={() => setShowCreateModal(true)}
-              className="ads-btn-primary inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-xs font-semibold"
+              className="taste-btn inline-flex items-center gap-1.5 rounded-lg liquid-glass-pill px-3.5 py-2 text-xs font-medium text-zinc-900 hover:bg-white/80"
             >
               <Plus className="h-3.5 w-3.5" />
-              Create Batch
+              New Batch
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={handleCheckout}
+            disabled={checkoutBusy || !org}
+            className="taste-btn vl-btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium disabled:opacity-50"
+          >
+            <CreditCard className="h-3.5 w-3.5" />
+            {checkoutBusy
+              ? "Opening Stripe..."
+              : org?.subscription_status === "active"
+                ? "Update Card"
+                : "Connect Card ($0.50/label)"}
+          </button>
         </div>
       </section>
 
@@ -573,58 +569,11 @@ function ClientPortalInner() {
         </div>
       )}
 
-      {/* Atlassian Section Tabs */}
-      <nav
-        aria-label="Client portal sections"
-        className="flex items-center gap-1 border-b border-[#dfe1e6]"
-      >
-        {(
-          [
-            { id: "batches", label: "Batches & QA", count: batches.length },
-            {
-              id: "billing",
-              label: "Billing & Ledger",
-              count: summary?.stripe.invoices.length ?? 0,
-            },
-            { id: "api", label: "API & Webhooks" },
-          ] as const
-        ).map((t) => {
-          const active = activeTab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setActiveTab(t.id)}
-              className={`relative inline-flex items-center gap-2 px-3.5 py-2.5 text-[13px] font-medium transition-colors ${
-                active
-                  ? "text-[#0c66e4]"
-                  : "text-[#44546f] hover:text-[#172b4d]"
-              }`}
-            >
-              <span>{t.label}</span>
-              {"count" in t && (
-                <span
-                  className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
-                    active
-                      ? "bg-[#e9f2ff] text-[#0c66e4]"
-                      : "bg-[#f1f2f4] text-[#44546f]"
-                  }`}
-                >
-                  {t.count}
-                </span>
-              )}
-              {active && (
-                <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0c66e4]" />
-              )}
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* Active Tab Content */}
-      {activeTab === "batches" && (
-      <section className="ads-card min-w-0 rounded-xl">
-        <div className="flex items-center justify-between border-b border-[#dfe1e6] px-5 py-3.5">
+      {/* Two-Column Command Center: Batches + Live Stripe Ledger */}
+      <div className="grid items-start gap-6 xl:grid-cols-[1.35fr_1fr]">
+      {/* Batches Table */}
+      <section className="liquid-glass min-w-0 rounded-2xl">
+        <div className="flex items-center justify-between border-b border-white/60 px-5 py-4">
           <div className="flex items-center gap-2.5">
             <h2 className="text-base font-semibold text-zinc-950">
               Your Labelling Batches
@@ -927,9 +876,8 @@ function ClientPortalInner() {
           </div>
         )}
       </section>
-      )}
 
-      {activeTab === "billing" && (
+      <div className="flex min-w-0 flex-col gap-6">
         <BillingLedgerPanel
           summary={summary}
           onRefresh={loadWorkspace}
@@ -937,11 +885,9 @@ function ClientPortalInner() {
           finalizing={finalizing}
           hasUninvoicedVerified={hasUninvoicedVerified}
         />
-      )}
-
-      {activeTab === "api" && org && (
-        <DeveloperApiPanel organizationId={org.id} />
-      )}
+        {org && <DeveloperApiPanel organizationId={org.id} />}
+      </div>
+      </div>
 
       {showCreateModal && org && (
         <CreateBatchModal

@@ -59,21 +59,21 @@ export const SOCIAL_LINKS = [
 
 export function Footer() {
   return (
-    <footer className="mt-8 w-full border-t border-[#dfe1e6] bg-white">
+    <footer className="mt-8 w-full border-t border-white/65 bg-[#fbf8f0]/75 backdrop-blur-md">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8 sm:py-10">
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
           {/* Brand + Social Icons */}
           <div className="lg:max-w-xs">
             <Link
               href="/"
-              className="font-brand inline-flex items-center gap-2 text-[17px] text-[#172b4d]"
+              className="font-brand inline-flex items-center gap-2 text-[17px] text-zinc-950"
             >
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#0c66e4] text-white">
-                <ShieldCheck className="h-4 w-4 text-white" />
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-950 text-white">
+                <ShieldCheck className="h-4 w-4 text-emerald-400" />
               </span>
               VeriLabel
             </Link>
-            <p className="mt-3 max-w-xs text-[12px] leading-relaxed text-[#44546f]">
+            <p className="mt-3 max-w-xs text-[12px] leading-relaxed text-zinc-600">
               Accuracy-checked data labelling for AI teams. Every batch clears
               hidden test checks before you pay a cent.
             </p>
@@ -86,7 +86,7 @@ export function Footer() {
                   rel={item.external ? "noopener noreferrer" : undefined}
                   aria-label={item.name}
                   title={item.name}
-                  className="ads-btn-subtle inline-flex h-8 w-8 items-center justify-center rounded-md text-[#44546f] hover:border-[#0c66e4]/40 hover:bg-[#e9f2ff] hover:text-[#0c66e4]"
+                  className="liquid-glass-pill inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-700 transition-all duration-150 hover:border-indigo-300/80 hover:bg-indigo-600/12 hover:text-indigo-700"
                 >
                   {item.icon}
                 </a>

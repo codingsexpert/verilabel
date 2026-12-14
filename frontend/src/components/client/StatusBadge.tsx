@@ -7,56 +7,56 @@ interface BadgeConfig {
 const STATUS_MAP: Record<string, BadgeConfig> = {
   pending: {
     label: "Ready to Label",
-    classes: "bg-[#f1f2f4] text-[#44546f]",
-    dot: "bg-[#626f86]",
+    classes: "border border-white/60 bg-white/45 backdrop-blur-sm text-zinc-600",
+    dot: "bg-zinc-400",
   },
   verified_billed: {
     label: "Verified & Billed",
-    classes: "bg-[#dcfff1] text-[#216e4e]",
-    dot: "bg-[#1f845a]",
+    classes: "border border-white/70 bg-white/60 backdrop-blur-sm text-zinc-800",
+    dot: "bg-emerald-500",
   },
   qa_failed_blocked: {
     label: "Blocked ($0)",
-    classes: "bg-[#ffeceb] text-[#ae2e24]",
-    dot: "bg-[#c9372c]",
+    classes: "border border-white/70 bg-white/60 backdrop-blur-sm text-zinc-800",
+    dot: "bg-rose-500",
   },
   client_rejected_credited: {
     label: "Credited Back",
-    classes: "bg-[#fff7d6] text-[#7f5f01]",
-    dot: "bg-[#cf9f02]",
+    classes: "border border-white/70 bg-white/60 backdrop-blur-sm text-zinc-800",
+    dot: "bg-amber-500",
   },
   active: {
     label: "Active Plan",
-    classes: "bg-[#dcfff1] text-[#216e4e]",
-    dot: "bg-[#1f845a]",
+    classes: "border border-white/70 bg-white/60 backdrop-blur-sm text-zinc-800",
+    dot: "bg-emerald-500",
   },
   inactive: {
     label: "Not Subscribed",
-    classes: "bg-[#f1f2f4] text-[#44546f]",
-    dot: "bg-[#626f86]",
+    classes: "border border-white/60 bg-white/45 backdrop-blur-sm text-zinc-600",
+    dot: "bg-zinc-400",
   },
   past_due: {
     label: "Payment Failed",
-    classes: "bg-[#ffeceb] text-[#ae2e24]",
-    dot: "bg-[#c9372c]",
+    classes: "border border-white/70 bg-white/60 backdrop-blur-sm text-zinc-800",
+    dot: "bg-rose-500",
   },
   canceled: {
     label: "Canceled",
-    classes: "bg-[#f1f2f4] text-[#44546f]",
-    dot: "bg-[#626f86]",
+    classes: "border border-white/60 bg-white/45 backdrop-blur-sm text-zinc-600",
+    dot: "bg-zinc-400",
   },
 };
 
 export function StatusBadge({ status }: { status: string }) {
-  const cfg = STATUS_MAP[status] || {
+  const cfg = STATUS_MAP[status] ?? {
     label: status,
-    classes: "bg-[#f1f2f4] text-[#44546f]",
-    dot: "bg-[#626f86]",
+    classes: "bg-zinc-100 text-zinc-700",
+    dot: "bg-zinc-400",
   };
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-[11px] font-semibold ${cfg.classes}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${cfg.classes}`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`} />
       {cfg.label}
