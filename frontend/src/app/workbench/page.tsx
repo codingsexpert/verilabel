@@ -297,57 +297,67 @@ export default function AnnotatorWorkbenchPage() {
         </Link>
       </div>
 
-      {/* Annotator Earnings & Reputation Strip */}
+      {/* Unified Annotator Earnings & Reputation Strip */}
       {payouts && (
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="taste-card liquid-glass rounded-2xl px-4 py-3">
-            <p className="text-[11px] font-medium text-zinc-600">Earned ($0.30/label)</p>
-            <p className="mt-1 font-mono text-lg font-semibold text-zinc-950 tabular-nums">
-              {formatUsd(payouts.total_earned_cents)}
-            </p>
-          </div>
-          <div className="taste-card liquid-glass rounded-2xl px-4 py-3">
-            <p className="text-[11px] font-medium text-zinc-600">Verified Labels</p>
-            <p className="mt-1 font-mono text-lg font-semibold text-zinc-950 tabular-nums">
-              {payouts.verified_labels_count}
-            </p>
-          </div>
-          <div className="taste-card liquid-glass rounded-2xl px-4 py-3">
-            <p className="text-[11px] font-medium text-zinc-600">Gold Accuracy</p>
-            <p className="mt-1 font-mono text-lg font-semibold text-emerald-700 tabular-nums">
-              {payouts.avg_gold_accuracy_pct}%
-            </p>
-          </div>
-          <div className="taste-card liquid-glass flex items-center justify-between gap-2 rounded-2xl px-4 py-3">
-            <div className="min-w-0">
-              <p className="text-[11px] font-medium text-zinc-500">Pending Payout</p>
-              <p className="mt-1 font-mono text-lg font-semibold text-zinc-950 tabular-nums">
-                {formatUsd(payouts.pending_payout_cents)}
+        <section className="liquid-glass overflow-hidden rounded-2xl">
+          <div className="grid grid-cols-2 divide-y divide-zinc-950/8 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+            <div className="px-5 py-4 transition-colors hover:bg-white/35">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-600">
+                Earned ($0.30/label)
+              </p>
+              <p className="mt-1.5 font-mono text-xl font-semibold text-zinc-950 tabular-nums">
+                {formatUsd(payouts.total_earned_cents)}
               </p>
             </div>
-            {payouts.pending_payout_cents > 0 && (
-              <button
-                type="button"
-                disabled={settling}
-                onClick={async () => {
-                  const firstPending = payouts.payouts.find(
-                    (p) => p.status === "pending_payout"
-                  );
-                  if (!firstPending) return;
-                  setSettling(true);
-                  try {
-                    await settlePayout(firstPending.id);
-                    const next = await fetchPayoutsSummary();
-                    setPayouts(next);
-                  } finally {
-                    setSettling(false);
-                  }
-                }}
-                className="taste-btn shrink-0 rounded-lg bg-zinc-950 px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
-              >
-                {settling ? "..." : "Payout"}
-              </button>
-            )}
+            <div className="px-5 py-4 transition-colors hover:bg-white/35">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-600">
+                Verified Labels
+              </p>
+              <p className="mt-1.5 font-mono text-xl font-semibold text-zinc-950 tabular-nums">
+                {payouts.verified_labels_count}
+              </p>
+            </div>
+            <div className="px-5 py-4 transition-colors hover:bg-white/35">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-600">
+                Gold Accuracy
+              </p>
+              <p className="mt-1.5 font-mono text-xl font-semibold text-emerald-700 tabular-nums">
+                {payouts.avg_gold_accuracy_pct}%
+              </p>
+            </div>
+            <div className="flex items-center justify-between gap-2 px-5 py-4 transition-colors hover:bg-white/35">
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-600">
+                  Pending Payout
+                </p>
+                <p className="mt-1.5 font-mono text-xl font-semibold text-zinc-950 tabular-nums">
+                  {formatUsd(payouts.pending_payout_cents)}
+                </p>
+              </div>
+              {payouts.pending_payout_cents > 0 && (
+                <button
+                  type="button"
+                  disabled={settling}
+                  onClick={async () => {
+                    const firstPending = payouts.payouts.find(
+                      (p) => p.status === "pending_payout"
+                    );
+                    if (!firstPending) return;
+                    setSettling(true);
+                    try {
+                      await settlePayout(firstPending.id);
+                      const next = await fetchPayoutsSummary();
+                      setPayouts(next);
+                    } finally {
+                      setSettling(false);
+                    }
+                  }}
+                  className="taste-btn shrink-0 rounded-lg bg-zinc-950 px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
+                >
+                  {settling ? "..." : "Payout"}
+                </button>
+              )}
+            </div>
           </div>
         </section>
       )}
@@ -406,48 +416,55 @@ export default function AnnotatorWorkbenchPage() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
-        {/* Quiet Batch Queue Sidebar */}
-        <aside className="flex min-w-0 flex-col gap-1.5 self-start lg:max-h-[640px] lg:overflow-y-auto overscroll-contain lg:pr-1">
-          <p className="px-2.5 pb-2 text-xs font-medium text-zinc-600">
-            Batches ({batches.length})
-          </p>
-
-          {loadingList ? (
-            <div className="flex flex-col gap-2 px-1">
-              <div className="h-14 rounded-xl border border-white/50 bg-[#e8dcc0]/35" />
-              <div className="h-14 rounded-xl border border-white/50 bg-[#e8dcc0]/35" />
-              <div className="h-14 rounded-xl border border-white/50 bg-[#e8dcc0]/35" />
-            </div>
-          ) : batches.length === 0 ? (
-            <p className="px-2.5 py-4 text-xs text-zinc-500">
-              No batches yet. Create one in Client Portal.
+        {/* Unified Batch Queue Sidebar */}
+        <aside className="liquid-glass flex min-w-0 flex-col self-start overflow-hidden rounded-2xl">
+          <div className="flex items-center justify-between border-b border-zinc-950/8 px-4 py-3">
+            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-600">
+              Batch Queue
             </p>
-          ) : (
-            batches.map((b) => {
-              const selected = b.id === selectedBatchId;
-              return (
-                <button
-                  key={b.id}
-                  type="button"
-                  onClick={() => selectBatch(b.id)}
-                  className={`flex flex-col items-start gap-2 rounded-xl px-3.5 py-3 text-left transition-all duration-150 ${selected
-                    ? "liquid-glass border-zinc-950/80 text-zinc-950 ring-1 ring-zinc-950/80"
-                    : "liquid-glass-pill text-zinc-700 hover:bg-white/75 hover:text-zinc-950"
-                    }`}
-                >
-                  <span className="line-clamp-2 text-[13px] font-medium">
-                    {b.title}
-                  </span>
-                  <div className="flex w-full items-center justify-between gap-2">
-                    <StatusBadge status={b.status} />
-                    <span className="font-mono text-[11px] tabular-nums text-slate-500">
-                      {b.total_items} items
+            <span className="rounded-md bg-zinc-950/6 px-2 py-0.5 font-mono text-[11px] font-medium text-zinc-700 tabular-nums">
+              {batches.length}
+            </span>
+          </div>
+
+          <div className="divide-y divide-zinc-950/8 lg:max-h-[600px] lg:overflow-y-auto overscroll-contain">
+            {loadingList ? (
+              <div className="flex flex-col gap-2 p-3">
+                <div className="h-14 rounded-xl border border-white/50 bg-[#e8dcc0]/35" />
+                <div className="h-14 rounded-xl border border-white/50 bg-[#e8dcc0]/35" />
+                <div className="h-14 rounded-xl border border-white/50 bg-[#e8dcc0]/35" />
+              </div>
+            ) : batches.length === 0 ? (
+              <p className="px-4 py-6 text-xs text-zinc-600">
+                No batches yet. Create one in Client Portal.
+              </p>
+            ) : (
+              batches.map((b) => {
+                const selected = b.id === selectedBatchId;
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => selectBatch(b.id)}
+                    className={`flex w-full flex-col items-start gap-2 border-l-2 px-4 py-3.5 text-left transition-colors duration-150 ${selected
+                      ? "border-l-emerald-700 bg-white/75 text-zinc-950"
+                      : "border-l-transparent text-zinc-700 hover:bg-white/45 hover:text-zinc-950"
+                      }`}
+                  >
+                    <span className="line-clamp-2 text-[13px] font-medium">
+                      {b.title}
                     </span>
-                  </div>
-                </button>
-              );
-            })
-          )}
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <StatusBadge status={b.status} />
+                      <span className="font-mono text-[11px] tabular-nums text-zinc-600">
+                        {b.total_items} items
+                      </span>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
         </aside>
 
         {/* Main Workspace */}
@@ -529,9 +546,9 @@ export default function AnnotatorWorkbenchPage() {
               </div>
 
               {/* Clean Progress Bar */}
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/60">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-950/8">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-500 transition-all duration-300"
+                  className="h-full rounded-full bg-emerald-700 transition-all duration-300"
                   style={{
                     width: `${totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0
                       }%`,
