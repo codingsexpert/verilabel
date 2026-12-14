@@ -176,7 +176,7 @@ def _send_email_otp_message(to_email: str, otp: str) -> bool:
                     "html": (
                         f"<p>Your VeriLabel verification code is "
                         f"<strong style='font-size:18px;letter-spacing:2px'>{otp}</strong>.</p>"
-                        f"<p>This code expires in 5 minutes.</p>"
+                        f"<p>This code expires in 30 seconds.</p>"
                     ),
                 },
                 timeout=6.0,
@@ -195,7 +195,7 @@ def _send_email_otp_message(to_email: str, otp: str) -> bool:
         msg["Subject"] = f"{otp} is your VeriLabel sign-in code"
         msg["From"] = smtp_user
         msg["To"] = to_email
-        msg.set_content(f"Your VeriLabel verification code is {otp}. Valid for 5 minutes.")
+        msg.set_content(f"Your VeriLabel verification code is {otp}. Valid for 30 seconds.")
         try:
             with smtplib.SMTP(smtp_host, smtp_port, timeout=8.0) as server:
                 server.starttls()
@@ -220,7 +220,7 @@ def _send_twilio_sms(phone: str, otp: str) -> bool:
             data={
                 "To": phone,
                 "From": from_num,
-                "Body": f"Your VeriLabel verification code is {otp}. Valid for 5 minutes.",
+                "Body": f"Your VeriLabel verification code is {otp}. Valid for 30 seconds.",
             },
             timeout=6.0,
         )
@@ -259,25 +259,22 @@ def send_phone_otp(payload: PhoneOtpSendRequest) -> dict[str, object]:
             detail="Enter a valid mobile number with country code (e.g. +919876543210).",
         )
     otp = f"{secrets.randbelow(900000) + 100000}"
-    challenge_token = _sign_otp_challenge("phone", phone, otp, payload.role, ttl_seconds=300)
+    challenge_token = _sign_otp_challenge("phone", phone, otp, payload.role, ttl_seconds=30)
     sms_sent = _send_twilio_sms(phone, otp)
 
-    if not sms_sent and settings.is_production:
+    if not sms_sent:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="SMS delivery is not configured on this server. Please sign in with Email OTP or Google.",
         )
 
-    response: dict[str, object] = {
+    return {
         "sent": True,
         "phone": phone,
-        "delivery": "sms" if sms_sent else "in_app",
-        "expires_in_seconds": 300,
+        "delivery": "sms",
+        "expires_in_seconds": 30,
         "challenge_token": challenge_token,
     }
-    if not sms_sent and not settings.is_production:
-        response["demo_otp"] = otp
-    return response
 
 
 @router.post("/phone-otp/verify", dependencies=[Depends(enforce_rate_limit("phone_otp_verify", 10, 60))])
@@ -326,25 +323,22 @@ def send_email_otp(payload: EmailOtpSendRequest) -> dict[str, object]:
             detail="Enter a valid email address (e.g. you@example.com).",
         )
     otp = f"{secrets.randbelow(900000) + 100000}"
-    challenge_token = _sign_otp_challenge("email", email, otp, payload.role, ttl_seconds=300)
+    challenge_token = _sign_otp_challenge("email", email, otp, payload.role, ttl_seconds=30)
     email_sent = _send_email_otp_message(email, otp)
 
-    if not email_sent and settings.is_production:
+    if not email_sent:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Could not send OTP to this email (Resend free tier only sends to verified owner email without a custom domain). Use Continue with Google instead.",
+            detail="Could not deliver OTP to this email address. Check the email or use Continue with Google.",
         )
 
-    response: dict[str, object] = {
+    return {
         "sent": True,
         "email": email,
-        "delivery": "email" if email_sent else "in_app",
-        "expires_in_seconds": 300,
+        "delivery": "email",
+        "expires_in_seconds": 30,
         "challenge_token": challenge_token,
     }
-    if not email_sent and not settings.is_production:
-        response["demo_otp"] = otp
-    return response
 
 
 @router.post("/email-otp/verify", dependencies=[Depends(enforce_rate_limit("email_otp_verify", 10, 60))])

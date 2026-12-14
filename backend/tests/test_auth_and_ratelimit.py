@@ -187,8 +187,17 @@ def test_supabase_google_and_phone_otp_tokens(
     assert p_me.json()["role"] == "annotator"
 
 
-def test_phone_otp_flow_wrong_code_and_per_user_isolation(client: TestClient) -> None:
+def test_phone_otp_flow_wrong_code_and_per_user_isolation(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     reset_rate_limits()
+    sent_sms: dict[str, str] = {}
+
+    def fake_sms(phone: str, otp: str) -> bool:
+        sent_sms[phone] = otp
+        return True
+
+    monkeypatch.setattr("app.routers.auth_routes._send_twilio_sms", fake_sms)
 
     # User A requests OTP as client
     send_a = client.post(
@@ -198,14 +207,16 @@ def test_phone_otp_flow_wrong_code_and_per_user_isolation(client: TestClient) ->
     assert send_a.status_code == 200
     data_a = send_a.json()
     assert data_a["phone"] == "+919876541111"
-    assert len(data_a["demo_otp"]) == 6
+    assert data_a["expires_in_seconds"] == 30
+    assert "demo_otp" not in data_a
+    otp_a = sent_sms["+919876541111"]
 
     # Wrong OTP fails with clear error
     bad_verify = client.post(
         "/api/auth/phone-otp/verify",
         json={
             "phone": "9876541111",
-            "otp": "000000" if data_a["demo_otp"] != "000000" else "999999",
+            "otp": "000000" if otp_a != "000000" else "999999",
             "challenge_token": data_a["challenge_token"],
             "role": "client",
         },
@@ -218,7 +229,7 @@ def test_phone_otp_flow_wrong_code_and_per_user_isolation(client: TestClient) ->
         "/api/auth/phone-otp/verify",
         json={
             "phone": "+919876541111",
-            "otp": data_a["demo_otp"],
+            "otp": otp_a,
             "challenge_token": data_a["challenge_token"],
             "role": "client",
         },
@@ -243,7 +254,7 @@ def test_phone_otp_flow_wrong_code_and_per_user_isolation(client: TestClient) ->
         "/api/auth/phone-otp/verify",
         json={
             "phone": "+919876542222",
-            "otp": data_b["demo_otp"],
+            "otp": sent_sms["+919876542222"],
             "challenge_token": data_b["challenge_token"],
             "role": "client",
         },
@@ -272,7 +283,7 @@ def test_phone_otp_flow_wrong_code_and_per_user_isolation(client: TestClient) ->
         "/api/auth/phone-otp/verify",
         json={
             "phone": "+919876543333",
-            "otp": data_w["demo_otp"],
+            "otp": sent_sms["+919876543333"],
             "challenge_token": data_w["challenge_token"],
             "role": "annotator",
         },
@@ -283,8 +294,17 @@ def test_phone_otp_flow_wrong_code_and_per_user_isolation(client: TestClient) ->
     assert orgs_w.json() == []
 
 
-def test_email_otp_flow_wrong_code_and_per_user_isolation(client: TestClient) -> None:
+def test_email_otp_flow_wrong_code_expiry_and_isolation(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     reset_rate_limits()
+    sent_emails: dict[str, str] = {}
+
+    def fake_email(to_email: str, otp: str) -> bool:
+        sent_emails[to_email] = otp
+        return True
+
+    monkeypatch.setattr("app.routers.auth_routes._send_email_otp_message", fake_email)
 
     send_e = client.post(
         "/api/auth/email-otp/send",
@@ -293,13 +313,15 @@ def test_email_otp_flow_wrong_code_and_per_user_isolation(client: TestClient) ->
     assert send_e.status_code == 200
     data_e = send_e.json()
     assert data_e["email"] == "alice.sharma@example.com"
-    assert len(data_e["demo_otp"]) == 6
+    assert data_e["expires_in_seconds"] == 30
+    assert "demo_otp" not in data_e
+    otp_e = sent_emails["alice.sharma@example.com"]
 
     bad = client.post(
         "/api/auth/email-otp/verify",
         json={
             "email": "alice.sharma@example.com",
-            "otp": "000000" if data_e["demo_otp"] != "000000" else "999999",
+            "otp": "000000" if otp_e != "000000" else "999999",
             "challenge_token": data_e["challenge_token"],
             "role": "client",
         },
@@ -311,7 +333,7 @@ def test_email_otp_flow_wrong_code_and_per_user_isolation(client: TestClient) ->
         "/api/auth/email-otp/verify",
         json={
             "email": "alice.sharma@example.com",
-            "otp": data_e["demo_otp"],
+            "otp": otp_e,
             "challenge_token": data_e["challenge_token"],
             "role": "client",
         },
@@ -326,11 +348,10 @@ def test_email_otp_flow_wrong_code_and_per_user_isolation(client: TestClient) ->
     assert [o["id"] for o in orgs.json()] == [org_id]
 
 
-def test_production_never_leaks_demo_otp(
+def test_delivery_failure_never_leaks_demo_otp(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     reset_rate_limits()
-    monkeypatch.setattr(settings, "environment", "production")
     monkeypatch.setattr("app.routers.auth_routes._send_email_otp_message", lambda *_: False)
     monkeypatch.setattr("app.routers.auth_routes._send_twilio_sms", lambda *_: False)
 

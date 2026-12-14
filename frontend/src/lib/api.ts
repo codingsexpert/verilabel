@@ -520,10 +520,9 @@ export async function sendEmailOtp(
 ): Promise<{
   sent: boolean;
   email: string;
-  delivery: "email" | "in_app";
+  delivery: "email";
   expires_in_seconds: number;
   challenge_token: string;
-  demo_otp?: string;
 }> {
   return apiRequest("/api/auth/email-otp/send", {
     method: "POST",
@@ -566,10 +565,9 @@ export async function sendPhoneOtp(
 ): Promise<{
   sent: boolean;
   phone: string;
-  delivery: "sms" | "in_app";
+  delivery: "sms";
   expires_in_seconds: number;
   challenge_token: string;
-  demo_otp?: string;
 }> {
   return apiRequest("/api/auth/phone-otp/send", {
     method: "POST",

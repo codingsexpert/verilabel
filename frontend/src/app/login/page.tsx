@@ -33,7 +33,7 @@ export default function LoginPage() {
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [challengeToken, setChallengeToken] = useState("");
-  const [demoOtp, setDemoOtp] = useState<string | null>(null);
+  const [otpExpiresIn, setOtpExpiresIn] = useState(0);
   const [resendCooldown, setResendCooldown] = useState(0);
   const [devEmail, setDevEmail] = useState("founder@novavoice.ai");
   const [session, setSession] = useState<AuthSessionInfo | null>(null);
@@ -46,6 +46,12 @@ export default function LoginPage() {
     const id = setTimeout(() => setResendCooldown((prev) => prev - 1), 1000);
     return () => clearTimeout(id);
   }, [resendCooldown]);
+
+  useEffect(() => {
+    if (!otpSent || otpExpiresIn <= 0) return;
+    const id = setTimeout(() => setOtpExpiresIn((prev) => prev - 1), 1000);
+    return () => clearTimeout(id);
+  }, [otpSent, otpExpiresIn]);
 
   useEffect(() => {
     let active = true;
@@ -112,7 +118,7 @@ export default function LoginPage() {
     setOtpSent(false);
     setOtp("");
     setChallengeToken("");
-    setDemoOtp(null);
+    setOtpExpiresIn(0);
     setNotice(null);
     setError(null);
     setResendCooldown(0);
@@ -166,14 +172,9 @@ export default function LoginPage() {
         setChallengeToken(res.challenge_token);
         setOtpSent(true);
         setOtp("");
-        setResendCooldown(30);
-        if (res.delivery === "email") {
-          setDemoOtp(null);
-          setNotice(`6-digit OTP sent to ${res.email}. Check your inbox.`);
-        } else {
-          setDemoOtp(res.demo_otp ?? null);
-          setNotice(`OTP generated for ${res.email}. Valid for 5 minutes.`);
-        }
+        setOtpExpiresIn(res.expires_in_seconds || 30);
+        setResendCooldown(res.expires_in_seconds || 30);
+        setNotice(`6-digit OTP sent to ${res.email}. Expires in 30 seconds.`);
       } catch (err) {
         setError(
           err instanceof Error
@@ -200,14 +201,9 @@ export default function LoginPage() {
       setChallengeToken(res.challenge_token);
       setOtpSent(true);
       setOtp("");
-      setResendCooldown(30);
-      if (res.delivery === "sms") {
-        setDemoOtp(null);
-        setNotice(`6-digit OTP sent via SMS to ${res.phone}.`);
-      } else {
-        setDemoOtp(res.demo_otp ?? null);
-        setNotice(`OTP generated for ${res.phone}. Valid for 5 minutes.`);
-      }
+      setOtpExpiresIn(res.expires_in_seconds || 30);
+      setResendCooldown(res.expires_in_seconds || 30);
+      setNotice(`6-digit OTP sent via SMS to ${res.phone}. Expires in 30 seconds.`);
     } catch (err) {
       setError(
         err instanceof Error
@@ -227,6 +223,10 @@ export default function LoginPage() {
   async function handleVerifyOtp(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (otpExpiresIn <= 0) {
+      setError("OTP expired after 30 seconds. Please click Resend OTP.");
+      return;
+    }
     const cleanOtp = otp.trim();
     if (!/^\d{6}$/.test(cleanOtp)) {
       setError("Please enter the 6-digit numeric OTP.");
@@ -314,21 +314,9 @@ export default function LoginPage() {
               )}
 
               {notice && (
-                <div className="mb-4 flex flex-col gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900">
-                  <div className="flex items-center gap-1.5 font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
-                    <span>{notice}</span>
-                  </div>
-                  {demoOtp && (
-                    <div className="flex items-center justify-between rounded-lg bg-white/85 px-2.5 py-1.5 text-zinc-900 ring-1 ring-emerald-700/15">
-                      <span className="text-[11px] text-zinc-600">
-                        Your 6-digit OTP:
-                      </span>
-                      <span className="font-mono text-sm font-bold tracking-widest text-zinc-950">
-                        {demoOtp}
-                      </span>
-                    </div>
-                  )}
+                <div className="mb-4 flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                  <span>{notice}</span>
                 </div>
               )}
 
@@ -486,6 +474,20 @@ export default function LoginPage() {
 
                 {otpSent && (
                   <div className="mt-1 flex flex-col gap-2.5 rounded-xl border border-zinc-950/10 bg-white/70 p-3">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-medium text-zinc-600">
+                        Enter code from your device
+                      </span>
+                      <span
+                        className={`font-mono font-semibold tabular-nums ${
+                          otpExpiresIn > 0 ? "text-emerald-700" : "text-rose-700"
+                        }`}
+                      >
+                        {otpExpiresIn > 0
+                          ? `Expires in ${otpExpiresIn}s`
+                          : "OTP expired"}
+                      </span>
+                    </div>
                     <div className="flex gap-2">
                       <input
                         type="text"
@@ -502,7 +504,7 @@ export default function LoginPage() {
                       />
                       <button
                         type="submit"
-                        disabled={busy || otp.length !== 6}
+                        disabled={busy || otp.length !== 6 || otpExpiresIn <= 0}
                         className="taste-btn vl-btn-primary shrink-0 rounded-lg px-4 py-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {busy ? "Verifying..." : "Verify"}
