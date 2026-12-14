@@ -418,7 +418,7 @@ function ClientPortalInner() {
             <button
               type="button"
               onClick={() => setShowCreateModal(true)}
-              className="taste-btn inline-flex items-center gap-1.5 rounded-lg liquid-glass-pill px-3.5 py-2 text-xs font-medium text-zinc-900 hover:bg-white/80"
+              className="taste-btn vl-btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium"
             >
               <Plus className="h-3.5 w-3.5" />
               New Batch
@@ -429,7 +429,11 @@ function ClientPortalInner() {
             type="button"
             onClick={handleCheckout}
             disabled={checkoutBusy || !org}
-            className="taste-btn vl-btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium disabled:opacity-50"
+            className={`taste-btn inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium disabled:opacity-50 ${
+              org?.subscription_status === "active"
+                ? "liquid-glass-pill text-zinc-900 hover:bg-white/80"
+                : "vl-btn-primary"
+            }`}
           >
             <CreditCard className="h-3.5 w-3.5" />
             {checkoutBusy
@@ -479,106 +483,115 @@ function ClientPortalInner() {
         </form>
       )}
 
-      {/* Bento KPI Grid */}
-      <section className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        <div className="taste-card liquid-glass rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-zinc-600">Verified Labels</p>
-            <CheckCircle2 className="h-4 w-4 text-zinc-500" />
+      {/* Unified Metric Strip + Next-Step Action */}
+      <section className="liquid-glass overflow-hidden rounded-2xl">
+        <div className="grid grid-cols-2 divide-y divide-zinc-950/8 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+          <div className="p-5 transition-colors hover:bg-white/35">
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                Verified Labels
+              </p>
+              <CheckCircle2 className="h-3.5 w-3.5 text-zinc-400" />
+            </div>
+            <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums sm:text-[26px]">
+              {summary?.local_metrics.verified_billable_labels ?? 0}
+            </p>
+            <p className="mt-1 text-xs text-zinc-600 tabular-nums">
+              {formatUsd(summary?.local_metrics.estimated_verified_cents ?? 0)} billed
+            </p>
           </div>
-          <p className="mt-2.5 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
-            {summary?.local_metrics.verified_billable_labels ?? 0}
-          </p>
-          <p className="mt-1 text-xs text-zinc-600 tabular-nums">
-            {formatUsd(summary?.local_metrics.estimated_verified_cents ?? 0)} billed
-          </p>
+
+          <div className="p-5 transition-colors hover:bg-white/35">
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                Blocked Batches
+              </p>
+              <ShieldAlert className="h-3.5 w-3.5 text-zinc-400" />
+            </div>
+            <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums sm:text-[26px]">
+              {summary?.local_metrics.blocked_batches_count ?? 0}
+            </p>
+            <p className="mt-1 text-xs font-medium text-emerald-700 tabular-nums">
+              $0.00 charged · {formatUsd(summary?.local_metrics.total_saved_cents ?? 0)} saved
+            </p>
+          </div>
+
+          <div className="p-5 transition-colors hover:bg-white/35">
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                Credits Issued
+              </p>
+              <RotateCcw className="h-3.5 w-3.5 text-zinc-400" />
+            </div>
+            <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums sm:text-[26px]">
+              {formatUsd(summary?.local_metrics.issued_credits_cents ?? 0)}
+            </p>
+            <p className="mt-1 text-xs text-zinc-600">From rejected batches</p>
+          </div>
+
+          <div className="p-5 transition-colors hover:bg-white/35">
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                Stripe Meter Units
+              </p>
+              <Gauge className="h-3.5 w-3.5 text-zinc-400" />
+            </div>
+            <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums sm:text-[26px]">
+              {summary?.stripe.meter_reported_units != null
+                ? summary.stripe.meter_reported_units
+                : 0}
+            </p>
+            <p className="mt-1 text-xs text-zinc-600">
+              {summary?.stripe.connected ? "Synced with Stripe" : "Awaiting card"}
+            </p>
+          </div>
         </div>
 
-        <div className="taste-card liquid-glass rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-zinc-600">Blocked Batches</p>
-            <ShieldAlert className="h-4 w-4 text-zinc-500" />
+        {org && (org.subscription_status !== "active" || pendingCount > 0) && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-950/8 bg-white/35 px-5 py-2.5 text-xs text-zinc-700">
+            {org.subscription_status !== "active" ? (
+              <>
+                <span>
+                  <strong className="font-semibold text-zinc-950">Step 1:</strong>{" "}
+                  Connect your billing card to activate live metering, or jump straight to labelling.
+                </span>
+                <Link
+                  href="/workbench"
+                  className="inline-flex items-center gap-1 font-medium text-zinc-950 hover:underline"
+                >
+                  Open Team Workbench
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </>
+            ) : (
+              <>
+                <span>
+                  <strong className="font-semibold text-zinc-950">{pendingCount}</strong>{" "}
+                  batch(es) ready for your labelling team.
+                </span>
+                <Link
+                  href="/workbench"
+                  className="inline-flex items-center gap-1 font-medium text-zinc-950 hover:underline"
+                >
+                  Label in Workbench
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </>
+            )}
           </div>
-          <p className="mt-2.5 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
-            {summary?.local_metrics.blocked_batches_count ?? 0}
-          </p>
-          <p className="mt-1 text-xs font-medium text-emerald-700 tabular-nums">
-            $0.00 charged · {formatUsd(summary?.local_metrics.total_saved_cents ?? 0)} saved
-          </p>
-        </div>
-
-        <div className="taste-card liquid-glass rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-zinc-600">Credits Issued</p>
-            <RotateCcw className="h-4 w-4 text-zinc-500" />
-          </div>
-          <p className="mt-2.5 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
-            {formatUsd(summary?.local_metrics.issued_credits_cents ?? 0)}
-          </p>
-          <p className="mt-1 text-xs text-zinc-600">From rejected batches</p>
-        </div>
-
-        <div className="taste-card liquid-glass rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-zinc-600">Stripe Meter Units</p>
-            <Gauge className="h-4 w-4 text-zinc-500" />
-          </div>
-          <p className="mt-2.5 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
-            {summary?.stripe.meter_reported_units != null
-              ? summary.stripe.meter_reported_units
-              : 0}
-          </p>
-          <p className="mt-1 text-xs text-zinc-600">
-            {summary?.stripe.connected ? "Synced with Stripe" : "Awaiting card"}
-          </p>
-        </div>
+        )}
       </section>
-
-      {/* Helpful Next-Step Hint */}
-      {org && (org.subscription_status !== "active" || pendingCount > 0) && (
-        <div className="liquid-glass flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-[13px] text-zinc-800">
-          {org.subscription_status !== "active" ? (
-            <>
-              <span>
-                <strong>Step 1:</strong> Connect your billing card to activate
-                live metering, or jump straight to labelling.
-              </span>
-              <Link
-                href="/workbench"
-                className="inline-flex items-center gap-1 text-xs font-medium text-zinc-950 hover:underline"
-              >
-                Open Team Workbench
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </>
-          ) : (
-            <>
-              <span>
-                <strong>{pendingCount}</strong> batch(es) ready for your
-                labelling team.
-              </span>
-              <Link
-                href="/workbench"
-                className="inline-flex items-center gap-1 text-xs font-medium text-zinc-950 hover:underline"
-              >
-                Label in Workbench
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </>
-          )}
-        </div>
-      )}
 
       {/* Two-Column Command Center: Batches + Live Stripe Ledger */}
       <div className="grid items-start gap-6 xl:grid-cols-[1.35fr_1fr]">
       {/* Batches Table */}
-      <section className="liquid-glass min-w-0 rounded-2xl">
-        <div className="flex items-center justify-between border-b border-white/60 px-5 py-4">
+      <section className="liquid-glass min-w-0 overflow-hidden rounded-2xl">
+        <div className="flex items-center justify-between border-b border-zinc-950/8 px-5 py-4">
           <div className="flex items-center gap-2.5">
             <h2 className="text-base font-semibold text-zinc-950">
               Your Labelling Batches
             </h2>
-            <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-mono text-[11px] font-medium text-zinc-600 tabular-nums">
+            <span className="rounded-md bg-zinc-950/6 px-2 py-0.5 font-mono text-[11px] font-medium text-zinc-700 tabular-nums">
               {batches.length}
             </span>
           </div>
@@ -597,7 +610,7 @@ function ClientPortalInner() {
             <div className="h-14 rounded-xl border border-white/50 bg-[#e8dcc0]/35" />
           </div>
         ) : (
-          <div className="max-h-[640px] divide-y divide-zinc-100 overflow-y-auto overscroll-contain">
+          <div className="max-h-[640px] divide-y divide-zinc-950/8 overflow-y-auto overscroll-contain">
             {batches.map((batch) => {
               const isExpanded = expandedBatchId === batch.id;
               const detail = batchDetails[batch.id];
