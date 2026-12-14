@@ -488,10 +488,10 @@ function ClientPortalInner() {
         <div className="grid grid-cols-2 divide-y divide-zinc-950/8 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
           <div className="p-5 transition-colors hover:bg-white/35">
             <div className="flex items-center justify-between">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-600">
                 Verified Labels
               </p>
-              <CheckCircle2 className="h-3.5 w-3.5 text-zinc-400" />
+              <CheckCircle2 className="h-3.5 w-3.5 text-zinc-500" />
             </div>
             <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums sm:text-[26px]">
               {summary?.local_metrics.verified_billable_labels ?? 0}
@@ -503,10 +503,10 @@ function ClientPortalInner() {
 
           <div className="p-5 transition-colors hover:bg-white/35">
             <div className="flex items-center justify-between">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-600">
                 Blocked Batches
               </p>
-              <ShieldAlert className="h-3.5 w-3.5 text-zinc-400" />
+              <ShieldAlert className="h-3.5 w-3.5 text-zinc-500" />
             </div>
             <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums sm:text-[26px]">
               {summary?.local_metrics.blocked_batches_count ?? 0}
@@ -518,10 +518,10 @@ function ClientPortalInner() {
 
           <div className="p-5 transition-colors hover:bg-white/35">
             <div className="flex items-center justify-between">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-600">
                 Credits Issued
               </p>
-              <RotateCcw className="h-3.5 w-3.5 text-zinc-400" />
+              <RotateCcw className="h-3.5 w-3.5 text-zinc-500" />
             </div>
             <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums sm:text-[26px]">
               {formatUsd(summary?.local_metrics.issued_credits_cents ?? 0)}
@@ -531,10 +531,10 @@ function ClientPortalInner() {
 
           <div className="p-5 transition-colors hover:bg-white/35">
             <div className="flex items-center justify-between">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-600">
                 Stripe Meter Units
               </p>
-              <Gauge className="h-3.5 w-3.5 text-zinc-400" />
+              <Gauge className="h-3.5 w-3.5 text-zinc-500" />
             </div>
             <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums sm:text-[26px]">
               {summary?.stripe.meter_reported_units != null
@@ -833,7 +833,7 @@ function ClientPortalInner() {
 
                       <div className="max-h-[340px] divide-y divide-zinc-100 overflow-y-auto overscroll-contain">
                         {!detail ? (
-                          <p className="p-4 text-xs text-zinc-400">
+                          <p className="p-4 text-xs text-zinc-600">
                             Loading items...
                           </p>
                         ) : (
@@ -867,7 +867,7 @@ function ClientPortalInner() {
                               <span
                                 className={`rounded-md px-2 py-0.5 font-mono text-[11px] ${
                                   !item.submitted_label
-                                    ? "text-zinc-400"
+                                    ? "text-zinc-600"
                                     : item.is_gold &&
                                         item.submitted_label !==
                                           item.expected_label
@@ -917,7 +917,7 @@ export default function ClientPortalPage() {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto max-w-5xl px-6 py-10 text-xs text-zinc-400">
+        <main className="mx-auto max-w-5xl px-6 py-10 text-xs text-zinc-600">
           Loading Client Portal...
         </main>
       }

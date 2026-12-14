@@ -100,7 +100,7 @@ export function DeveloperApiPanel({ organizationId }: DeveloperApiPanelProps) {
             Developer API &amp; Webhooks
           </h2>
         </div>
-        <span className="font-mono text-[11px] text-zinc-400">
+        <span className="font-mono text-[11px] text-zinc-600">
           X-API-Key
         </span>
       </div>
@@ -172,7 +172,7 @@ export function DeveloperApiPanel({ organizationId }: DeveloperApiPanelProps) {
                   type="button"
                   onClick={() => handleRevoke(k.id)}
                   aria-label={`Revoke ${k.name}`}
-                  className="rounded-md p-1.5 text-zinc-400 hover:bg-rose-50 hover:text-rose-700"
+                  className="rounded-md p-1.5 text-zinc-500 hover:bg-rose-50 hover:text-rose-700"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -184,7 +184,7 @@ export function DeveloperApiPanel({ organizationId }: DeveloperApiPanelProps) {
 
       <form onSubmit={handleSaveWebhook} className="mt-4 border-t border-zinc-100 pt-4">
         <label className="flex items-center gap-1.5 text-xs font-medium text-zinc-700">
-          <Webhook className="h-3.5 w-3.5 text-zinc-400" />
+          <Webhook className="h-3.5 w-3.5 text-zinc-500" />
           Outbound Webhook URL (HTTPS)
         </label>
         <div className="mt-2 flex gap-2">

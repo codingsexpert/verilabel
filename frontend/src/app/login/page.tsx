@@ -305,7 +305,7 @@ export default function LoginPage() {
               className="mt-4 flex flex-col gap-2.5 border-t border-zinc-100 pt-4"
             >
               <label className="flex items-center gap-1.5 text-xs font-medium text-zinc-700">
-                <Phone className="h-3.5 w-3.5 text-zinc-400" />
+                <Phone className="h-3.5 w-3.5 text-zinc-500" />
                 Phone Number (SMS OTP)
               </label>
               <div className="flex gap-2">
@@ -355,7 +355,7 @@ export default function LoginPage() {
                 onSubmit={handleDevSignIn}
                 className="mt-5 flex flex-col gap-2.5 border-t border-white/60 pt-4"
               >
-                <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-600">
                   Dev Role Login (Local)
                 </p>
                 <div className="flex gap-2">

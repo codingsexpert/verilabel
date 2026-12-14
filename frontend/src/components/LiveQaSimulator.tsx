@@ -79,7 +79,7 @@ export function LiveQaSimulator() {
               <span className="font-medium text-zinc-600">
                 Annotator submission
               </span>
-              <span className="text-zinc-400">Select to test gate</span>
+              <span className="text-zinc-600">Select to test gate</span>
             </div>
 
             <div className="grid grid-cols-2 gap-2 rounded-xl border border-zinc-950/10 bg-white/55 p-1">

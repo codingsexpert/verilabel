@@ -25,7 +25,7 @@ export function BillingLedgerPanel({
 
   if (!summary) {
     return (
-      <div className="py-8 text-center text-[13px] text-zinc-400">
+      <div className="py-8 text-center text-[13px] text-zinc-600">
         Loading billing activity...
       </div>
     );
@@ -57,7 +57,7 @@ export function BillingLedgerPanel({
                 }`}
               >
                 {t.label}
-                <span className="ml-1.5 font-mono text-[11px] text-zinc-400">
+                <span className="ml-1.5 font-mono text-[11px] text-zinc-500">
                   {t.count}
                 </span>
                 {active && (
@@ -101,13 +101,13 @@ export function BillingLedgerPanel({
           <div className="flex flex-col gap-5">
             <div className="grid gap-6 border-b border-zinc-100 pb-5 sm:grid-cols-2">
               <div>
-                <p className="text-xs text-zinc-500">Upcoming Monthly Bill</p>
+                <p className="text-xs font-medium text-zinc-600">Upcoming Monthly Bill</p>
                 <p className="mt-1 font-mono text-xl font-semibold text-zinc-950">
                   {stripe.upcoming_invoice?.amount_due != null
                     ? formatUsd(stripe.upcoming_invoice.amount_due)
                     : formatUsd(summary.local_metrics.estimated_verified_cents)}
                 </p>
-                <p className="mt-0.5 text-xs text-zinc-400">
+                <p className="mt-0.5 text-xs text-zinc-600">
                   {stripe.upcoming_invoice
                     ? "Live Stripe invoice preview"
                     : "Estimated from verified batches"}
@@ -115,7 +115,7 @@ export function BillingLedgerPanel({
               </div>
 
               <div>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs font-medium text-zinc-600">
                   Available Credit on Stripe
                 </p>
                 <p className="mt-1 font-mono text-xl font-semibold text-zinc-950">
@@ -123,14 +123,14 @@ export function BillingLedgerPanel({
                     ? formatUsd(Math.abs(stripe.customer_balance_cents))
                     : "$0.00"}
                 </p>
-                <p className="mt-0.5 text-xs text-zinc-400">
+                <p className="mt-0.5 text-xs text-zinc-600">
                   Automatically deducted from your next invoice
                 </p>
               </div>
             </div>
 
             {stripe.invoices.length === 0 ? (
-              <p className="py-4 text-center text-[13px] text-zinc-400">
+              <p className="py-4 text-center text-[13px] text-zinc-600">
                 No finalized invoices yet. After a batch passes quality check,
                 click &ldquo;Generate Invoice Now&rdquo; above to create one on
                 Stripe.
@@ -176,7 +176,7 @@ export function BillingLedgerPanel({
         {tab === "credits" && (
           <div>
             {credit_notes_ledger.length === 0 ? (
-              <p className="py-6 text-center text-[13px] text-zinc-400">
+              <p className="py-6 text-center text-[13px] text-zinc-600">
                 No credits issued yet. If you reject a delivered batch above,
                 its Stripe Credit Note appears here.
               </p>
@@ -189,7 +189,7 @@ export function BillingLedgerPanel({
                   >
                     <div>
                       <p className="font-medium text-zinc-900">{cn.reason}</p>
-                      <p className="mt-0.5 font-mono text-[11px] text-zinc-400">
+                      <p className="mt-0.5 font-mono text-[11px] text-zinc-600">
                         {cn.stripe_credit_note_id}
                         {cn.stripe_invoice_id ? ` · ${cn.stripe_invoice_id}` : ""}
                       </p>
@@ -207,7 +207,7 @@ export function BillingLedgerPanel({
         {tab === "webhooks" && (
           <div>
             {recent_webhooks.length === 0 ? (
-              <p className="py-6 text-center text-[13px] text-zinc-400">
+              <p className="py-6 text-center text-[13px] text-zinc-600">
                 No Stripe webhook events received yet. Complete a test payment
                 to see real-time updates here.
               </p>
@@ -226,7 +226,7 @@ export function BillingLedgerPanel({
                         {evt.summary}
                       </p>
                     </div>
-                    <span className="font-mono text-[11px] text-zinc-400">
+                    <span className="font-mono text-[11px] text-zinc-600">
                       {new Date(evt.processed_at).toLocaleTimeString()}
                     </span>
                   </div>

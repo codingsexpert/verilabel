@@ -408,7 +408,7 @@ export default function AnnotatorWorkbenchPage() {
       <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
         {/* Quiet Batch Queue Sidebar */}
         <aside className="flex min-w-0 flex-col gap-1.5 self-start lg:max-h-[640px] lg:overflow-y-auto overscroll-contain lg:pr-1">
-          <p className="px-2.5 pb-2 text-xs font-medium text-zinc-400">
+          <p className="px-2.5 pb-2 text-xs font-medium text-zinc-600">
             Batches ({batches.length})
           </p>
 
@@ -453,7 +453,7 @@ export default function AnnotatorWorkbenchPage() {
         {/* Main Workspace */}
         <section className="liquid-glass flex min-w-0 flex-col gap-5 rounded-2xl p-4 sm:p-6">
           {!activeDetail || loadingDetail ? (
-            <p className="py-16 text-center text-[13px] text-zinc-400">
+            <p className="py-16 text-center text-[13px] text-zinc-600">
               {loadingDetail
                 ? "Loading batch..."
                 : "Select a batch from the left to begin."}
@@ -698,7 +698,7 @@ export default function AnnotatorWorkbenchPage() {
                       <div key={item.id} className="flex flex-col gap-3 py-4">
                         <div className="flex items-start justify-between gap-3">
                           <p className="text-sm leading-relaxed text-zinc-900">
-                            <span className="mr-2 font-mono text-xs text-zinc-400">
+                            <span className="mr-2 font-mono text-xs text-zinc-500">
                               {idx + 1}.
                             </span>
                             {item.prompt_text}
@@ -734,7 +734,7 @@ export default function AnnotatorWorkbenchPage() {
                                   ? "border-teal-700 bg-teal-700 text-white"
                                   : isEditable
                                     ? "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
-                                    : "border-zinc-200 bg-zinc-50 text-zinc-400"
+                                    : "border-zinc-200 bg-zinc-50 text-zinc-500"
                                   }`}
                               >
                                 {option}
