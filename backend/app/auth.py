@@ -90,10 +90,20 @@ def _decode_local_jwt(token: str) -> dict[str, object] | None:
         return None
 
 
+_SUPABASE_TOKEN_CACHE: dict[str, tuple[float, dict[str, object]]] = {}
+_SUPABASE_CACHE_LOCK = threading.Lock()
+
+
 def _verify_supabase_token(token: str) -> dict[str, object] | None:
     api_key = settings.supabase_api_key
     if not settings.supabase_url or not api_key:
         return None
+    cache_key = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    now = time.time()
+    with _SUPABASE_CACHE_LOCK:
+        cached = _SUPABASE_TOKEN_CACHE.get(cache_key)
+        if cached and cached[0] > now:
+            return cached[1]
     try:
         resp = httpx.get(
             f"{settings.supabase_url.rstrip('/')}/auth/v1/user",
@@ -107,6 +117,10 @@ def _verify_supabase_token(token: str) -> dict[str, object] | None:
             return None
         data = resp.json()
         if isinstance(data, dict) and (data.get("email") or data.get("phone")):
+            with _SUPABASE_CACHE_LOCK:
+                if len(_SUPABASE_TOKEN_CACHE) > 256:
+                    _SUPABASE_TOKEN_CACHE.clear()
+                _SUPABASE_TOKEN_CACHE[cache_key] = (now + 60.0, data)
             return data
         return None
     except Exception:

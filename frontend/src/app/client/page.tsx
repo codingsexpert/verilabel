@@ -88,7 +88,10 @@ function ClientPortalInner() {
   const [consensusBusyId, setConsensusBusyId] = useState<string | null>(null);
 
   const loadWorkspace = useCallback(async (preferOrgId?: string) => {
-    setLoading(true);
+    const hasCached =
+      typeof window !== "undefined" &&
+      Boolean(window.sessionStorage.getItem("verilabel_cached_client"));
+    if (!hasCached) setLoading(true);
     try {
       let orgList = await fetchOrgs();
       if (orgList.length === 0) {
@@ -110,12 +113,31 @@ function ClientPortalInner() {
         if (typeof window !== "undefined") {
           window.localStorage.setItem("verilabel_org_id", primaryOrg.id);
         }
-        const [batchList, billing] = await Promise.all([
-          fetchBatches(primaryOrg.id),
-          fetchBillingSummary(primaryOrg.id),
-        ]);
-        setBatches(batchList);
-        setSummary(billing);
+        // Load batches immediately without waiting on 5 Stripe API calls
+        const batchesPromise = fetchBatches(primaryOrg.id).then((batchList) => {
+          setBatches(batchList);
+          setLoading(false);
+          if (typeof window !== "undefined") {
+            try {
+              window.sessionStorage.setItem(
+                "verilabel_cached_client",
+                JSON.stringify({ org: primaryOrg, batches: batchList })
+              );
+            } catch {
+              // ignore quota errors
+            }
+          }
+          return batchList;
+        });
+        const billingPromise = fetchBillingSummary(primaryOrg.id)
+          .then((billing) => {
+            setSummary(billing);
+            return billing;
+          })
+          .catch(() => null);
+        await Promise.all([batchesPromise, billingPromise]);
+      } else {
+        setLoading(false);
       }
     } catch (err) {
       setBanner({
@@ -125,7 +147,6 @@ function ClientPortalInner() {
             ? err.message
             : "Could not connect to backend server.",
       });
-    } finally {
       setLoading(false);
     }
   }, []);
@@ -138,6 +159,24 @@ function ClientPortalInner() {
       if (!me.authenticated && me.auth_enforced) {
         router.replace("/login");
         return;
+      }
+      if (typeof window !== "undefined") {
+        try {
+          const raw = window.sessionStorage.getItem("verilabel_cached_client");
+          if (raw) {
+            const parsed = JSON.parse(raw) as {
+              org?: Organization;
+              batches?: BatchSummary[];
+            };
+            if (parsed.org && Array.isArray(parsed.batches)) {
+              setOrg(parsed.org);
+              setBatches(parsed.batches);
+              setLoading(false);
+            }
+          }
+        } catch {
+          // ignore cache parse errors
+        }
       }
       if (checkoutParam === "success" && sessionIdParam) {
         try {
@@ -553,9 +592,9 @@ function ClientPortalInner() {
 
         {loading ? (
           <div className="flex flex-col gap-3 p-5">
-            <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
-            <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
-            <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
+            <div className="h-14 rounded-xl border border-white/50 bg-[#e8dcc0]/35" />
+            <div className="h-14 rounded-xl border border-white/50 bg-[#e8dcc0]/35" />
+            <div className="h-14 rounded-xl border border-white/50 bg-[#e8dcc0]/35" />
           </div>
         ) : (
           <div className="divide-y divide-zinc-100">

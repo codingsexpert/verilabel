@@ -414,9 +414,9 @@ export default function AnnotatorWorkbenchPage() {
 
           {loadingList ? (
             <div className="flex flex-col gap-2 px-1">
-              <div className="h-16 animate-pulse rounded-xl bg-zinc-100" />
-              <div className="h-16 animate-pulse rounded-xl bg-zinc-100" />
-              <div className="h-16 animate-pulse rounded-xl bg-zinc-100" />
+              <div className="h-14 rounded-xl border border-white/50 bg-[#e8dcc0]/35" />
+              <div className="h-14 rounded-xl border border-white/50 bg-[#e8dcc0]/35" />
+              <div className="h-14 rounded-xl border border-white/50 bg-[#e8dcc0]/35" />
             </div>
           ) : batches.length === 0 ? (
             <p className="px-2.5 py-4 text-xs text-zinc-500">
