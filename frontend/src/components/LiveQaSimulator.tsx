@@ -38,7 +38,7 @@ export function LiveQaSimulator() {
               Credit Note Issued
             </span>
           ) : (
-            <span className="inline-flex items-center rounded-md border border-emerald-700/20 bg-emerald-50/90 px-2.5 py-1 text-xs font-medium text-emerald-800">
+            <span className="inline-flex items-center rounded-md border border-sky-900/15 bg-sky-50/85 px-2.5 py-1 text-xs font-medium text-sky-900">
               QA Passed (100%)
             </span>
           )
