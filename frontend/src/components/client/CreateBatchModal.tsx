@@ -286,9 +286,10 @@ export function CreateBatchModal({
   const visibleItems = showAllItems ? items : items.slice(0, 8);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/35 p-3 backdrop-blur-sm sm:p-4">
-      <div className="liquid-glass max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl p-5 shadow-2xl sm:p-6">
-        <div className="flex items-start justify-between gap-3 border-b border-white/60 pb-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 p-3 backdrop-blur-sm sm:p-4">
+      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-zinc-950/12 bg-[#fdfaf2]/98 shadow-[0_24px_60px_-15px_rgba(24,20,10,0.32)] backdrop-blur-xl">
+        {/* Pinned Header */}
+        <div className="flex items-start justify-between gap-3 border-b border-zinc-950/8 px-5 py-4 sm:px-6">
           <div className="min-w-0">
             <h2 className="text-lg font-semibold tracking-tight text-zinc-950">
               Create Labelling Batch
@@ -299,8 +300,8 @@ export function CreateBatchModal({
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <label className="liquid-glass-pill inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-white/80">
-              <Upload className="h-3.5 w-3.5 text-indigo-600" />
+            <label className="taste-btn inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-zinc-950/12 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 shadow-2xs hover:bg-zinc-50">
+              <Upload className="h-3.5 w-3.5 text-emerald-700" />
               Import JSON / CSV
               <input
                 type="file"
@@ -312,7 +313,7 @@ export function CreateBatchModal({
             <button
               type="button"
               onClick={onClose}
-              className="liquid-glass-pill rounded-xl p-1.5 text-zinc-600 hover:bg-white/80 hover:text-zinc-950"
+              className="rounded-lg border border-zinc-950/10 bg-white p-1.5 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950"
               aria-label="Close modal"
             >
               <X className="h-4 w-4" />
@@ -320,195 +321,207 @@ export function CreateBatchModal({
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          {/* Scrollable Body */}
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-5 sm:p-6">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="flex flex-col gap-1.5 text-xs font-medium text-zinc-700">
+                Batch Title
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  required
+                  className="rounded-lg border border-zinc-950/12 bg-white px-3 py-2 text-sm text-zinc-950 focus:border-emerald-700 focus:outline-none"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5 text-xs font-medium text-zinc-700">
+                Task Type
+                <select
+                  value={dataType}
+                  onChange={(e) =>
+                    setDataType(
+                      e.target.value as
+                      | "text_classification"
+                      | "rlhf_ranking"
+                      | "image_classification"
+                    )
+                  }
+                  className="rounded-lg border border-zinc-950/12 bg-white px-3 py-2 text-sm text-zinc-950 focus:border-emerald-700 focus:outline-none"
+                >
+                  <option value="text_classification">Text Tagging</option>
+                  <option value="rlhf_ranking">Safety Review</option>
+                  <option value="image_classification">Image Vision</option>
+                </select>
+              </label>
+            </div>
+
             <label className="flex flex-col gap-1.5 text-xs font-medium text-zinc-700">
-              Batch Title
+              Label Options (comma-separated)
               <input
                 type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
-                className="rounded-xl border border-white/70 bg-white/55 px-3 py-2 text-sm text-zinc-950 focus:border-indigo-500 focus:bg-white/80 focus:outline-none"
+                value={optionsText}
+                onChange={(e) => setOptionsText(e.target.value)}
+                placeholder="Positive, Neutral, Negative"
+                className="rounded-lg border border-zinc-950/12 bg-white px-3 py-2 text-sm text-zinc-950 focus:border-emerald-700 focus:outline-none"
               />
             </label>
 
-            <label className="flex flex-col gap-1.5 text-xs font-medium text-zinc-700">
-              Task Type
-              <select
-                value={dataType}
-                onChange={(e) =>
-                  setDataType(
-                    e.target.value as
-                    | "text_classification"
-                    | "rlhf_ranking"
-                    | "image_classification"
-                  )
-                }
-                className="rounded-xl border border-white/70 bg-white/55 px-3 py-2 text-sm text-zinc-950 focus:border-indigo-500 focus:bg-white/80 focus:outline-none"
-              >
-                <option value="text_classification">Text Tagging</option>
-                <option value="rlhf_ranking">Safety Review</option>
-                <option value="image_classification">Image Vision</option>
-              </select>
-            </label>
-          </div>
-
-          <label className="flex flex-col gap-1.5 text-xs font-medium text-zinc-700">
-            Label Options (comma-separated)
-            <input
-              type="text"
-              value={optionsText}
-              onChange={(e) => setOptionsText(e.target.value)}
-              placeholder="Positive, Neutral, Negative"
-              className="rounded-xl border border-white/70 bg-white/55 px-3 py-2 text-sm text-zinc-950 focus:border-indigo-500 focus:bg-white/80 focus:outline-none"
-            />
-          </label>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/65 bg-white/40 px-3.5 py-2.5 text-xs">
-            <div className="flex flex-wrap items-center gap-2 font-medium text-zinc-800">
-              <span>{items.length} Tasks</span>
-              <span className="text-zinc-400">·</span>
-              <span className="text-indigo-700">{goldTotal} Hidden Gold</span>
-              <span className="text-zinc-400">·</span>
-              <span className="font-mono text-zinc-900">
-                {billableTotal} Billable (${(billableTotal * 0.5).toFixed(2)})
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              {items.length > 8 && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllItems((prev) => !prev)}
-                  className="liquid-glass-pill rounded-lg px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-white/80"
-                >
-                  {showAllItems ? "Show First 8" : `Show All ${items.length}`}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={addItem}
-                className="liquid-glass-pill inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-zinc-800 hover:bg-white/80"
-              >
-                <Plus className="h-3 w-3" />
-                Add Task
-              </button>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2.5">
-            {visibleItems.map((item, idx) => (
-              <div
-                key={idx}
-                className="flex flex-col gap-2.5 rounded-xl border border-white/70 bg-white/45 p-3 backdrop-blur-sm"
-              >
-                <div className="flex items-start gap-2">
-                  <textarea
-                    rows={2}
-                    value={item.prompt_text}
-                    placeholder="Enter text or prompt to label..."
-                    onChange={(e) =>
-                      updateItem(idx, { prompt_text: e.target.value })
-                    }
-                    className="flex-1 rounded-lg border border-white/70 bg-white/65 px-3 py-1.5 text-sm text-zinc-950 focus:border-indigo-500 focus:bg-white/90 focus:outline-none"
-                  />
-                  {items.length > 2 && (
+            {/* Unified Task List Card */}
+            <div className="overflow-hidden rounded-xl border border-zinc-950/12 bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-950/8 bg-[#faf6eb]/80 px-4 py-2.5 text-xs">
+                <div className="flex flex-wrap items-center gap-2 font-medium text-zinc-800">
+                  <span>{items.length} Tasks</span>
+                  <span className="text-zinc-400">·</span>
+                  <span className="font-semibold text-emerald-800">
+                    {goldTotal} Hidden Gold
+                  </span>
+                  <span className="text-zinc-400">·</span>
+                  <span className="font-mono text-zinc-900">
+                    {billableTotal} Billable (${(billableTotal * 0.5).toFixed(2)})
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {items.length > 8 && (
                     <button
                       type="button"
-                      onClick={() => removeItem(idx)}
-                      className="rounded-md p-1.5 text-zinc-400 hover:bg-rose-50 hover:text-rose-600"
-                      aria-label="Remove item"
+                      onClick={() => setShowAllItems((prev) => !prev)}
+                      className="rounded-md border border-zinc-950/12 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      {showAllItems ? "Show First 8" : `Show All ${items.length}`}
                     </button>
                   )}
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-                  <div className="flex flex-wrap items-center gap-3">
-                    {dataType === "image_classification" && (
-                      <label className="liquid-glass-pill inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-white/80">
-                        <ImagePlus className="h-3.5 w-3.5 text-indigo-600" />
-                        {uploadingIdx === idx
-                          ? "Uploading..."
-                          : item.media_url
-                            ? "Image Uploaded ✓"
-                            : "Upload Image"}
-                        <input
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                          className="sr-only"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            e.target.value = "";
-                            handleTaskImageUpload(idx, f);
-                          }}
-                        />
-                      </label>
-                    )}
-                    <label className="inline-flex items-center gap-2 font-medium text-zinc-700">
-                      <input
-                        type="checkbox"
-                        checked={item.is_gold}
-                        onChange={(e) =>
-                          updateItem(idx, { is_gold: e.target.checked })
-                        }
-                        className="h-3.5 w-3.5 accent-indigo-600"
-                      />
-                      Hidden Benchmark Item
-                    </label>
-                    {item.media_url && (
-                      <span className="max-w-[240px] truncate font-mono text-[11px] text-emerald-700">
-                        {item.media_url}
-                      </span>
-                    )}
-                  </div>
-
-                  {item.is_gold && (
-                    <label className="flex items-center gap-2 text-zinc-600">
-                      Expected:
-                      <select
-                        value={
-                          parsedOptions.includes(item.expected_label)
-                            ? item.expected_label
-                            : parsedOptions[0] ?? ""
-                        }
-                        onChange={(e) =>
-                          updateItem(idx, { expected_label: e.target.value })
-                        }
-                        className="rounded-md border border-white/70 bg-white/70 px-2 py-1 text-xs text-zinc-900 focus:border-indigo-500 focus:outline-none"
-                      >
-                        {parsedOptions.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
+                  <button
+                    type="button"
+                    onClick={addItem}
+                    className="inline-flex items-center gap-1 rounded-md border border-zinc-950/12 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-800 hover:bg-zinc-50"
+                  >
+                    <Plus className="h-3 w-3" />
+                    Add Task
+                  </button>
                 </div>
               </div>
-            ))}
+
+              <div className="divide-y divide-zinc-950/8">
+                {visibleItems.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="flex flex-col gap-2.5 p-3.5 transition-colors hover:bg-[#fdfaf2]/60"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <span className="mt-2 font-mono text-[11px] font-medium text-zinc-500">
+                        #{idx + 1}
+                      </span>
+                      <textarea
+                        rows={2}
+                        value={item.prompt_text}
+                        placeholder="Enter text or prompt to label..."
+                        onChange={(e) =>
+                          updateItem(idx, { prompt_text: e.target.value })
+                        }
+                        className="flex-1 rounded-lg border border-zinc-950/10 bg-[#fdfaf2]/50 px-3 py-1.5 text-sm text-zinc-950 focus:border-emerald-700 focus:bg-white focus:outline-none"
+                      />
+                      {items.length > 2 && (
+                        <button
+                          type="button"
+                          onClick={() => removeItem(idx)}
+                          className="mt-1 rounded-md p-1.5 text-zinc-500 hover:bg-rose-50 hover:text-rose-600"
+                          aria-label="Remove item"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 pl-6 text-xs">
+                      <div className="flex flex-wrap items-center gap-3">
+                        {dataType === "image_classification" && (
+                          <label className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-zinc-950/12 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
+                            <ImagePlus className="h-3.5 w-3.5 text-emerald-700" />
+                            {uploadingIdx === idx
+                              ? "Uploading..."
+                              : item.media_url
+                                ? "Image Uploaded ✓"
+                                : "Upload Image"}
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                              className="sr-only"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                e.target.value = "";
+                                handleTaskImageUpload(idx, f);
+                              }}
+                            />
+                          </label>
+                        )}
+                        <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-zinc-700">
+                          <input
+                            type="checkbox"
+                            checked={item.is_gold}
+                            onChange={(e) =>
+                              updateItem(idx, { is_gold: e.target.checked })
+                            }
+                            className="h-3.5 w-3.5 accent-emerald-700"
+                          />
+                          Hidden Benchmark Item
+                        </label>
+                        {item.media_url && (
+                          <span className="max-w-[240px] truncate font-mono text-[11px] text-emerald-700">
+                            {item.media_url}
+                          </span>
+                        )}
+                      </div>
+
+                      {item.is_gold && (
+                        <label className="flex items-center gap-2 text-zinc-600">
+                          Expected:
+                          <select
+                            value={
+                              parsedOptions.includes(item.expected_label)
+                                ? item.expected_label
+                                : parsedOptions[0] ?? ""
+                            }
+                            onChange={(e) =>
+                              updateItem(idx, { expected_label: e.target.value })
+                            }
+                            className="rounded-md border border-zinc-950/12 bg-white px-2 py-1 text-xs font-medium text-zinc-900 focus:border-emerald-700 focus:outline-none"
+                          >
+                            {parsedOptions.map((opt) => (
+                              <option key={opt} value={opt}>
+                                {opt}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {error && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                {error}
+              </div>
+            )}
           </div>
 
-          {error && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50/90 px-3 py-2 text-xs text-rose-700">
-              {error}
-            </div>
-          )}
-
-          <div className="flex items-center justify-end gap-2 border-t border-white/60 pt-4">
+          {/* Pinned Footer */}
+          <div className="flex items-center justify-end gap-2.5 border-t border-zinc-950/8 bg-[#faf6eb]/85 px-5 py-3.5 sm:px-6">
             <button
               type="button"
               onClick={onClose}
-              className="liquid-glass-pill rounded-xl px-4 py-2 text-xs font-medium text-zinc-700 hover:bg-white/80"
+              className="rounded-lg border border-zinc-950/12 bg-white px-4 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="taste-btn vl-btn-primary rounded-xl px-4 py-2 text-xs font-medium disabled:opacity-50"
+              className="taste-btn vl-btn-primary rounded-lg px-4 py-2 text-xs font-medium disabled:opacity-50"
             >
               {submitting ? "Creating..." : "Launch Batch"}
             </button>
