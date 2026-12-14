@@ -11,7 +11,6 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import {
-  devLogin,
   fetchAuthMe,
   sendEmailOtp,
   sendPhoneOtp,
@@ -35,7 +34,6 @@ export default function LoginPage() {
   const [challengeToken, setChallengeToken] = useState("");
   const [otpExpiresIn, setOtpExpiresIn] = useState(0);
   const [resendCooldown, setResendCooldown] = useState(0);
-  const [devEmail, setDevEmail] = useState("founder@novavoice.ai");
   const [session, setSession] = useState<AuthSessionInfo | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -267,21 +265,6 @@ export default function LoginPage() {
     }
   }
 
-  async function handleDevSignIn(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await devLogin(devEmail.trim(), role);
-      router.push(res.role === "annotator" ? "/workbench" : "/client");
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
       <div className="liquid-glass overflow-hidden rounded-2xl">
@@ -332,14 +315,7 @@ export default function LoginPage() {
                       <button
                         key={r}
                         type="button"
-                        onClick={() => {
-                          setRole(r);
-                          setDevEmail(
-                            r === "client"
-                              ? "founder@novavoice.ai"
-                              : "worker@verilabel.ai"
-                          );
-                        }}
+                        onClick={() => setRole(r)}
                         className={`taste-btn rounded-lg px-3 py-2 text-left text-xs transition-all ${
                           active
                             ? "vl-btn-primary border-orange-800 shadow-xs"
@@ -535,34 +511,6 @@ export default function LoginPage() {
                   </div>
                 )}
               </form>
-
-              {/* Local Dev Quick Switcher */}
-              {session?.auth_enforced === false && (
-                <form
-                  onSubmit={handleDevSignIn}
-                  className="mt-5 flex flex-col gap-2.5 border-t border-zinc-950/8 pt-4"
-                >
-                  <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-600">
-                    Dev Role Login (Local)
-                  </p>
-                  <div className="flex gap-2">
-                    <input
-                      type="email"
-                      required
-                      value={devEmail}
-                      onChange={(e) => setDevEmail(e.target.value)}
-                      className="min-w-0 flex-1 rounded-lg border border-zinc-950/12 bg-white px-3 py-1.5 text-xs text-zinc-950 focus:border-orange-700 focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      className="taste-btn liquid-glass-pill shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-white/80 disabled:opacity-50"
-                    >
-                      Dev Sign In
-                    </button>
-                  </div>
-                </form>
-              )}
             </>
           )}
         </div>
