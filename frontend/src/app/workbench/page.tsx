@@ -711,25 +711,64 @@ export default function AnnotatorWorkbenchPage() {
                       Previous
                     </button>
 
-                    <div className="flex items-center gap-1.5">
-                      {orderedTasks.map((item, idx) => {
-                        const done = Boolean(selections[item.id]);
-                        const current = idx === focusedIndex;
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-1.5 px-2">
+                      {(() => {
+                        const windowSize = 15;
+                        const start =
+                          totalTasks <= windowSize
+                            ? 0
+                            : Math.max(
+                                0,
+                                Math.min(
+                                  focusedIndex - Math.floor(windowSize / 2),
+                                  totalTasks - windowSize
+                                )
+                              );
+                        const end =
+                          totalTasks <= windowSize
+                            ? totalTasks
+                            : Math.min(totalTasks, start + windowSize);
+                        const slice = orderedTasks.slice(start, end);
                         return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => setFocusedIndex(idx)}
-                            aria-label={`Go to item ${idx + 1}`}
-                            className={`h-2 rounded-full transition-all ${current
-                              ? "w-5 bg-emerald-700"
-                              : done
-                                ? "w-2 bg-emerald-700/45"
-                                : "w-2 bg-zinc-950/15 hover:bg-zinc-950/30"
-                              }`}
-                          />
+                          <>
+                            {start > 0 && (
+                              <span className="px-0.5 font-mono text-[10px] text-zinc-400">
+                                …
+                              </span>
+                            )}
+                            {slice.map((item, offset) => {
+                              const idx = start + offset;
+                              const done = Boolean(selections[item.id]);
+                              const current = idx === focusedIndex;
+                              return (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  onClick={() => setFocusedIndex(idx)}
+                                  aria-label={`Go to item ${idx + 1}`}
+                                  className={`h-2 rounded-full transition-all ${
+                                    current
+                                      ? "w-5 bg-emerald-700"
+                                      : done
+                                        ? "w-2 bg-emerald-700/45"
+                                        : "w-2 bg-zinc-950/15 hover:bg-zinc-950/30"
+                                  }`}
+                                />
+                              );
+                            })}
+                            {end < totalTasks && (
+                              <span className="px-0.5 font-mono text-[10px] text-zinc-400">
+                                …
+                              </span>
+                            )}
+                            {totalTasks > windowSize && (
+                              <span className="ml-1.5 rounded-md bg-zinc-950/6 px-2 py-0.5 font-mono text-[11px] font-medium text-zinc-700 tabular-nums">
+                                {focusedIndex + 1} / {totalTasks}
+                              </span>
+                            )}
+                          </>
                         );
-                      })}
+                      })()}
                     </div>
 
                     {focusedIndex < totalTasks - 1 ? (
