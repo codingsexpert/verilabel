@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Plus, Trash2, Upload, X } from "lucide-react";
+import {
+  ChevronDown,
+  FileSpreadsheet,
+  ImagePlus,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import { createBatch, uploadTaskImage } from "@/lib/api";
 
 interface DraftItem {
@@ -415,75 +424,69 @@ export function CreateBatchModal({
           </div>
         )}
         {/* Pinned Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-zinc-950/8 px-5 py-4 sm:px-6">
+        <div className="flex items-start justify-between gap-4 border-b border-zinc-950/8 bg-white/50 px-5 py-4 sm:px-6">
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold tracking-tight text-zinc-950">
+            <h2 className="text-base font-semibold tracking-tight text-zinc-950 sm:text-lg">
               Create Labelling Batch
             </h2>
             <p className="mt-0.5 text-xs text-zinc-600">
-              Upload a JSON/CSV dataset or add tasks manually with 1+ hidden
-              benchmarks.
+              Import a dataset or add tasks below with at least 1 hidden Gold
+              benchmark.
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <label className="taste-btn inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-zinc-950/12 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 shadow-2xs hover:bg-zinc-50">
-              <Upload className="h-3.5 w-3.5 text-emerald-700" />
-              Import JSON / CSV
-              <input
-                type="file"
-                accept=".json,.csv"
-                onChange={handleFileImport}
-                className="hidden"
-              />
-            </label>
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-zinc-950/10 bg-white p-1.5 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950"
-              aria-label="Close modal"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-zinc-950/10 bg-white p-1.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-950"
+            aria-label="Close modal"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           {/* Scrollable Body */}
           <div className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-5 sm:p-6">
-            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed border-zinc-950/20 bg-white/70 px-4 py-2.5 text-xs transition-colors hover:border-emerald-700/60 hover:bg-white">
-              <div className="flex items-center gap-2.5 text-zinc-700">
-                <Upload className="h-4 w-4 shrink-0 text-emerald-700" />
-                <span>
+            <label className="group flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed border-zinc-950/20 bg-white/80 px-4 py-3 text-xs transition-all hover:border-emerald-700/60 hover:bg-white">
+              <div className="flex items-center gap-3 text-zinc-700">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 transition-colors group-hover:bg-emerald-100">
+                  <FileSpreadsheet className="h-4 w-4" />
+                </div>
+                <div className="flex flex-col">
                   {importedFileName ? (
                     <>
-                      Loaded{" "}
-                      <strong className="font-semibold text-zinc-950">
+                      <span className="font-semibold text-zinc-950">
                         {importedFileName}
-                      </strong>{" "}
-                      — drop another file to replace
+                      </span>
+                      <span className="text-[11px] text-zinc-500">
+                        Loaded {items.length} tasks · drop another file to replace
+                      </span>
                     </>
                   ) : (
                     <>
-                      <strong className="font-semibold text-zinc-950">
-                        Drag &amp; drop
-                      </strong>{" "}
-                      your <code className="font-mono">.json</code> or{" "}
-                      <code className="font-mono">.csv</code> dataset here, or{" "}
-                      <span className="font-medium text-emerald-800 underline underline-offset-2">
-                        browse
+                      <span className="font-medium text-zinc-900">
+                        Drop <code className="font-mono">.json</code>,{" "}
+                        <code className="font-mono">.jsonl</code>, or{" "}
+                        <code className="font-mono">.csv</code> dataset here
+                      </span>
+                      <span className="text-[11px] text-zinc-500">
+                        Or click to browse from your computer
                       </span>
                     </>
                   )}
-                </span>
+                </div>
               </div>
+              <span className="shrink-0 rounded-lg border border-zinc-950/12 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-800 shadow-2xs group-hover:border-zinc-950/25">
+                Browse
+              </span>
               <input
                 type="file"
-                accept=".json,.csv"
+                accept=".json,.jsonl,.csv"
                 onChange={handleFileImport}
                 className="hidden"
               />
             </label>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2">
               <label className="flex flex-col gap-1.5 text-xs font-medium text-zinc-700">
                 Batch Title
                 <input
@@ -491,66 +494,88 @@ export function CreateBatchModal({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   required
-                  className="rounded-lg border border-zinc-950/12 bg-white px-3 py-2 text-sm text-zinc-950 focus:border-emerald-700 focus:outline-none"
+                  className="rounded-lg border border-zinc-950/12 bg-white px-3 py-2 text-sm text-zinc-950 shadow-2xs transition-colors focus:border-emerald-700 focus:outline-none"
                 />
               </label>
 
               <label className="flex flex-col gap-1.5 text-xs font-medium text-zinc-700">
                 Task Type
-                <select
-                  value={dataType}
-                  onChange={(e) =>
-                    setDataType(
-                      e.target.value as
-                      | "text_classification"
-                      | "rlhf_ranking"
-                      | "image_classification"
-                    )
-                  }
-                  className="rounded-lg border border-zinc-950/12 bg-white px-3 py-2 text-sm text-zinc-950 focus:border-emerald-700 focus:outline-none"
-                >
-                  <option value="text_classification">Text Tagging</option>
-                  <option value="rlhf_ranking">Safety Review</option>
-                  <option value="image_classification">Image Vision</option>
-                </select>
+                <div className="relative">
+                  <select
+                    value={dataType}
+                    onChange={(e) =>
+                      setDataType(
+                        e.target.value as
+                          | "text_classification"
+                          | "rlhf_ranking"
+                          | "image_classification"
+                      )
+                    }
+                    className="w-full appearance-none rounded-lg border border-zinc-950/12 bg-white py-2 pr-9 pl-3 text-sm text-zinc-950 shadow-2xs transition-colors focus:border-emerald-700 focus:outline-none"
+                  >
+                    <option value="text_classification">Text Tagging</option>
+                    <option value="rlhf_ranking">Safety Review</option>
+                    <option value="image_classification">Image Vision</option>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                </div>
               </label>
             </div>
 
-            <label className="flex flex-col gap-1.5 text-xs font-medium text-zinc-700">
-              Label Options (comma-separated)
-              <input
-                type="text"
-                value={optionsText}
-                onChange={(e) => setOptionsText(e.target.value)}
-                placeholder="Positive, Neutral, Negative"
-                className="rounded-lg border border-zinc-950/12 bg-white px-3 py-2 text-sm text-zinc-950 focus:border-emerald-700 focus:outline-none"
-              />
-            </label>
+            <div className="flex flex-col gap-1.5">
+              <label className="flex flex-col gap-1.5 text-xs font-medium text-zinc-700">
+                Label Options (comma-separated)
+                <input
+                  type="text"
+                  value={optionsText}
+                  onChange={(e) => setOptionsText(e.target.value)}
+                  placeholder="Positive, Neutral, Negative"
+                  className="rounded-lg border border-zinc-950/12 bg-white px-3 py-2 text-sm text-zinc-950 shadow-2xs transition-colors focus:border-emerald-700 focus:outline-none"
+                />
+              </label>
+              {parsedOptions.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  {parsedOptions.map((opt) => (
+                    <span
+                      key={opt}
+                      className="rounded-md border border-zinc-950/10 bg-white/80 px-2 py-0.5 text-[11px] font-medium text-zinc-700"
+                    >
+                      {opt}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {/* Unified Task List Card */}
-            <div className="overflow-hidden rounded-xl border border-zinc-950/12 bg-white">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-950/8 bg-[#faf6eb]/80 px-4 py-2.5 text-xs">
+            <div className="overflow-hidden rounded-xl border border-zinc-950/12 bg-white shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-950/8 bg-[#faf6eb]/90 px-4 py-2.5 text-xs">
                 <div className="flex flex-wrap items-center gap-2 font-medium text-zinc-800">
-                  <span>{items.length} Tasks</span>
-                  <span className="text-zinc-400">·</span>
-                  <span className="font-semibold text-emerald-800">
-                    {goldTotal} Hidden Gold
+                  <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-zinc-900 shadow-2xs">
+                    {items.length} Tasks
                   </span>
-                  <span className="text-zinc-400">·</span>
-                  <span className="font-mono text-zinc-900">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                      goldTotal > 0
+                        ? "bg-emerald-50 text-emerald-800"
+                        : "bg-amber-50 text-amber-800"
+                    }`}
+                  >
+                    <ShieldCheck className="h-3 w-3" />
+                    {goldTotal} Gold
+                  </span>
+                  <span className="font-mono text-[11px] text-zinc-600">
                     {billableTotal} Billable (${(billableTotal * 0.5).toFixed(2)})
                   </span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={addItem}
-                    className="inline-flex items-center gap-1 rounded-md border border-zinc-950/12 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-800 hover:bg-zinc-50"
-                  >
-                    <Plus className="h-3 w-3" />
-                    Add Task
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={addItem}
+                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-950/12 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-900 shadow-2xs transition-colors hover:bg-zinc-50"
+                >
+                  <Plus className="h-3 w-3" />
+                  Add Task
+                </button>
               </div>
 
               <div
@@ -560,11 +585,13 @@ export function CreateBatchModal({
                 {items.map((item, idx) => (
                   <div
                     key={idx}
-                    className="flex flex-col gap-2.5 p-3.5 transition-colors hover:bg-[#fdfaf2]/60"
+                    className={`flex flex-col gap-2.5 p-3.5 transition-colors ${
+                      item.is_gold ? "bg-emerald-50/30" : "hover:bg-[#fdfaf2]/70"
+                    }`}
                   >
                     <div className="flex items-start gap-2.5">
-                      <span className="mt-2 font-mono text-[11px] font-medium text-zinc-500">
-                        #{idx + 1}
+                      <span className="mt-1.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-zinc-100 font-mono text-[11px] font-semibold text-zinc-600">
+                        {String(idx + 1).padStart(2, "0")}
                       </span>
                       <textarea
                         rows={1}
@@ -581,13 +608,13 @@ export function CreateBatchModal({
                           e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
                           updateItem(idx, { prompt_text: e.target.value });
                         }}
-                        className="flex-1 resize-none overflow-hidden rounded-lg border border-zinc-950/10 bg-[#fdfaf2]/50 px-3 py-2 text-sm leading-relaxed text-zinc-950 [field-sizing:content] focus:border-emerald-700 focus:bg-white focus:outline-none"
+                        className="flex-1 resize-none overflow-hidden rounded-lg border border-zinc-950/10 bg-[#fdfaf2]/60 px-3 py-2 text-sm leading-relaxed text-zinc-950 [field-sizing:content] focus:border-emerald-700 focus:bg-white focus:outline-none"
                       />
                       {items.length > 2 && (
                         <button
                           type="button"
                           onClick={() => removeItem(idx)}
-                          className="mt-1 rounded-md p-1.5 text-zinc-500 hover:bg-rose-50 hover:text-rose-600"
+                          className="mt-1 rounded-md p-1.5 text-zinc-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
                           aria-label="Remove item"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -595,8 +622,8 @@ export function CreateBatchModal({
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 pl-6 text-xs">
-                      <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 pl-8 text-xs">
+                      <div className="flex flex-wrap items-center gap-2">
                         {dataType === "image_classification" && (
                           <label className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-zinc-950/12 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50">
                             <ImagePlus className="h-3.5 w-3.5 text-emerald-700" />
@@ -617,26 +644,29 @@ export function CreateBatchModal({
                             />
                           </label>
                         )}
-                        <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-zinc-700">
-                          <input
-                            type="checkbox"
-                            checked={item.is_gold}
-                            onChange={(e) =>
-                              updateItem(idx, { is_gold: e.target.checked })
-                            }
-                            className="h-3.5 w-3.5 accent-emerald-700"
-                          />
-                          Hidden Benchmark Item
-                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateItem(idx, { is_gold: !item.is_gold })
+                          }
+                          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                            item.is_gold
+                              ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                              : "border-zinc-950/12 bg-white text-zinc-600 hover:border-zinc-950/25 hover:text-zinc-900"
+                          }`}
+                        >
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                          {item.is_gold ? "Gold Benchmark" : "Mark as Gold"}
+                        </button>
                         {item.media_url && (
-                          <span className="max-w-[240px] truncate font-mono text-[11px] text-emerald-700">
+                          <span className="max-w-[220px] truncate font-mono text-[11px] text-emerald-700">
                             {item.media_url}
                           </span>
                         )}
                       </div>
 
                       {item.is_gold && (
-                        <label className="flex items-center gap-2 text-zinc-600">
+                        <label className="flex items-center gap-2 text-[11px] font-medium text-zinc-600">
                           Expected:
                           <select
                             value={
@@ -647,7 +677,7 @@ export function CreateBatchModal({
                             onChange={(e) =>
                               updateItem(idx, { expected_label: e.target.value })
                             }
-                            className="rounded-md border border-zinc-950/12 bg-white px-2 py-1 text-xs font-medium text-zinc-900 focus:border-emerald-700 focus:outline-none"
+                            className="rounded-md border border-emerald-300 bg-white px-2 py-1 text-xs font-medium text-zinc-900 focus:border-emerald-700 focus:outline-none"
                           >
                             {parsedOptions.map((opt) => (
                               <option key={opt} value={opt}>
@@ -671,21 +701,30 @@ export function CreateBatchModal({
           </div>
 
           {/* Pinned Footer */}
-          <div className="flex items-center justify-end gap-2.5 border-t border-zinc-950/8 bg-[#faf6eb]/85 px-5 py-3.5 sm:px-6">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-zinc-950/12 bg-white px-4 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="taste-btn vl-btn-primary rounded-lg px-4 py-2 text-xs font-medium disabled:opacity-50"
-            >
-              {submitting ? "Creating..." : "Launch Batch"}
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-950/8 bg-[#faf6eb]/90 px-5 py-3.5 sm:px-6">
+            <span className="text-[11px] text-zinc-600">
+              Max charge on QA pass:{" "}
+              <strong className="font-mono font-semibold text-zinc-950">
+                ${(billableTotal * 0.5).toFixed(2)}
+              </strong>{" "}
+              ({billableTotal} billable)
+            </span>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-lg border border-zinc-950/12 bg-white px-4 py-2 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="taste-btn vl-btn-primary rounded-lg px-4 py-2 text-xs font-medium disabled:opacity-50"
+              >
+                {submitting ? "Creating..." : "Launch Batch"}
+              </button>
+            </div>
           </div>
         </form>
       </div>
