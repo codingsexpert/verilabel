@@ -407,7 +407,7 @@ export default function AnnotatorWorkbenchPage() {
 
       <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
         {/* Quiet Batch Queue Sidebar */}
-        <aside className="flex min-w-0 flex-col gap-1.5 self-start">
+        <aside className="flex min-w-0 flex-col gap-1.5 self-start lg:max-h-[640px] lg:overflow-y-auto overscroll-contain lg:pr-1">
           <p className="px-2.5 pb-2 text-xs font-medium text-zinc-400">
             Batches ({batches.length})
           </p>
@@ -691,7 +691,7 @@ export default function AnnotatorWorkbenchPage() {
                 </div>
               ) : (
                 /* Clean List View */
-                <div className="divide-y divide-zinc-100">
+                <div className="max-h-[540px] divide-y divide-zinc-100 overflow-y-auto overscroll-contain pr-1">
                   {activeDetail.task_items.map((item, idx) => {
                     const picked = selections[item.id];
                     return (

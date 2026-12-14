@@ -287,7 +287,7 @@ export function CreateBatchModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/35 p-3 backdrop-blur-sm sm:p-4">
-      <div className="liquid-glass max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl p-5 shadow-2xl sm:p-6">
+      <div className="liquid-glass max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl p-5 shadow-2xl sm:p-6">
         <div className="flex items-start justify-between gap-3 border-b border-white/60 pb-4">
           <div className="min-w-0">
             <h2 className="text-lg font-semibold tracking-tight text-zinc-950">

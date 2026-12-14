@@ -155,7 +155,7 @@ export function DeveloperApiPanel({ organizationId }: DeveloperApiPanelProps) {
       </form>
 
       {keys.length > 0 && (
-        <div className="mt-3 divide-y divide-zinc-100 rounded-xl border border-zinc-200/80">
+        <div className="mt-3 max-h-[220px] divide-y divide-zinc-100 overflow-y-auto overscroll-contain rounded-xl border border-zinc-200/80">
           {keys.map((k) => (
             <div
               key={k.id}

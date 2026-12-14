@@ -136,7 +136,7 @@ export function BillingLedgerPanel({
                 Stripe.
               </p>
             ) : (
-              <div className="divide-y divide-zinc-100">
+              <div className="max-h-[320px] divide-y divide-zinc-100 overflow-y-auto overscroll-contain pr-1">
                 {stripe.invoices.map((inv) => (
                   <div
                     key={inv.id}
@@ -181,7 +181,7 @@ export function BillingLedgerPanel({
                 its Stripe Credit Note appears here.
               </p>
             ) : (
-              <div className="divide-y divide-zinc-100">
+              <div className="max-h-[320px] divide-y divide-zinc-100 overflow-y-auto overscroll-contain pr-1">
                 {credit_notes_ledger.map((cn) => (
                   <div
                     key={cn.id}
@@ -212,7 +212,7 @@ export function BillingLedgerPanel({
                 to see real-time updates here.
               </p>
             ) : (
-              <div className="divide-y divide-zinc-100">
+              <div className="max-h-[360px] divide-y divide-zinc-100 overflow-y-auto overscroll-contain pr-1">
                 {recent_webhooks.map((evt) => (
                   <div
                     key={evt.id}
