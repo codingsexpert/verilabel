@@ -531,7 +531,7 @@ export default function AnnotatorWorkbenchPage() {
               {/* Clean Progress Bar */}
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/60">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-500 transition-all duration-300"
+                  className="h-full rounded-full bg-zinc-950 transition-all duration-300"
                   style={{
                     width: `${totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0
                       }%`,
