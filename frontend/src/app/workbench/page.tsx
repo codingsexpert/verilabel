@@ -478,7 +478,7 @@ export default function AnnotatorWorkbenchPage() {
           ) : (
             <>
               {/* Header + Actions */}
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-100 pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-950/8 pb-4">
                 <div>
                   <div className="flex flex-wrap items-center gap-2.5">
                     <h2 className="text-base font-semibold text-zinc-950">
@@ -496,13 +496,13 @@ export default function AnnotatorWorkbenchPage() {
 
                 <div className="flex flex-wrap items-center gap-2">
                   {/* View Toggle */}
-                  <div className="flex rounded-lg bg-zinc-100 p-0.5 text-xs font-medium">
+                  <div className="flex rounded-lg border border-zinc-950/10 bg-white/55 p-0.5 text-xs font-medium">
                     <button
                       type="button"
                       onClick={() => setViewMode("focus")}
                       className={`rounded-md px-2.5 py-1 transition-colors ${viewMode === "focus"
                         ? "bg-white text-zinc-950 shadow-2xs"
-                        : "text-zinc-500 hover:text-zinc-900"
+                        : "text-zinc-600 hover:text-zinc-950"
                         }`}
                     >
                       One-by-One
@@ -512,7 +512,7 @@ export default function AnnotatorWorkbenchPage() {
                       onClick={() => setViewMode("list")}
                       className={`rounded-md px-2.5 py-1 transition-colors ${viewMode === "list"
                         ? "bg-white text-zinc-950 shadow-2xs"
-                        : "text-zinc-500 hover:text-zinc-900"
+                        : "text-zinc-600 hover:text-zinc-950"
                         }`}
                     >
                       All Items
@@ -525,9 +525,9 @@ export default function AnnotatorWorkbenchPage() {
                         type="button"
                         disabled={aiBusy || submitting}
                         onClick={handleAiSuggest}
-                        className="taste-btn liquid-glass-pill inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-white/80 disabled:opacity-45"
+                        className="taste-btn inline-flex items-center gap-1.5 rounded-lg border border-zinc-950/12 bg-white/80 px-3 py-1.5 text-xs font-medium text-zinc-900 hover:bg-white disabled:cursor-not-allowed disabled:opacity-45"
                       >
-                        <Cpu className="h-3.5 w-3.5 text-zinc-500" />
+                        <Cpu className="h-3.5 w-3.5 text-zinc-600" />
                         {aiBusy ? "Filling..." : "Gemini AI Pre-Label"}
                       </button>
 
@@ -535,7 +535,11 @@ export default function AnnotatorWorkbenchPage() {
                         type="button"
                         disabled={!allLabelled || submitting}
                         onClick={handleSubmit}
-                        className="taste-btn vl-btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-35"
+                        className={`taste-btn inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-medium ${
+                          !allLabelled || submitting
+                            ? "cursor-not-allowed border border-zinc-950/10 bg-zinc-950/6 text-zinc-500"
+                            : "vl-btn-primary"
+                        }`}
                       >
                         <Send className="h-3.5 w-3.5" />
                         {submitting ? "Checking..." : "Submit Batch"}
@@ -564,52 +568,64 @@ export default function AnnotatorWorkbenchPage() {
 
               {/* Focus Mode (Default — Easy on Mac & iPad) */}
               {viewMode === "focus" && currentTask ? (
-                <div className="flex flex-col gap-6 py-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono">
-                        Item {focusedIndex + 1} of {totalTasks}
-                      </span>
-                      {aiMeta[currentTask.id] && (
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${aiMeta[currentTask.id].routing_tier === "fast_track"
-                            ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200"
-                            : "bg-amber-50 text-amber-800 ring-1 ring-amber-200"
-                            }`}
-                        >
-                          {aiMeta[currentTask.id].confidence}% ·{" "}
-                          {aiMeta[currentTask.id].routing_tier === "fast_track"
-                            ? "Fast-Track"
-                            : "Human Review"}
+                <div className="flex flex-col gap-5 py-1">
+                  <div className="rounded-xl border border-zinc-950/10 bg-white/75 p-5">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-950/8 pb-3 text-xs text-zinc-600">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-medium text-zinc-700">
+                          Item {focusedIndex + 1} of {totalTasks}
                         </span>
-                      )}
+                        {aiMeta[currentTask.id] && (
+                          <span
+                            className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${aiMeta[currentTask.id].routing_tier === "fast_track"
+                              ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200"
+                              : "bg-amber-50 text-amber-800 ring-1 ring-amber-200"
+                              }`}
+                          >
+                            {aiMeta[currentTask.id].confidence}% ·{" "}
+                            {aiMeta[currentTask.id].routing_tier === "fast_track"
+                              ? "Fast-Track"
+                              : "Human Review"}
+                          </span>
+                        )}
+                      </div>
+                      {selections[currentTask.id] ? (
+                        <span className="inline-flex items-center gap-1 font-medium text-emerald-800">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
+                          Selected: {selections[currentTask.id]}
+                        </span>
+                      ) : isEditable && currentTask.options.length <= 9 ? (
+                        <span className="font-mono text-[11px] text-zinc-500">
+                          Press 1–{currentTask.options.length}
+                        </span>
+                      ) : null}
                     </div>
-                    {selections[currentTask.id] && (
-                      <span className="inline-flex items-center gap-1 font-medium text-zinc-800">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                        Selected: {selections[currentTask.id]}
-                      </span>
+
+                    {currentTask.media_url && (
+                      <div className="mb-4 overflow-hidden rounded-xl border border-zinc-950/8 bg-white/80 p-3">
+                        <Image
+                          src={currentTask.media_url}
+                          alt={currentTask.prompt_text}
+                          width={420}
+                          height={220}
+                          unoptimized
+                          className="mx-auto h-auto w-full max-w-[420px] rounded-lg"
+                        />
+                      </div>
                     )}
+
+                    <p className="text-[16px] font-medium leading-relaxed text-zinc-950">
+                      {currentTask.prompt_text}
+                    </p>
                   </div>
 
-                  {currentTask.media_url && (
-                    <div className="overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-                      <Image
-                        src={currentTask.media_url}
-                        alt={currentTask.prompt_text}
-                        width={420}
-                        height={220}
-                        unoptimized
-                        className="mx-auto h-auto w-full max-w-[420px] rounded-lg"
-                      />
-                    </div>
-                  )}
-
-                  <p className="text-[16px] font-medium leading-relaxed text-zinc-950">
-                    {currentTask.prompt_text}
-                  </p>
-
-                  <div className="grid gap-2.5 sm:grid-cols-2">
+                  <div
+                    className={`grid gap-2.5 ${
+                      currentTask.options.length === 3
+                        ? "sm:grid-cols-3"
+                        : "sm:grid-cols-2"
+                    }`}
+                  >
                     {currentTask.options.map((option, optIdx) => {
                       const active = selections[currentTask.id] === option;
                       return (
@@ -621,18 +637,18 @@ export default function AnnotatorWorkbenchPage() {
                             chooseOption(currentTask.id, option, focusedIndex)
                           }
                           className={`taste-btn flex items-center justify-between rounded-xl border px-4 py-3.5 text-left text-[13px] font-medium transition-all ${active
-                            ? "border-zinc-950 bg-zinc-950 text-white shadow-xs"
+                            ? "vl-btn-primary border-emerald-800"
                             : isEditable
-                              ? "border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400 hover:bg-zinc-50"
-                              : "border-zinc-200 bg-zinc-50 text-zinc-500"
+                              ? "border-zinc-950/12 bg-white/80 text-zinc-900 hover:border-zinc-950/25 hover:bg-white"
+                              : "border-zinc-950/8 bg-white/50 text-zinc-500"
                             }`}
                         >
                           <span>{option}</span>
                           {isEditable && optIdx < 9 && (
                             <span
                               className={`rounded px-1.5 py-0.5 font-mono text-[11px] ${active
-                                ? "bg-zinc-800 text-zinc-100"
-                                : "bg-zinc-100 text-zinc-500"
+                                ? "bg-white/20 text-white"
+                                : "bg-zinc-950/6 text-zinc-600"
                                 }`}
                             >
                               {optIdx + 1}
@@ -644,14 +660,14 @@ export default function AnnotatorWorkbenchPage() {
                   </div>
 
                   {/* Stepper Navigation */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-950/8 pt-4">
                     <button
                       type="button"
                       disabled={focusedIndex === 0}
                       onClick={() =>
                         setFocusedIndex((prev) => Math.max(prev - 1, 0))
                       }
-                      className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 disabled:opacity-35"
+                      className="taste-btn inline-flex items-center gap-1.5 rounded-lg border border-zinc-950/12 bg-white/80 px-3.5 py-1.5 text-xs font-medium text-zinc-800 hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
                       Previous
@@ -668,10 +684,10 @@ export default function AnnotatorWorkbenchPage() {
                             onClick={() => setFocusedIndex(idx)}
                             aria-label={`Go to item ${idx + 1}`}
                             className={`h-2 rounded-full transition-all ${current
-                              ? "w-5 bg-zinc-950"
+                              ? "w-5 bg-emerald-700"
                               : done
-                                ? "w-2 bg-zinc-500"
-                                : "w-2 bg-zinc-200 hover:bg-zinc-300"
+                                ? "w-2 bg-emerald-700/45"
+                                : "w-2 bg-zinc-950/15 hover:bg-zinc-950/30"
                               }`}
                           />
                         );
@@ -686,7 +702,7 @@ export default function AnnotatorWorkbenchPage() {
                             Math.min(prev + 1, totalTasks - 1)
                           )
                         }
-                        className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100"
+                        className="taste-btn inline-flex items-center gap-1.5 rounded-lg border border-zinc-950/12 bg-white/80 px-3.5 py-1.5 text-xs font-medium text-zinc-800 hover:bg-white"
                       >
                         Next
                         <ArrowRight className="h-3.5 w-3.5" />
@@ -696,7 +712,11 @@ export default function AnnotatorWorkbenchPage() {
                         type="button"
                         disabled={!allLabelled || submitting}
                         onClick={handleSubmit}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-1.5 text-xs font-medium text-white hover:bg-teal-800 disabled:opacity-35"
+                        className={`taste-btn inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-medium ${
+                          !allLabelled || submitting
+                            ? "cursor-not-allowed border border-zinc-950/10 bg-zinc-950/6 text-zinc-500"
+                            : "vl-btn-primary"
+                        }`}
                       >
                         <Send className="h-3.5 w-3.5" />
                         {submitting ? "Checking..." : "Finish & Submit"}
