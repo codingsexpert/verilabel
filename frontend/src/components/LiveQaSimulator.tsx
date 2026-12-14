@@ -92,7 +92,7 @@ export function LiveQaSimulator() {
                     onClick={() => handleSelect(opt)}
                     className={`taste-btn flex items-center justify-between rounded-lg px-3 py-2 text-left text-[13px] font-medium transition-all ${
                       active
-                        ? "vl-btn-primary shadow-xs"
+                        ? "vl-btn-primary border-orange-800 shadow-xs"
                         : "text-zinc-700 hover:bg-white/80 hover:text-zinc-950"
                     }`}
                   >

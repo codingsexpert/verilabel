@@ -637,7 +637,7 @@ export default function AnnotatorWorkbenchPage() {
                             chooseOption(currentTask.id, option, focusedIndex)
                           }
                           className={`taste-btn flex items-center justify-between rounded-xl border px-4 py-3.5 text-left text-[13px] font-medium transition-all ${active
-                            ? "vl-btn-primary border-emerald-800"
+                            ? "vl-btn-primary border-orange-800"
                             : isEditable
                               ? "border-zinc-950/12 bg-white/80 text-zinc-900 hover:border-zinc-950/25 hover:bg-white"
                               : "border-zinc-950/8 bg-white/50 text-zinc-500"
