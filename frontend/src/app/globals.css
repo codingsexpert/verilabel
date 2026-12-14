@@ -56,17 +56,17 @@ body {
 }
 
 .font-brand {
-  font-family: "Black Ops One", system-ui, sans-serif;
+  font-family: "Momo Trust Display", system-ui, sans-serif;
   letter-spacing: 0.02em;
 }
 
 h1 {
-  font-family: "Black Ops One", "Redaction 50", Georgia, serif;
+  font-family: "Momo Trust Display", system-ui, sans-serif;
 }
 
 h2,
 .font-display {
-  font-family: "Redaction 50", Georgia, serif;
+  font-family: "Momo Trust Display", system-ui, sans-serif;
 }
 
 button:not(:disabled),
