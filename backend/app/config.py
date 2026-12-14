@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     stripe_meter_event_name: str = "verified_labels_submitted"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-flash-lite-latest"
+    groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-20b"
     label_price_cents: int = 50
     annotator_payout_cents: int = 30
     qa_pass_threshold: float = 0.80
@@ -55,6 +57,12 @@ class Settings(BaseSettings):
     def is_gemini_configured(self) -> bool:
         """Return True when a Gemini API key is configured."""
         key = self.gemini_api_key.strip()
+        return bool(key) and "replace_me" not in key
+
+    @property
+    def is_groq_configured(self) -> bool:
+        """Return True when a Groq API key is configured."""
+        key = self.groq_api_key.strip()
         return bool(key) and "replace_me" not in key
 
     @property

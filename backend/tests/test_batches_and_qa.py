@@ -274,3 +274,46 @@ def test_ai_sanitize_redacts_pii_and_delimiters() -> None:
     assert "[REDACTED_EMAIL]" in sanitized
     assert "[REDACTED_CARD]" in sanitized
     assert "[TAG_REMOVED]" in sanitized
+
+
+def test_ai_suggest_falls_back_to_groq_when_gemini_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+    from uuid import uuid4
+
+    from app.config import settings
+    from app.services import ai_suggest
+
+    monkeypatch.setattr(settings, "gemini_api_key", "fake-gemini-key")
+    monkeypatch.setattr(settings, "groq_api_key", "fake-groq-key")
+
+    item = SimpleNamespace(
+        id=uuid4(),
+        prompt_text="Customer says invoice double charged my card.",
+        media_url=None,
+        options=["Billing", "Support"],
+    )
+
+    def fail_gemini(_: str) -> list[dict[str, object]]:
+        raise RuntimeError("429 Resource Exhausted")
+
+    def ok_groq(_: str) -> list[dict[str, object]]:
+        return [
+            {
+                "task_item_id": str(item.id),
+                "suggested_label": "Billing",
+                "confidence": 94,
+            }
+        ]
+
+    monkeypatch.setattr(ai_suggest, "_call_gemini", fail_gemini)
+    monkeypatch.setattr(ai_suggest, "_call_groq", ok_groq)
+
+    result = ai_suggest.suggest_labels_for_batch([item])  # type: ignore[arg-type]
+    assert result.source == "groq"
+    assert result.model == settings.groq_model
+    assert len(result.suggestions) == 1
+    assert result.suggestions[0].suggested_label == "Billing"
+    assert result.suggestions[0].confidence == 94
+    assert result.suggestions[0].routing_tier == "fast_track"

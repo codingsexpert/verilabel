@@ -125,6 +125,7 @@ def test_rate_limiter_blocks_ai_suggest_burst(
 ) -> None:
     reset_rate_limits()
     monkeypatch.setattr(settings, "gemini_api_key", "")
+    monkeypatch.setattr(settings, "groq_api_key", "")
     seed = client.post("/api/demo/seed").json()
     org_id = seed["organization_id"]
     batches = client.get(f"/api/batches?organization_id={org_id}").json()

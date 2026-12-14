@@ -220,7 +220,9 @@ export default function AnnotatorWorkbenchPage() {
       setAiNote(
         res.source === "gemini"
           ? `Gemini AI routed ${fastCount} fast-track (≥90%) and ${reviewCount} for human review. Verify and submit.`
-          : `AI routed ${fastCount} fast-track (≥90%) and ${reviewCount} for human review. Verify and submit.`
+          : res.source === "groq"
+            ? `Groq AI fallback routed ${fastCount} fast-track (≥90%) and ${reviewCount} for human review. Verify and submit.`
+            : `AI routed ${fastCount} fast-track (≥90%) and ${reviewCount} for human review. Verify and submit.`
       );
     } catch (err) {
       setError(
