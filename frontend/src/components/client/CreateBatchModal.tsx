@@ -414,13 +414,21 @@ export function CreateBatchModal({
                         #{idx + 1}
                       </span>
                       <textarea
-                        rows={2}
+                        rows={1}
+                        ref={(el) => {
+                          if (el) {
+                            el.style.height = "auto";
+                            el.style.height = `${el.scrollHeight}px`;
+                          }
+                        }}
                         value={item.prompt_text}
                         placeholder="Enter text or prompt to label..."
-                        onChange={(e) =>
-                          updateItem(idx, { prompt_text: e.target.value })
-                        }
-                        className="flex-1 rounded-lg border border-zinc-950/10 bg-[#fdfaf2]/50 px-3 py-1.5 text-sm text-zinc-950 focus:border-emerald-700 focus:bg-white focus:outline-none"
+                        onChange={(e) => {
+                          e.currentTarget.style.height = "auto";
+                          e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`;
+                          updateItem(idx, { prompt_text: e.target.value });
+                        }}
+                        className="flex-1 resize-none overflow-hidden rounded-lg border border-zinc-950/10 bg-[#fdfaf2]/50 px-3 py-2 text-sm leading-relaxed text-zinc-950 [field-sizing:content] focus:border-emerald-700 focus:bg-white focus:outline-none"
                       />
                       {items.length > 2 && (
                         <button
