@@ -74,8 +74,8 @@ export function Footer() {
               VeriLabel
             </Link>
             <p className="mt-3 max-w-xs text-[12px] leading-relaxed text-zinc-600">
-              Quality-gated AI data labelling. Hidden gold benchmarks verify
-              every batch before billing — zero charge on failed quality.
+              Accuracy-checked data labelling for AI teams. Every batch clears
+              hidden test checks before you pay a cent.
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               {SOCIAL_LINKS.map((item) => (
@@ -86,7 +86,7 @@ export function Footer() {
                   rel={item.external ? "noopener noreferrer" : undefined}
                   aria-label={item.name}
                   title={item.name}
-                  className="liquid-glass-pill inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-700 transition-all duration-150 hover:bg-zinc-950 hover:text-white"
+                  className="liquid-glass-pill inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-700 transition-all duration-150 hover:border-indigo-300/80 hover:bg-indigo-600/12 hover:text-indigo-700"
                 >
                   {item.icon}
                 </a>
@@ -244,9 +244,8 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-white/55 pt-5 text-[11px] text-zinc-600 sm:flex-row">
+        <div className="mt-6 text-[11px] text-zinc-500">
           <p>Copyright © 2026 VeriLabel. All rights reserved.</p>
-          <p>Quality-Gated AI Data Labelling</p>
         </div>
       </div>
     </footer>
