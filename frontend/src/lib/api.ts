@@ -330,11 +330,13 @@ export function suggestBatchLabels(batchId: string): Promise<{
   batch_id: string;
   source: string;
   model: string | null;
+  few_shot_used?: number;
   suggestions: Array<{
     task_item_id: string;
     suggested_label: string;
     confidence?: number;
     routing_tier?: "fast_track" | "human_review";
+    uncertainty_score?: number;
   }>;
 }> {
   return apiRequest(`/api/batches/${batchId}/ai-suggest`, {
@@ -454,12 +456,21 @@ export interface BatchConsensusResult {
   total_checked: number;
   agreement_count: number;
   consensus_pct: number;
+  human_gemini_agreement_pct?: number;
+  human_groq_agreement_pct?: number;
+  inter_model_agreement_pct?: number;
+  human_vs_jury_kappa?: number;
+  gemini_vs_groq_kappa?: number;
+  models_used?: Record<string, string>;
   disputed_items: Array<{
     task_item_id: string;
     prompt_text: string;
     annotator_label: string;
     second_opinion_label: string;
+    gemini_label?: string;
+    groq_label?: string;
     confidence: number;
+    consensus_status?: string;
   }>;
 }
 
@@ -469,6 +480,68 @@ export function runBatchConsensus(
   return apiRequest(`/api/batches/${batchId}/consensus`, {
     method: "POST",
   });
+}
+
+export interface ModelBenchmarkMetrics {
+  model: string;
+  source: string;
+  gold_accuracy_pct: number;
+  macro_f1: number;
+  latency_ms: number;
+}
+
+export interface BatchAiEvalResult {
+  batch_id: string;
+  gold_items_count: number;
+  winner: "gemini" | "groq" | "tie";
+  models: {
+    gemini?: ModelBenchmarkMetrics;
+    groq?: ModelBenchmarkMetrics;
+  };
+  breakdown: Array<{
+    task_item_id: string;
+    prompt_text: string;
+    expected_label: string;
+    gemini_label: string;
+    groq_label: string;
+  }>;
+}
+
+export function runBatchAiEval(batchId: string): Promise<BatchAiEvalResult> {
+  return apiRequest(`/api/batches/${batchId}/ai-eval`, {
+    method: "POST",
+  });
+}
+
+export interface BatchSemanticAuditResult {
+  batch_id: string;
+  total_non_gold: number;
+  unique_clusters_count: number;
+  redundant_items_count: number;
+  dedup_savings_pct: number;
+  duplicate_clusters_count: number;
+  duplicate_pairs: Array<{
+    item_a_id: string;
+    item_b_id: string;
+    prompt_a: string;
+    prompt_b: string;
+    similarity: number;
+  }>;
+  gold_leakage_count: number;
+  gold_leakage: Array<{
+    task_item_id: string;
+    gold_item_id: string;
+    task_prompt: string;
+    gold_prompt: string;
+    similarity: number;
+  }>;
+  similarity_threshold: number;
+}
+
+export function fetchBatchSemanticAudit(
+  batchId: string
+): Promise<BatchSemanticAuditResult> {
+  return apiRequest(`/api/batches/${batchId}/semantic-audit`);
 }
 
 export interface AuthSessionInfo {

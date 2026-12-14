@@ -53,8 +53,12 @@ export default function AnnotatorWorkbenchPage() {
   const [error, setError] = useState<string | null>(null);
   const [batchStartedAt, setBatchStartedAt] = useState<number | null>(null);
   const [usedAiAssist, setUsedAiAssist] = useState(false);
+  const [sortByUncertainty, setSortByUncertainty] = useState(false);
   const [aiMeta, setAiMeta] = useState<
-    Record<string, { confidence: number; routing_tier: string }>
+    Record<
+      string,
+      { confidence: number; routing_tier: string; uncertainty_score: number }
+    >
   >({});
 
   const fetchQueue = useCallback(async (preferId?: string) => {
@@ -203,26 +207,40 @@ export default function AnnotatorWorkbenchPage() {
     try {
       const res = await suggestBatchLabels(activeDetail.id);
       const next: Record<string, string> = { ...selections };
-      const meta: Record<string, { confidence: number; routing_tier: string }> = {};
+      const meta: Record<
+        string,
+        { confidence: number; routing_tier: string; uncertainty_score: number }
+      > = {};
       let fastCount = 0;
       let reviewCount = 0;
       for (const s of res.suggestions) {
         next[s.task_item_id] = s.suggested_label;
         const conf = s.confidence ?? 85;
         const tier = s.routing_tier ?? (conf >= 90 ? "fast_track" : "human_review");
-        meta[s.task_item_id] = { confidence: conf, routing_tier: tier };
+        const uncertainty = s.uncertainty_score ?? Math.max(0, 100 - conf);
+        meta[s.task_item_id] = {
+          confidence: conf,
+          routing_tier: tier,
+          uncertainty_score: uncertainty,
+        };
         if (tier === "fast_track") fastCount += 1;
         else reviewCount += 1;
       }
       setSelections(next);
       setAiMeta(meta);
       setUsedAiAssist(true);
+      setSortByUncertainty(true);
+      setFocusedIndex(0);
+      const fewShotSuffix =
+        res.few_shot_used && res.few_shot_used > 0
+          ? ` (${res.few_shot_used} few-shot examples applied)`
+          : "";
       setAiNote(
         res.source === "gemini"
-          ? `Gemini AI routed ${fastCount} fast-track (≥90%) and ${reviewCount} for human review. Verify and submit.`
+          ? `Gemini AI routed ${fastCount} fast-track (≥90%) and ${reviewCount} for human review${fewShotSuffix}. Verify and submit.`
           : res.source === "groq"
-            ? `Groq AI fallback routed ${fastCount} fast-track (≥90%) and ${reviewCount} for human review. Verify and submit.`
-            : `AI routed ${fastCount} fast-track (≥90%) and ${reviewCount} for human review. Verify and submit.`
+            ? `Groq AI fallback routed ${fastCount} fast-track (≥90%) and ${reviewCount} for human review${fewShotSuffix}. Verify and submit.`
+            : `AI routed ${fastCount} fast-track (≥90%) and ${reviewCount} for human review${fewShotSuffix}. Verify and submit.`
       );
     } catch (err) {
       setError(
@@ -269,13 +287,22 @@ export default function AnnotatorWorkbenchPage() {
     }
   }
 
-  const totalTasks = activeDetail?.task_items.length ?? 0;
-  const completedTasks = activeDetail
-    ? activeDetail.task_items.filter((item) => Boolean(selections[item.id])).length
-    : 0;
+  const orderedTasks = activeDetail
+    ? sortByUncertainty && Object.keys(aiMeta).length > 0
+      ? [...activeDetail.task_items].sort(
+          (a, b) =>
+            (aiMeta[b.id]?.uncertainty_score ?? 0) -
+            (aiMeta[a.id]?.uncertainty_score ?? 0)
+        )
+      : activeDetail.task_items
+    : [];
+  const totalTasks = orderedTasks.length;
+  const completedTasks = orderedTasks.filter((item) =>
+    Boolean(selections[item.id])
+  ).length;
   const allLabelled = totalTasks > 0 && completedTasks === totalTasks;
   const isEditable = activeDetail?.status === "pending";
-  const currentTask = activeDetail?.task_items[focusedIndex] ?? null;
+  const currentTask = orderedTasks[focusedIndex] ?? null;
 
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-8 sm:py-8">
@@ -521,6 +548,23 @@ export default function AnnotatorWorkbenchPage() {
                     </button>
                   </div>
 
+                  {Object.keys(aiMeta).length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSortByUncertainty((prev) => !prev);
+                        setFocusedIndex(0);
+                      }}
+                      className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                        sortByUncertainty
+                          ? "border-amber-300 bg-amber-50 text-amber-800"
+                          : "border-zinc-950/10 bg-white/60 text-zinc-700 hover:bg-white"
+                      }`}
+                    >
+                      {sortByUncertainty ? "Hardest First (On)" : "Sort: Hardest First"}
+                    </button>
+                  )}
+
                   {isEditable && (
                     <>
                       <button
@@ -676,7 +720,7 @@ export default function AnnotatorWorkbenchPage() {
                     </button>
 
                     <div className="flex items-center gap-1.5">
-                      {activeDetail.task_items.map((item, idx) => {
+                      {orderedTasks.map((item, idx) => {
                         const done = Boolean(selections[item.id]);
                         const current = idx === focusedIndex;
                         return (
@@ -731,7 +775,7 @@ export default function AnnotatorWorkbenchPage() {
               ) : (
                 /* Clean List View */
                 <div className="max-h-[540px] divide-y divide-zinc-100 overflow-y-auto overscroll-contain pr-1">
-                  {activeDetail.task_items.map((item, idx) => {
+                  {orderedTasks.map((item, idx) => {
                     const picked = selections[item.id];
                     return (
                       <div key={item.id} className="flex flex-col gap-3 py-4">

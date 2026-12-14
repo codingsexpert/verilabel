@@ -38,6 +38,12 @@ from app.schemas import (
     BatchSummaryRead,
     CreditNoteRead,
 )
+from app.services.ai_engine import (
+    analyze_batch_semantics,
+    evaluate_models_on_gold,
+    evaluate_multi_model_consensus,
+    retrieve_few_shot_examples,
+)
 from app.services.ai_suggest import suggest_labels_for_batch
 from app.services.qa_gate import evaluate_batch_quality
 from app.services.webhook_dispatch import dispatch_client_webhook
@@ -174,17 +180,25 @@ def ai_suggest_batch_labels(
             detail="AI pre-labelling is only available for pending batches.",
         )
 
-    result = suggest_labels_for_batch(batch.task_items)
+    few_shot = retrieve_few_shot_examples(
+        db=db,
+        organization_id=batch.organization_id,
+        current_batch_id=batch.id,
+        items=batch.task_items,
+    )
+    result = suggest_labels_for_batch(batch.task_items, few_shot_examples=few_shot)
     return AISuggestResponse(
         batch_id=batch.id,
         source=result.source,
         model=result.model,
+        few_shot_used=result.few_shot_used,
         suggestions=[
             AISuggestItem(
                 task_item_id=item.task_item_id,
                 suggested_label=item.suggested_label,
                 confidence=item.confidence,
                 routing_tier=item.routing_tier,
+                uncertainty_score=item.uncertainty_score,
             )
             for item in result.suggestions
         ],
@@ -587,7 +601,7 @@ def check_batch_consensus(
     batch_id: UUID,
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
-    """Cross-check human labels against an independent AI pass to surface disputed items."""
+    """Cross-check human labels against Gemini + Groq jury with Cohen's Kappa."""
     batch = db.scalar(
         select(Batch)
         .options(selectinload(Batch.task_items))
@@ -606,37 +620,76 @@ def check_batch_consensus(
             "total_checked": 0,
             "agreement_count": 0,
             "consensus_pct": 0,
+            "human_gemini_agreement_pct": 0,
+            "human_groq_agreement_pct": 0,
+            "inter_model_agreement_pct": 0,
+            "human_vs_jury_kappa": 0.0,
+            "gemini_vs_groq_kappa": 0.0,
+            "models_used": {},
             "disputed_items": [],
         }
 
-    second_pass = suggest_labels_for_batch(non_gold)
-    ai_by_id = {s.task_item_id: s for s in second_pass.suggestions}
+    result = evaluate_multi_model_consensus(non_gold)
+    return {"batch_id": str(batch.id), **result}
 
-    disputed: list[dict[str, object]] = []
-    agreed = 0
-    for item in non_gold:
-        sugg = ai_by_id.get(str(item.id))
-        if sugg and sugg.suggested_label == item.submitted_label:
-            agreed += 1
-        elif sugg:
-            disputed.append(
-                {
-                    "task_item_id": str(item.id),
-                    "prompt_text": item.prompt_text,
-                    "annotator_label": item.submitted_label,
-                    "second_opinion_label": sugg.suggested_label,
-                    "confidence": sugg.confidence,
-                }
-            )
 
-    consensus_pct = round((agreed / len(non_gold)) * 100)
-    return {
-        "batch_id": str(batch.id),
-        "total_checked": len(non_gold),
-        "agreement_count": agreed,
-        "consensus_pct": consensus_pct,
-        "disputed_items": disputed,
-    }
+@router.post("/batches/{batch_id}/ai-eval")
+def run_gold_ai_eval(
+    batch_id: UUID,
+    user: AuthContext | None = Depends(require_client_role),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Benchmark Gemini vs Groq accuracy, Macro-F1, and latency on hidden Gold items."""
+    batch = db.scalar(
+        select(Batch)
+        .options(selectinload(Batch.task_items), selectinload(Batch.organization))
+        .where(Batch.id == batch_id)
+    )
+    if batch is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Batch not found.",
+        )
+    if (
+        user is not None
+        and batch.organization.owner_user_id is not None
+        and batch.organization.owner_user_id != user.user_id
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to run Gold evals on this batch.",
+        )
+    gold_items = [item for item in batch.task_items if item.is_gold]
+    return {"batch_id": str(batch.id), **evaluate_models_on_gold(gold_items)}
+
+
+@router.get("/batches/{batch_id}/semantic-audit")
+def run_semantic_audit(
+    batch_id: UUID,
+    user: AuthContext | None = Depends(require_client_role),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Detect near-duplicate tasks and Gold benchmark leakage using text embeddings."""
+    batch = db.scalar(
+        select(Batch)
+        .options(selectinload(Batch.task_items), selectinload(Batch.organization))
+        .where(Batch.id == batch_id)
+    )
+    if batch is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Batch not found.",
+        )
+    if (
+        user is not None
+        and batch.organization.owner_user_id is not None
+        and batch.organization.owner_user_id != user.user_id
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to audit this batch.",
+        )
+    return {"batch_id": str(batch.id), **analyze_batch_semantics(batch.task_items)}
 
 
 @router.get("/credit-notes", response_model=list[CreditNoteRead])

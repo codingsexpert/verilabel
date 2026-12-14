@@ -317,3 +317,62 @@ def test_ai_suggest_falls_back_to_groq_when_gemini_fails(
     assert result.suggestions[0].suggested_label == "Billing"
     assert result.suggestions[0].confidence == 94
     assert result.suggestions[0].routing_tier == "fast_track"
+
+
+def test_ai_engine_kappa_semantics_and_gold_eval(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from types import SimpleNamespace
+    from uuid import uuid4
+
+    from app.services.ai_engine import (
+        analyze_batch_semantics,
+        compute_cohens_kappa,
+    )
+    from app.config import settings
+
+    assert compute_cohens_kappa(["A", "B", "A", "B"], ["A", "B", "A", "B"]) == 1.0
+    assert compute_cohens_kappa(["A", "B", "A", "B"], ["B", "A", "B", "A"]) < 0
+
+    g1 = SimpleNamespace(
+        id=uuid4(),
+        prompt_text="Invoice double charged on my card yesterday",
+        is_gold=True,
+    )
+    t1 = SimpleNamespace(
+        id=uuid4(),
+        prompt_text="Invoice double charged on my card yesterday!",
+        is_gold=False,
+    )
+    t2 = SimpleNamespace(
+        id=uuid4(),
+        prompt_text="App crashes whenever I open microphone settings",
+        is_gold=False,
+    )
+    t3 = SimpleNamespace(
+        id=uuid4(),
+        prompt_text="App crashes whenever I open microphone settings!",
+        is_gold=False,
+    )
+    sem = analyze_batch_semantics([g1, t1, t2, t3], threshold=0.85)  # type: ignore[list-item]
+    assert sem["gold_leakage_count"] >= 1
+    assert sem["duplicate_clusters_count"] >= 1
+    assert sem["dedup_savings_pct"] > 0
+
+    monkeypatch.setattr(settings, "gemini_api_key", "")
+    monkeypatch.setattr(settings, "groq_api_key", "")
+    seed = client.post("/api/demo/seed").json()
+    org_id = seed["organization_id"]
+    batches = client.get(f"/api/batches?organization_id={org_id}").json()
+    batch_id = batches[0]["id"]
+
+    eval_res = client.post(f"/api/batches/{batch_id}/ai-eval")
+    assert eval_res.status_code == 200
+    eval_body = eval_res.json()
+    assert eval_body["gold_items_count"] >= 1
+    assert "gemini" in eval_body["models"]
+    assert "groq" in eval_body["models"]
+
+    sem_res = client.get(f"/api/batches/{batch_id}/semantic-audit")
+    assert sem_res.status_code == 200
+    assert "dedup_savings_pct" in sem_res.json()

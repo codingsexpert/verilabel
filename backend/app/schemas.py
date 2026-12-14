@@ -197,10 +197,12 @@ class AISuggestItem(BaseModel):
     suggested_label: str
     confidence: int = 85
     routing_tier: str = "human_review"
+    uncertainty_score: int = 15
 
 
 class AISuggestResponse(BaseModel):
     batch_id: UUID
     source: str
     model: str | None
+    few_shot_used: int = 0
     suggestions: list[AISuggestItem]

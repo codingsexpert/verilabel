@@ -40,6 +40,7 @@ import {
 } from "@/lib/api";
 import { BillingLedgerPanel } from "@/components/client/BillingLedgerPanel";
 import { CreateBatchModal } from "@/components/client/CreateBatchModal";
+import { AiLabPanel } from "@/components/client/AiLabPanel";
 import { DeveloperApiPanel } from "@/components/client/DeveloperApiPanel";
 import { StatusBadge } from "@/components/client/StatusBadge";
 
@@ -899,6 +900,7 @@ function ClientPortalInner() {
           hasUninvoicedVerified={hasUninvoicedVerified}
         />
         {org && <DeveloperApiPanel organizationId={org.id} />}
+        {org && <AiLabPanel batches={batches} />}
       </div>
       </div>
 
