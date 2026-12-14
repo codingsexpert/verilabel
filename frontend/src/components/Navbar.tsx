@@ -31,8 +31,8 @@ const NAV_ITEMS: Array<{
 }> = [
   {
     href: "/",
-    label: "Overview",
-    summary: "Interactive Gold QA Simulator & platform architecture.",
+    label: "Platform",
+    summary: "Interactive Gold QA Simulator & billing architecture.",
     sublinks: [
       { label: "Live QA Simulator", desc: "Test pass vs $0 block billing", href: "/" },
       { label: "Sign in / Switch Role", desc: "Google, Phone OTP, or Dev login", href: "/login" },
