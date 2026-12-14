@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import AuthContext, require_client_role
+from app.auth import AuthContext, get_optional_user, require_client_role
 from app.config import settings
 from app.db import get_db
 from app.models import Organization
@@ -15,11 +15,15 @@ router = APIRouter(prefix="/api", tags=["organizations"])
 
 
 @router.get("/orgs", response_model=list[OrganizationRead])
-def list_organizations(db: Session = Depends(get_db)) -> list[Organization]:
-    """List all AI lab client organizations."""
-    return list(
-        db.scalars(select(Organization).order_by(Organization.created_at.asc())).all()
-    )
+def list_organizations(
+    user: AuthContext | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> list[Organization]:
+    """List AI lab client organizations scoped to the authenticated user."""
+    stmt = select(Organization).order_by(Organization.created_at.asc())
+    if user is not None and user.role != "admin" and user.organization_id is not None:
+        stmt = stmt.where(Organization.id == user.organization_id)
+    return list(db.scalars(stmt).all())
 
 
 @router.post("/orgs", response_model=OrganizationRead, status_code=status.HTTP_201_CREATED)
@@ -50,8 +54,22 @@ def create_organization(
 
 
 @router.get("/orgs/{org_id}", response_model=OrganizationRead)
-def get_organization(org_id: UUID, db: Session = Depends(get_db)) -> Organization:
+def get_organization(
+    org_id: UUID,
+    user: AuthContext | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> Organization:
     """Retrieve a single client organization by ID."""
+    if (
+        user is not None
+        and user.role == "client"
+        and user.organization_id is not None
+        and user.organization_id != org_id
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have access to this workspace.",
+        )
     org = db.get(Organization, org_id)
     if org is None:
         raise HTTPException(

@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
@@ -20,6 +20,7 @@ import {
 import {
   createOrganization,
   exportBatchUrl,
+  fetchAuthMe,
   fetchBatchClient,
   fetchBatches,
   fetchBillingSummary,
@@ -49,6 +50,7 @@ const TASK_TYPE_LABELS: Record<string, string> = {
 };
 
 function ClientPortalInner() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const checkoutParam = searchParams.get("checkout");
   const sessionIdParam = searchParams.get("session_id");
@@ -131,6 +133,12 @@ function ClientPortalInner() {
   useEffect(() => {
     let active = true;
     async function init() {
+      const me = await fetchAuthMe();
+      if (!active) return;
+      if (!me.authenticated && me.auth_enforced) {
+        router.replace("/login");
+        return;
+      }
       if (checkoutParam === "success" && sessionIdParam) {
         try {
           await syncStripeSession(sessionIdParam);
@@ -163,7 +171,7 @@ function ClientPortalInner() {
     return () => {
       active = false;
     };
-  }, [checkoutParam, sessionIdParam, loadWorkspace]);
+  }, [checkoutParam, sessionIdParam, loadWorkspace, router]);
 
   async function handleCheckout() {
     if (!org) return;
@@ -351,7 +359,7 @@ function ClientPortalInner() {
           </div>
           <p className="mt-1 text-[13px] text-zinc-500">
             {org
-              ? `${org.email} · $0.50 per verified label · Pay $0 if quality fails`
+              ? "$0.50 per verified label · Pay $0 if quality fails"
               : "Loading workspace..."}
           </p>
         </div>
@@ -493,9 +501,8 @@ function ClientPortalInner() {
           {org.subscription_status !== "active" ? (
             <>
               <span>
-                <strong>Step 1:</strong> Connect a test card (
-                <code className="font-mono text-xs">4242 4242 4242 4242</code>)
-                to activate live Stripe billing, or jump straight to labelling.
+                <strong>Step 1:</strong> Connect your billing card to activate
+                live metering, or jump straight to labelling.
               </span>
               <Link
                 href="/workbench"

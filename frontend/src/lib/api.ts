@@ -480,8 +480,16 @@ export interface AuthSessionInfo {
   organization_id?: string | null;
 }
 
-export function fetchAuthMe(): Promise<AuthSessionInfo> {
-  return apiRequest("/api/auth/me");
+export async function fetchAuthMe(): Promise<AuthSessionInfo> {
+  try {
+    return await apiRequest<AuthSessionInfo>("/api/auth/me");
+  } catch {
+    return {
+      authenticated: false,
+      auth_enforced: true,
+      role: "anonymous",
+    };
+  }
 }
 
 export async function devLogin(

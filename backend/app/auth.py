@@ -153,8 +153,32 @@ def _upsert_user_from_claims(
 
     resolved_org_id = org_id
     if resolved_org_id is None and default_role == "client":
-        first_org = db.scalar(select(Organization).order_by(Organization.created_at.asc()))
-        resolved_org_id = first_org.id if first_org else None
+        ws_email = normalized_email or (
+            f"{normalized_phone}@phone.verilabel.ai" if normalized_phone else None
+        )
+        if ws_email:
+            existing_org = db.scalar(
+                select(Organization).where(Organization.email == ws_email)
+            )
+            if existing_org is not None:
+                resolved_org_id = existing_org.id
+            else:
+                ws_name = (
+                    f"{ws_email.split('@')[0].replace('.', ' ').title()} Workspace"
+                    if normalized_email
+                    else f"Workspace {normalized_phone[-4:]}"
+                )
+                new_org = Organization(
+                    name=ws_name[:200],
+                    email=ws_email,
+                    country="US",
+                )
+                db.add(new_org)
+                db.flush()
+                resolved_org_id = new_org.id
+        else:
+            first_org = db.scalar(select(Organization).order_by(Organization.created_at.asc()))
+            resolved_org_id = first_org.id if first_org else None
 
     user = UserAccount(
         supabase_uid=supabase_uid,

@@ -107,10 +107,26 @@ export default function LoginPage() {
     }
   }
 
+  function normalizePhoneE164(raw: string): string {
+    const stripped = raw.replace(/[\s\-()]/g, "");
+    if (/^\d{10}$/.test(stripped)) return `+91${stripped}`;
+    if (!stripped.startsWith("+") && /^\d{11,15}$/.test(stripped)) {
+      return `+${stripped}`;
+    }
+    return stripped;
+  }
+
   async function handleSendOtp(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setNotice(null);
+    const formattedPhone = normalizePhoneE164(phone.trim());
+    if (!/^\+\d{10,15}$/.test(formattedPhone)) {
+      setError("Enter a valid mobile number with country code (e.g. +919876543210).");
+      return;
+    }
+    setPhone(formattedPhone);
+
     const sb = getSupabaseClient();
     if (!sb) {
       setError("Supabase URL or Publishable Key is not configured.");
@@ -118,26 +134,38 @@ export default function LoginPage() {
     }
     setBusy(true);
     const { error: otpErr } = await sb.auth.signInWithOtp({
-      phone: phone.trim(),
+      phone: formattedPhone,
       options: { data: { role } },
     });
     setBusy(false);
     if (otpErr) {
-      setError(otpErr.message);
+      const msg = otpErr.message || "";
+      if (
+        msg.toLowerCase().includes("unsupported phone provider") ||
+        msg.toLowerCase().includes("phone") && msg.toLowerCase().includes("disabled")
+      ) {
+        setError(
+          "Phone OTP is disabled in Supabase (no SMS provider configured). Enable Phone + Twilio/SMS in Supabase Dashboard → Authentication → Providers → Phone, or use Continue with Google."
+        );
+      } else {
+        setError(msg);
+      }
       return;
     }
     setOtpSent(true);
-    setNotice(`OTP sent to ${phone.trim()}. Enter the 6-digit code below.`);
+    setNotice(`OTP sent to ${formattedPhone}. Enter the 6-digit code below.`);
   }
 
   async function handleVerifyOtp(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    const formattedPhone = normalizePhoneE164(phone.trim());
     const sb = getSupabaseClient();
     if (!sb) return;
     setBusy(true);
+    window.localStorage.setItem(PENDING_ROLE_KEY, role);
     const { data, error: verifyErr } = await sb.auth.verifyOtp({
-      phone: phone.trim(),
+      phone: formattedPhone,
       token: otp.trim(),
       type: "sms",
     });
@@ -148,7 +176,8 @@ export default function LoginPage() {
     }
     if (data.session?.access_token) {
       setAuthToken(data.session.access_token);
-      router.push(role === "annotator" ? "/workbench" : "/client");
+      window.localStorage.removeItem(PENDING_ROLE_KEY);
+      router.replace(role === "annotator" ? "/workbench" : "/client");
       router.refresh();
     }
   }
@@ -321,30 +350,32 @@ export default function LoginPage() {
             </form>
 
             {/* Local Dev Quick Switcher */}
-            <form
-              onSubmit={handleDevSignIn}
-              className="mt-5 flex flex-col gap-2.5 border-t border-zinc-100 pt-4"
-            >
-              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-                Dev Role Login (Local)
-              </p>
-              <div className="flex gap-2">
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs text-zinc-950 focus:border-zinc-950 focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="taste-btn shrink-0 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-100 disabled:opacity-50"
-                >
-                  Dev Sign In
-                </button>
-              </div>
-            </form>
+            {session?.auth_enforced === false && (
+              <form
+                onSubmit={handleDevSignIn}
+                className="mt-5 flex flex-col gap-2.5 border-t border-white/60 pt-4"
+              >
+                <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                  Dev Role Login (Local)
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="min-w-0 flex-1 rounded-lg border border-white/70 bg-white/55 px-3 py-1.5 text-xs text-zinc-950 focus:border-indigo-500 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="taste-btn liquid-glass-pill shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-white/80 disabled:opacity-50"
+                  >
+                    Dev Sign In
+                  </button>
+                </div>
+              </form>
+            )}
           </>
         )}
       </div>

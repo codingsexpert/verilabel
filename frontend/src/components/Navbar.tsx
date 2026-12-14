@@ -60,6 +60,22 @@ const NAV_ITEMS: Array<{
   },
 ];
 
+function maskIdentity(
+  email?: string | null,
+  phone?: string | null,
+  role?: string
+): string {
+  if (email && email.includes("@")) {
+    const [local, domain] = email.split("@");
+    const prefix = local.slice(0, 2);
+    return `${prefix}***@${domain}`;
+  }
+  if (phone && phone.length >= 4) {
+    return `${phone.slice(0, 3)}••••${phone.slice(-4)}`;
+  }
+  return role || "Account";
+}
+
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -232,7 +248,7 @@ export function Navbar() {
                   <User className="h-3 w-3" />
                 </span>
                 <span className="max-w-[130px] truncate">
-                  {auth.email || auth.phone || auth.role}
+                  {maskIdentity(auth.email, auth.phone, auth.role)}
                 </span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 text-zinc-500 transition-transform duration-150 ${
@@ -249,7 +265,7 @@ export function Navbar() {
                 >
                   <div className="border-b border-white/60 px-2.5 py-2">
                     <p className="truncate text-xs font-semibold text-zinc-950">
-                      {auth.email || auth.phone}
+                      {maskIdentity(auth.email, auth.phone, auth.role)}
                     </p>
                     <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] capitalize text-indigo-700">
                       <Sparkles className="h-3 w-3" />

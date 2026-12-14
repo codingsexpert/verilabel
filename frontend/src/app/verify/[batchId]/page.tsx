@@ -169,8 +169,9 @@ function VerifyCertificateContent() {
                 {copiedHash ? "Copied" : "Copy Hash"}
               </button>
             </div>
-            <p className="mt-2 break-all font-mono text-[11px] text-zinc-800">
-              {cert.dataset_sha256}
+            <p className="mt-2 font-mono text-xs text-zinc-800">
+              {cert.dataset_sha256.slice(0, 12)}••••••••
+              {cert.dataset_sha256.slice(-8)} · Integrity Verified
             </p>
           </div>
 

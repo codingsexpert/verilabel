@@ -54,11 +54,19 @@ router = APIRouter(prefix="/api", tags=["batches"])
 @router.get("/batches", response_model=list[BatchSummaryRead])
 def list_batches(
     organization_id: UUID | None = Query(default=None),
+    user: AuthContext | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> list[Batch]:
-    """List labelling batches, optionally filtered by client organization."""
+    """List labelling batches, scoped to the authenticated client's organization."""
     stmt = select(Batch).order_by(Batch.created_at.desc())
-    if organization_id is not None:
+    if user is not None and user.role == "client" and user.organization_id is not None:
+        if organization_id is not None and organization_id != user.organization_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have access to this workspace's batches.",
+            )
+        stmt = stmt.where(Batch.organization_id == user.organization_id)
+    elif organization_id is not None:
         stmt = stmt.where(Batch.organization_id == organization_id)
     return list(db.scalars(stmt).all())
 
