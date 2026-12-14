@@ -4,11 +4,14 @@ import { useState } from "react";
 import {
   Activity,
   AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
   Cpu,
   GitCompare,
   Layers,
   Play,
   Sparkles,
+  Trophy,
 } from "lucide-react";
 
 import {
@@ -25,6 +28,14 @@ interface AiLabPanelProps {
   batches: BatchSummary[];
 }
 
+function kappaLabel(k: number): string {
+  if (k >= 0.81) return "Almost Perfect";
+  if (k >= 0.61) return "Substantial";
+  if (k >= 0.41) return "Moderate";
+  if (k >= 0.21) return "Fair";
+  return "Slight";
+}
+
 export function AiLabPanel({ batches }: AiLabPanelProps) {
   const [selectedBatchId, setSelectedBatchId] = useState<string>(
     batches[0]?.id ?? ""
@@ -39,10 +50,9 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
     null
   );
 
-  const activeBatchId =
-    batches.some((b) => b.id === selectedBatchId)
-      ? selectedBatchId
-      : batches[0]?.id ?? "";
+  const activeBatchId = batches.some((b) => b.id === selectedBatchId)
+    ? selectedBatchId
+    : batches[0]?.id ?? "";
 
   async function handleRun() {
     if (!activeBatchId) return;
@@ -70,56 +80,72 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
 
   if (batches.length === 0) return null;
 
+  const hasResult =
+    (tab === "eval" && Boolean(aiEval)) ||
+    (tab === "consensus" && Boolean(consensus)) ||
+    (tab === "semantic" && Boolean(semantic));
+
   return (
     <section className="glass-card rounded-2xl p-5">
-      <div className="flex items-center justify-between border-b border-white/60 pb-3.5">
-        <div className="flex items-center gap-2">
-          <Cpu className="h-4 w-4 text-zinc-700" />
-          <h2 className="text-sm font-semibold tracking-tight text-zinc-950">
-            AI Engineering Lab
-          </h2>
+      <div className="flex items-center justify-between border-b border-zinc-950/8 pb-3.5">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-zinc-950 text-white shadow-2xs">
+            <Cpu className="h-4 w-4" />
+          </div>
+          <div>
+            <h2 className="text-sm font-semibold tracking-tight text-zinc-950">
+              AI Engineering Lab
+            </h2>
+            <p className="text-[11px] text-zinc-500">
+              Model Evals · Cohen&apos;s Kappa · Embeddings
+            </p>
+          </div>
         </div>
-        <span className="font-mono text-[11px] text-zinc-500">
-          Evals · Kappa · Embeddings
-        </span>
       </div>
 
-      <div className="mt-3.5 flex flex-wrap items-center gap-2">
-        <select
-          value={activeBatchId}
-          onChange={(e) => {
-            setSelectedBatchId(e.target.value);
-            setConsensus(null);
-            setAiEval(null);
-            setSemantic(null);
-          }}
-          className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:border-zinc-900 focus:outline-none"
-        >
-          {batches.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.title} ({b.total_items} items)
-            </option>
-          ))}
-        </select>
+      <div className="mt-3.5 flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
+          <select
+            value={activeBatchId}
+            onChange={(e) => {
+              setSelectedBatchId(e.target.value);
+              setConsensus(null);
+              setAiEval(null);
+              setSemantic(null);
+              setError(null);
+            }}
+            className="w-full appearance-none truncate rounded-xl border border-zinc-950/12 bg-white/90 py-2 pr-8 pl-3 text-xs font-medium text-zinc-900 shadow-2xs transition-colors focus:border-zinc-900 focus:outline-none"
+          >
+            {batches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.title} ({b.total_items} items)
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+        </div>
 
         <button
           type="button"
           onClick={handleRun}
           disabled={busy || !activeBatchId}
-          className="taste-btn inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-zinc-950 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
+          className="taste-btn vl-btn-primary inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold shadow-2xs disabled:opacity-50"
         >
-          <Play className="h-3 w-3" />
+          <Play className="h-3 w-3 fill-current" />
           {busy ? "Running..." : "Run"}
         </button>
       </div>
 
-      <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-zinc-100/80 p-1 text-[11px] font-medium">
+      <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl border border-zinc-950/8 bg-zinc-100/75 p-1 text-[11px] font-medium">
         <button
           type="button"
-          onClick={() => setTab("eval")}
-          className={`flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 transition-colors ${
+          onClick={() => {
+            setTab("eval");
+            setError(null);
+          }}
+          className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 transition-all ${
             tab === "eval"
-              ? "bg-white text-zinc-950 shadow-2xs"
+              ? "bg-white text-zinc-950 shadow-xs"
               : "text-zinc-600 hover:text-zinc-950"
           }`}
         >
@@ -128,10 +154,13 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
         </button>
         <button
           type="button"
-          onClick={() => setTab("consensus")}
-          className={`flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 transition-colors ${
+          onClick={() => {
+            setTab("consensus");
+            setError(null);
+          }}
+          className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 transition-all ${
             tab === "consensus"
-              ? "bg-white text-zinc-950 shadow-2xs"
+              ? "bg-white text-zinc-950 shadow-xs"
               : "text-zinc-600 hover:text-zinc-950"
           }`}
         >
@@ -140,10 +169,13 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
         </button>
         <button
           type="button"
-          onClick={() => setTab("semantic")}
-          className={`flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 transition-colors ${
+          onClick={() => {
+            setTab("semantic");
+            setError(null);
+          }}
+          className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 transition-all ${
             tab === "semantic"
-              ? "bg-white text-zinc-950 shadow-2xs"
+              ? "bg-white text-zinc-950 shadow-xs"
               : "text-zinc-600 hover:text-zinc-950"
           }`}
         >
@@ -153,41 +185,66 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
       </div>
 
       {error && (
-        <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">
-          {error}
-        </p>
+        <div className="mt-3 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {!hasResult && !error && (
+        <div className="mt-3.5 rounded-xl border border-dashed border-zinc-950/12 bg-white/55 px-3.5 py-3 text-xs text-zinc-600">
+          {tab === "eval" &&
+            "Benchmark Gemini vs Groq on hidden Gold items for Accuracy, Macro-F1, and Latency."}
+          {tab === "consensus" &&
+            "Cross-check human labels against Gemini + Groq jury and compute Cohen's Kappa (κ)."}
+          {tab === "semantic" &&
+            "Scan task embeddings for near-duplicate clusters and Gold benchmark leakage."}
+        </div>
       )}
 
       {tab === "eval" && aiEval && (
         <div className="mt-3.5 space-y-2.5 text-xs">
           <div className="flex items-center justify-between text-[11px] text-zinc-600">
-            <span>{aiEval.gold_items_count} Gold benchmarks tested</span>
-            <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
-              Winner: {aiEval.winner.toUpperCase()}
+            <span>{aiEval.gold_items_count} Gold benchmarks evaluated</span>
+            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">
+              <Trophy className="h-3 w-3" />
+              {aiEval.winner.toUpperCase()}
             </span>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             {(["gemini", "groq"] as const).map((key) => {
               const m = aiEval.models[key];
               if (!m) return null;
+              const isWinner = aiEval.winner === key;
               return (
                 <div
                   key={key}
-                  className="rounded-xl border border-zinc-200/80 bg-white/80 p-2.5"
+                  className={`rounded-xl border p-3 transition-colors ${
+                    isWinner
+                      ? "border-emerald-300 bg-emerald-50/40"
+                      : "border-zinc-200/90 bg-white/85"
+                  }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold capitalize text-zinc-900">
+                    <span className="font-semibold capitalize text-zinc-950">
                       {key}
                     </span>
-                    <span className="font-mono text-[10px] text-zinc-500">
+                    <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-600">
                       {m.latency_ms}ms
                     </span>
                   </div>
-                  <p className="mt-1 font-mono text-base font-semibold text-zinc-950">
+                  <p className="mt-1.5 font-mono text-lg font-bold text-zinc-950 tabular-nums">
                     {m.gold_accuracy_pct}%
                   </p>
-                  <p className="text-[11px] text-zinc-500">
-                    Macro-F1: {m.macro_f1} · {m.source}
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200">
+                    <div
+                      className="h-full rounded-full bg-emerald-600 transition-all"
+                      style={{ width: `${Math.min(100, m.gold_accuracy_pct)}%` }}
+                    />
+                  </div>
+                  <p className="mt-1.5 text-[11px] text-zinc-500">
+                    F1: <strong className="text-zinc-800">{m.macro_f1}</strong> ·{" "}
+                    {m.source}
                   </p>
                 </div>
               );
@@ -199,28 +256,40 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
       {tab === "consensus" && consensus && (
         <div className="mt-3.5 space-y-2.5 text-xs">
           {consensus.total_checked === 0 ? (
-            <p className="rounded-lg bg-zinc-50 px-3 py-2 text-zinc-600">
+            <p className="rounded-xl bg-zinc-50 px-3 py-2.5 text-zinc-600">
               Batch has no submitted labels yet. Submit labels on Workbench first.
             </p>
           ) : (
             <>
               <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-xl border border-zinc-200/80 bg-white/80 p-2">
-                  <p className="text-[10px] text-zinc-500">3-Way Agree</p>
-                  <p className="font-mono text-sm font-semibold text-zinc-950">
+                <div className="rounded-xl border border-zinc-200/90 bg-white/85 p-2.5">
+                  <p className="text-[10px] font-medium text-zinc-500">
+                    3-Way Agree
+                  </p>
+                  <p className="mt-0.5 font-mono text-base font-bold text-zinc-950">
                     {consensus.consensus_pct}%
                   </p>
                 </div>
-                <div className="rounded-xl border border-zinc-200/80 bg-white/80 p-2">
-                  <p className="text-[10px] text-zinc-500">Human-Jury κ</p>
-                  <p className="font-mono text-sm font-semibold text-zinc-950">
+                <div className="rounded-xl border border-zinc-200/90 bg-white/85 p-2.5">
+                  <p className="text-[10px] font-medium text-zinc-500">
+                    Human-Jury κ
+                  </p>
+                  <p className="mt-0.5 font-mono text-base font-bold text-zinc-950">
                     {consensus.human_vs_jury_kappa ?? 0}
                   </p>
+                  <p className="text-[10px] text-emerald-700">
+                    {kappaLabel(consensus.human_vs_jury_kappa ?? 0)}
+                  </p>
                 </div>
-                <div className="rounded-xl border border-zinc-200/80 bg-white/80 p-2">
-                  <p className="text-[10px] text-zinc-500">Model-Model κ</p>
-                  <p className="font-mono text-sm font-semibold text-zinc-950">
+                <div className="rounded-xl border border-zinc-200/90 bg-white/85 p-2.5">
+                  <p className="text-[10px] font-medium text-zinc-500">
+                    Model-Model κ
+                  </p>
+                  <p className="mt-0.5 font-mono text-base font-bold text-zinc-950">
                     {consensus.gemini_vs_groq_kappa ?? 0}
+                  </p>
+                  <p className="text-[10px] text-zinc-500">
+                    {kappaLabel(consensus.gemini_vs_groq_kappa ?? 0)}
                   </p>
                 </div>
               </div>
@@ -229,7 +298,7 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
                   {consensus.disputed_items.slice(0, 4).map((d) => (
                     <div
                       key={d.task_item_id}
-                      className="rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-1.5 text-[11px]"
+                      className="rounded-xl border border-amber-200 bg-amber-50/75 px-3 py-2 text-[11px]"
                     >
                       <p className="truncate font-medium text-zinc-900">
                         {d.prompt_text}
@@ -243,7 +312,7 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
                   ))}
                 </div>
               ) : (
-                <p className="flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-emerald-700">
+                <p className="flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-emerald-700">
                   <Activity className="h-3.5 w-3.5" />
                   Unanimous agreement across Human, Gemini, and Groq.
                 </p>
@@ -256,22 +325,24 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
       {tab === "semantic" && semantic && (
         <div className="mt-3.5 space-y-2.5 text-xs">
           <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-xl border border-zinc-200/80 bg-white/80 p-2">
-              <p className="text-[10px] text-zinc-500">Unique Clusters</p>
-              <p className="font-mono text-sm font-semibold text-zinc-950">
+            <div className="rounded-xl border border-zinc-200/90 bg-white/85 p-2.5">
+              <p className="text-[10px] font-medium text-zinc-500">Clusters</p>
+              <p className="mt-0.5 font-mono text-base font-bold text-zinc-950">
                 {semantic.unique_clusters_count}/{semantic.total_non_gold}
               </p>
             </div>
-            <div className="rounded-xl border border-zinc-200/80 bg-white/80 p-2">
-              <p className="text-[10px] text-zinc-500">Dedup Savings</p>
-              <p className="font-mono text-sm font-semibold text-emerald-700">
+            <div className="rounded-xl border border-zinc-200/90 bg-white/85 p-2.5">
+              <p className="text-[10px] font-medium text-zinc-500">
+                Dedup Savings
+              </p>
+              <p className="mt-0.5 font-mono text-base font-bold text-emerald-700">
                 {semantic.dedup_savings_pct}%
               </p>
             </div>
-            <div className="rounded-xl border border-zinc-200/80 bg-white/80 p-2">
-              <p className="text-[10px] text-zinc-500">Gold Leakage</p>
+            <div className="rounded-xl border border-zinc-200/90 bg-white/85 p-2.5">
+              <p className="text-[10px] font-medium text-zinc-500">Gold Leak</p>
               <p
-                className={`font-mono text-sm font-semibold ${
+                className={`mt-0.5 font-mono text-base font-bold ${
                   semantic.gold_leakage_count > 0
                     ? "text-rose-600"
                     : "text-zinc-950"
@@ -282,8 +353,8 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
             </div>
           </div>
 
-          {semantic.gold_leakage.length > 0 && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-[11px] text-rose-800">
+          {semantic.gold_leakage.length > 0 ? (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-800">
               <p className="flex items-center gap-1 font-semibold">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Gold benchmark leakage detected
@@ -293,12 +364,19 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
                 {semantic.gold_leakage[0].similarity})
               </p>
             </div>
+          ) : (
+            <p className="flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-[11px] text-emerald-700">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Zero Gold leakage detected across scanned tasks.
+            </p>
           )}
 
           {semantic.duplicate_pairs.length > 0 && (
-            <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-2 text-[11px] text-zinc-700">
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-[11px] text-zinc-700">
               Near-duplicate pair (sim {semantic.duplicate_pairs[0].similarity}):{" "}
-              <span className="italic">{semantic.duplicate_pairs[0].prompt_a}</span>
+              <span className="italic">
+                {semantic.duplicate_pairs[0].prompt_a}
+              </span>
             </div>
           )}
         </div>

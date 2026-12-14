@@ -60,10 +60,10 @@ def analyze_batch_semantics(
     items: list[TaskItem], threshold: float = 0.86
 ) -> dict[str, Any]:
     """Detect near-duplicate task clusters and Gold benchmark leakage via embeddings."""
-    non_gold = [i for i in items if not i.is_gold]
-    gold = [i for i in items if i.is_gold]
+    non_gold = [i for i in items if not i.is_gold][:350]
+    gold = [i for i in items if i.is_gold][:100]
 
-    vecs = {str(i.id): _text_vector(i.prompt_text) for i in items}
+    vecs = {str(i.id): _text_vector(i.prompt_text) for i in [*non_gold, *gold]}
 
     # Union-Find for near-duplicate clusters among non-gold items
     parent = {str(i.id): str(i.id) for i in non_gold}
@@ -253,8 +253,9 @@ def _run_provider_pass(
 
 def evaluate_multi_model_consensus(non_gold: list[TaskItem]) -> dict[str, Any]:
     """Cross-check human labels against both Gemini and Groq with Cohen's Kappa."""
-    gemini_map, gemini_src, _ = _run_provider_pass("gemini", non_gold)
-    groq_map, groq_src, _ = _run_provider_pass("groq", non_gold)
+    sample = non_gold[:60]
+    gemini_map, gemini_src, _ = _run_provider_pass("gemini", sample)
+    groq_map, groq_src, _ = _run_provider_pass("groq", sample)
 
     human_labels: list[str] = []
     gemini_labels: list[str] = []
@@ -267,7 +268,7 @@ def evaluate_multi_model_consensus(non_gold: list[TaskItem]) -> dict[str, Any]:
     human_groq_agree = 0
     inter_model_agree = 0
 
-    for item in non_gold:
+    for item in sample:
         tid = str(item.id)
         h_lbl = str(item.submitted_label)
         g_lbl, g_conf = gemini_map[tid]
@@ -308,7 +309,7 @@ def evaluate_multi_model_consensus(non_gold: list[TaskItem]) -> dict[str, Any]:
                 }
             )
 
-    n = len(non_gold)
+    n = len(sample)
     return {
         "total_checked": n,
         "agreement_count": agreed,
@@ -345,7 +346,7 @@ def _macro_f1(y_true: list[str], y_pred: list[str]) -> float:
 
 def evaluate_models_on_gold(gold_items: list[TaskItem]) -> dict[str, Any]:
     """Benchmark Gemini vs Groq on hidden Gold items (accuracy, Macro-F1, latency)."""
-    valid_gold = [g for g in gold_items if g.expected_label]
+    valid_gold = [g for g in gold_items if g.expected_label][:40]
     if not valid_gold:
         return {
             "gold_items_count": 0,

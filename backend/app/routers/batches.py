@@ -633,16 +633,13 @@ def check_batch_consensus(
     return {"batch_id": str(batch.id), **result}
 
 
-@router.post("/batches/{batch_id}/ai-eval")
-def run_gold_ai_eval(
-    batch_id: UUID,
-    user: AuthContext | None = Depends(require_client_role),
-    db: Session = Depends(get_db),
-) -> dict[str, object]:
-    """Benchmark Gemini vs Groq accuracy, Macro-F1, and latency on hidden Gold items."""
+def _load_authorized_batch(
+    db: Session, batch_id: UUID, user: AuthContext | None
+) -> Batch:
+    """Load a batch with task items and verify client workspace ownership."""
     batch = db.scalar(
         select(Batch)
-        .options(selectinload(Batch.task_items), selectinload(Batch.organization))
+        .options(selectinload(Batch.task_items))
         .where(Batch.id == batch_id)
     )
     if batch is None:
@@ -652,13 +649,25 @@ def run_gold_ai_eval(
         )
     if (
         user is not None
-        and batch.organization.owner_user_id is not None
-        and batch.organization.owner_user_id != user.user_id
+        and user.role == "client"
+        and user.organization_id is not None
+        and batch.organization_id != user.organization_id
     ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized to run Gold evals on this batch.",
+            detail="Not authorized to access this batch.",
         )
+    return batch
+
+
+@router.post("/batches/{batch_id}/ai-eval")
+def run_gold_ai_eval(
+    batch_id: UUID,
+    user: AuthContext | None = Depends(require_client_role),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Benchmark Gemini vs Groq accuracy, Macro-F1, and latency on hidden Gold items."""
+    batch = _load_authorized_batch(db, batch_id, user)
     gold_items = [item for item in batch.task_items if item.is_gold]
     return {"batch_id": str(batch.id), **evaluate_models_on_gold(gold_items)}
 
@@ -670,25 +679,7 @@ def run_semantic_audit(
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     """Detect near-duplicate tasks and Gold benchmark leakage using text embeddings."""
-    batch = db.scalar(
-        select(Batch)
-        .options(selectinload(Batch.task_items), selectinload(Batch.organization))
-        .where(Batch.id == batch_id)
-    )
-    if batch is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Batch not found.",
-        )
-    if (
-        user is not None
-        and batch.organization.owner_user_id is not None
-        and batch.organization.owner_user_id != user.user_id
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized to audit this batch.",
-        )
+    batch = _load_authorized_batch(db, batch_id, user)
     return {"batch_id": str(batch.id), **analyze_batch_semantics(batch.task_items)}
 
 
