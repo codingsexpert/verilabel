@@ -209,8 +209,8 @@ export function Navbar() {
         <div className="flex shrink-0 items-center gap-2 text-xs">
           <ThemeToggle />
           <a
-            href="/VeriLabel_Hackathon_Deck.pptx"
-            download="VeriLabel_Hackathon_Deck.pptx"
+            href="/VeriLabel_Product_Deck.pptx"
+            download="VeriLabel_Product_Deck.pptx"
             title="Download VeriLabel Pitch Deck (.pptx)"
             className="group hidden h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-zinc-950/10 bg-white/90 px-3 font-medium text-zinc-800 shadow-2xs transition-colors duration-150 hover:bg-white hover:text-zinc-950 sm:inline-flex"
           >

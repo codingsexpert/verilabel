@@ -159,8 +159,8 @@ export function Footer() {
               <ul className="mt-2.5 space-y-1.5 text-[11px] text-zinc-600 sm:mt-3 sm:space-y-2 sm:text-[12px]">
                 <li>
                   <a
-                    href="/VeriLabel_Hackathon_Deck.pptx"
-                    download="VeriLabel_Hackathon_Deck.pptx"
+                    href="/VeriLabel_Product_Deck.pptx"
+                    download="VeriLabel_Product_Deck.pptx"
                     className="inline-flex max-w-full items-center gap-1 truncate transition-colors hover:text-zinc-950"
                   >
                     <Download className="h-3 w-3 shrink-0 text-zinc-500" />

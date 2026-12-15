@@ -42,8 +42,8 @@ export default function Home() {
               Team Workbench
             </Link>
             <a
-              href="/VeriLabel_Hackathon_Deck.pptx"
-              download="VeriLabel_Hackathon_Deck.pptx"
+              href="/VeriLabel_Product_Deck.pptx"
+              download="VeriLabel_Product_Deck.pptx"
               className="taste-btn inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-950"
             >
               <Download className="h-4 w-4" />
