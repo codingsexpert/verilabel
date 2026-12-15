@@ -1,5 +1,16 @@
 # VeriLabel — Quality-Gated AI Data Labelling & Metered Billing
 
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Stripe](https://img.shields.io/badge/Stripe-Billing_Meters-635BFF?style=flat-square&logo=stripe&logoColor=white)
+![Gemini](https://img.shields.io/badge/Google_Gemini-Flash_Lite-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
+![Groq](https://img.shields.io/badge/Groq-Fallback_LLM-F55036?style=flat-square)
+![Vercel](https://img.shields.io/badge/Vercel-Deployed-000000?style=flat-square&logo=vercel&logoColor=white)
+
 VeriLabel is a B2B human-in-the-loop (HITL) AI data labelling platform that **verifies label quality against hidden Gold benchmarks before Stripe bills a cent**.
 
 ```mermaid
