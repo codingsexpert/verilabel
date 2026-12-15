@@ -92,6 +92,9 @@ export default function LoginPage() {
           }
         } else {
           const { data } = await sb.auth.getSession();
+          if (window.location.hash || window.location.search) {
+            window.history.replaceState({}, "", "/login");
+          }
           if (data.session?.access_token) {
             setAuthToken(data.session.access_token);
             const pendingRole = window.localStorage.getItem(PENDING_ROLE_KEY);
@@ -132,6 +135,9 @@ export default function LoginPage() {
         sbSession?.access_token
       ) {
         setAuthToken(sbSession.access_token);
+        if (window.location.hash || window.location.search) {
+          window.history.replaceState({}, "", "/login");
+        }
         const pendingRole = window.localStorage.getItem(PENDING_ROLE_KEY);
         window.localStorage.removeItem(PENDING_ROLE_KEY);
         const dest = pendingRole === "annotator" ? "/workbench" : "/client";
