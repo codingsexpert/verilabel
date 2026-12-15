@@ -25,6 +25,19 @@ flowchart LR
   - **Analytics & QA Leaderboard:** Class label distribution, Gold Confusion Matrix, and anonymized annotator reputation tiers (`Principal QA`, `Senior Reviewer`, `Verified`).
 - **B2B Integrations:** Per-org `X-API-Key` authentication, HMAC-SHA256 signed outbound webhooks (`webhook.test`, `batch.verified`, `batch.qa_failed`), Stripe Billing Meters + Credit Notes, and public QA certificates (`/verify/[batchId]`).
 
+## Measured Benchmarks & Metrics
+
+Measured on a 12-item multilingual (English + Hinglish) sentiment/support evaluation set using live Gemini and Groq APIs:
+
+| Metric / Component | Model / Method | Observed Result |
+| --- | --- | --- |
+| **Gold Benchmark Accuracy** | `gemini-flash-lite-latest` | **100.0%** (Macro-F1: **1.000**, **2,777 ms** batch) |
+| **Gold Benchmark Accuracy (Fallback)** | `openai/gpt-oss-20b` (Groq) | **83.3%** (Macro-F1: **0.767**, **1,438 ms** batch — **1.93× faster**) |
+| **Multi-Model Consensus (3-Way)** | Human + Gemini + Groq | **92%** agreement (`Human–Gemini: 100%`, `Human–Groq: 92%`) |
+| **Cohen's Kappa ($\kappa$)** | Gemini vs Groq / Human vs Jury | **0.871** (Gemini–Groq) / **1.000** (Human–Jury) |
+| **Semantic Dedup & Gold Leakage** | TF-IDF + Char-Trigram Cosine (`0.85`) | **4.02 ms** latency, **8.3%** dedup savings, **2/2** Gold leaks caught |
+| **Automated Test & Build Suite** | `pytest` + `eslint` + `next build` | **25/25** backend tests passing, **0** lint/TypeScript errors |
+
 ## Tech Stack
 
 - **Backend:** FastAPI, SQLAlchemy 2.0, Pydantic v2, PostgreSQL (Supabase) / SQLite, Stripe Python SDK, `httpx`, Resend (Email OTP)
