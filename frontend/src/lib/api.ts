@@ -592,6 +592,18 @@ export function fetchAnnotatorLeaderboard(): Promise<{
   return apiRequest("/api/payouts/leaderboard");
 }
 
+export function testOrgWebhook(orgId: string): Promise<{
+  organization_id: string;
+  webhook_url: string;
+  event_type: string;
+  delivered: boolean;
+  message: string;
+}> {
+  return apiRequest(`/api/orgs/${orgId}/webhook/test`, {
+    method: "POST",
+  });
+}
+
 export interface AuthSessionInfo {
   authenticated: boolean;
   auth_enforced: boolean;

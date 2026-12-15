@@ -6,6 +6,7 @@ import {
   createApiKey,
   fetchApiKeys,
   revokeApiKey,
+  testOrgWebhook,
   updateOrgWebhook,
   type ApiKeySummary,
 } from "@/lib/api";
@@ -21,6 +22,11 @@ export function DeveloperApiPanel({ organizationId }: DeveloperApiPanelProps) {
   const [copied, setCopied] = useState(false);
   const [webhookUrl, setWebhookUrl] = useState("");
   const [webhookSaved, setWebhookSaved] = useState<string | null>(null);
+  const [testingWebhook, setTestingWebhook] = useState(false);
+  const [webhookTestResult, setWebhookTestResult] = useState<{
+    delivered: boolean;
+    message: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -78,6 +84,7 @@ export function DeveloperApiPanel({ organizationId }: DeveloperApiPanelProps) {
     e.preventDefault();
     setError(null);
     setWebhookSaved(null);
+    setWebhookTestResult(null);
     try {
       const res = await updateOrgWebhook(
         organizationId,
@@ -88,6 +95,20 @@ export function DeveloperApiPanel({ organizationId }: DeveloperApiPanelProps) {
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Invalid webhook URL.");
+    }
+  }
+
+  async function handleTestWebhook() {
+    setError(null);
+    setWebhookTestResult(null);
+    setTestingWebhook(true);
+    try {
+      const res = await testOrgWebhook(organizationId);
+      setWebhookTestResult({ delivered: res.delivered, message: res.message });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not test webhook.");
+    } finally {
+      setTestingWebhook(false);
     }
   }
 
@@ -201,9 +222,26 @@ export function DeveloperApiPanel({ organizationId }: DeveloperApiPanelProps) {
           >
             Save
           </button>
+          <button
+            type="button"
+            onClick={handleTestWebhook}
+            disabled={testingWebhook || !webhookUrl.trim()}
+            className="taste-btn shrink-0 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-45"
+          >
+            {testingWebhook ? "Pinging..." : "Test"}
+          </button>
         </div>
         {webhookSaved && (
           <p className="mt-1.5 text-[11px] text-emerald-700">{webhookSaved}</p>
+        )}
+        {webhookTestResult && (
+          <p
+            className={`mt-1.5 text-[11px] font-medium ${
+              webhookTestResult.delivered ? "text-emerald-700" : "text-rose-600"
+            }`}
+          >
+            {webhookTestResult.message}
+          </p>
         )}
       </form>
     </section>

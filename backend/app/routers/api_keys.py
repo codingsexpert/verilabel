@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.auth import AuthContext, require_client_role
 from app.db import get_db
 from app.models import ApiKey, Organization
+from app.services.webhook_dispatch import dispatch_client_webhook
 
 router = APIRouter(prefix="/api", tags=["developer-api"])
 
@@ -124,3 +125,42 @@ def update_org_webhook(
     org.webhook_url = cleaned
     db.commit()
     return {"organization_id": str(org.id), "webhook_url": org.webhook_url}
+
+
+@router.post("/orgs/{org_id}/webhook/test")
+def test_org_webhook(
+    org_id: UUID,
+    _: AuthContext | None = Depends(require_client_role),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Dispatch a signed webhook.test ping to the organization's configured HTTPS endpoint."""
+    org = db.get(Organization, org_id)
+    if org is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found."
+        )
+    if not org.webhook_url:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Save an HTTPS webhook URL first before testing.",
+        )
+    delivered = dispatch_client_webhook(
+        webhook_url=org.webhook_url,
+        event_type="webhook.test",
+        payload={
+            "organization_id": str(org.id),
+            "organization_name": org.name,
+            "message": "VeriLabel HMAC-SHA256 test ping",
+        },
+    )
+    return {
+        "organization_id": str(org.id),
+        "webhook_url": org.webhook_url,
+        "event_type": "webhook.test",
+        "delivered": delivered,
+        "message": (
+            "Test ping delivered (HTTP 2xx)."
+            if delivered
+            else "Endpoint unreachable or returned non-2xx status."
+        ),
+    }
