@@ -22,6 +22,16 @@ def get_payouts_summary(
         identity = user.email or user.phone
         if identity:
             stmt = stmt.where(AnnotatorPayout.annotator_identity == identity)
+        else:
+            stmt = stmt.where(AnnotatorPayout.id.is_(None))
+    elif user is not None and user.role == "client":
+        if user.organization_id is not None:
+            org_batch_ids = select(Batch.id).where(
+                Batch.organization_id == user.organization_id
+            )
+            stmt = stmt.where(AnnotatorPayout.batch_id.in_(org_batch_ids))
+        else:
+            stmt = stmt.where(AnnotatorPayout.id.is_(None))
 
     rows = list(db.scalars(stmt).all())
     batch_ids = [r.batch_id for r in rows]

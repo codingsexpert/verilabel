@@ -123,6 +123,10 @@ export function Navbar() {
     const sb = getSupabaseClient();
     if (sb) await sb.auth.signOut();
     setAuthToken(null);
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem("verilabel_org_id");
+      window.sessionStorage.removeItem("verilabel_cached_client");
+    }
     setAuth({ authenticated: false, auth_enforced: false, role: "anonymous_dev" });
     setMenuOpen(false);
     router.push("/login");

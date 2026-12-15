@@ -723,10 +723,15 @@ def get_batch_analytics(
 @router.get("/credit-notes", response_model=list[CreditNoteRead])
 def list_credit_notes(
     organization_id: UUID | None = Query(default=None),
+    user: AuthContext | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> list[CreditNoteRecord]:
-    """List credit notes issued for rejected batches."""
+    """List credit notes issued for rejected batches, scoped to client's organization."""
     stmt = select(CreditNoteRecord).order_by(CreditNoteRecord.created_at.desc())
-    if organization_id is not None:
+    if user is not None and user.role != "admin":
+        if user.organization_id is None:
+            return []
+        stmt = stmt.where(CreditNoteRecord.organization_id == user.organization_id)
+    elif organization_id is not None:
         stmt = stmt.where(CreditNoteRecord.organization_id == organization_id)
     return list(db.scalars(stmt).all())
