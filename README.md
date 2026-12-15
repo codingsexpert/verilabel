@@ -55,6 +55,27 @@ Measured on a 12-item multilingual (English + Hinglish) sentiment/support evalua
 - **Frontend:** Next.js 16 (App Router, Turbopack), TypeScript, Tailwind CSS, Lucide Icons
 - **Deployment:** Vercel (Frontend + Serverless FastAPI Backend)
 
+## Project Structure
+
+```text
+├── .github/workflows/ci.yml      # Automated backend + frontend CI
+├── backend/
+│   ├── api/                      # Vercel serverless FastAPI entrypoint
+│   ├── app/
+│   │   ├── routers/              # auth, orgs, batches, billing, payouts, api_keys
+│   │   └── services/             # ai_suggest (Gemini/Groq), ai_engine, qa_gate, stripe, webhook_dispatch
+│   ├── alembic/                  # Database migrations
+│   ├── scripts/eval_gemini.py    # Offline LLM eval script
+│   └── tests/                    # Pytest integration & QA suite (25 tests)
+├── frontend/
+│   └── src/
+│       ├── app/                  # /, /login, /client, /workbench, /verify/[batchId]
+│       ├── components/client/    # AiLabPanel, BillingLedgerPanel, CreateBatchModal, DeveloperApiPanel
+│       └── lib/api.ts            # Typed API client & Supabase auth helpers
+├── test_datasets/                # Sample CSV/JSON datasets for quick testing
+└── supabase_schema.sql           # Reference PostgreSQL schema
+```
+
 ## Local Development
 
 ```bash
