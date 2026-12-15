@@ -56,15 +56,49 @@ export default function LoginPage() {
     const sb = getSupabaseClient();
 
     async function syncSession() {
+      const searchParams = new URLSearchParams(window.location.search);
+      const hashParams = new URLSearchParams(
+        window.location.hash.replace(/^#/, "")
+      );
+      const oauthError =
+        searchParams.get("error_description") ||
+        searchParams.get("error") ||
+        hashParams.get("error_description") ||
+        hashParams.get("error");
+      if (oauthError) {
+        if (active) setError(`Google sign-in failed: ${oauthError}`);
+        return;
+      }
+
       let targetRole: string | null = null;
       if (sb) {
-        const { data } = await sb.auth.getSession();
-        if (data.session?.access_token) {
-          setAuthToken(data.session.access_token);
-          const pendingRole = window.localStorage.getItem(PENDING_ROLE_KEY);
-          if (pendingRole === "annotator" || pendingRole === "client") {
+        const authCode = searchParams.get("code");
+        if (authCode) {
+          const { data: exchanged, error: exErr } =
+            await sb.auth.exchangeCodeForSession(authCode);
+          if (exErr && active) {
+            setError(`Google sign-in failed: ${exErr.message}`);
+            return;
+          }
+          if (exchanged.session?.access_token) {
+            setAuthToken(exchanged.session.access_token);
+            window.history.replaceState({}, "", "/login");
+            const pendingRole = window.localStorage.getItem(PENDING_ROLE_KEY);
             window.localStorage.removeItem(PENDING_ROLE_KEY);
-            targetRole = pendingRole;
+            targetRole =
+              pendingRole === "annotator" || pendingRole === "client"
+                ? pendingRole
+                : "client";
+          }
+        } else {
+          const { data } = await sb.auth.getSession();
+          if (data.session?.access_token) {
+            setAuthToken(data.session.access_token);
+            const pendingRole = window.localStorage.getItem(PENDING_ROLE_KEY);
+            if (pendingRole === "annotator" || pendingRole === "client") {
+              window.localStorage.removeItem(PENDING_ROLE_KEY);
+              targetRole = pendingRole;
+            }
           }
         }
       }
@@ -172,7 +206,8 @@ export default function LoginPage() {
         setOtp("");
         setOtpExpiresIn(res.expires_in_seconds || 30);
         setResendCooldown(res.expires_in_seconds || 30);
-        setNotice(`6-digit OTP sent to ${res.email}. Expires in 30 seconds.`);
+        const ttl = res.expires_in_seconds || 30;
+        setNotice(`OTP sent to ${res.email}. Expires in ${ttl} seconds.`);
       } catch (err) {
         setError(
           err instanceof Error
@@ -226,7 +261,7 @@ export default function LoginPage() {
       return;
     }
     const cleanOtp = otp.trim();
-    if (!/^\d{6}$/.test(cleanOtp)) {
+    if (!/^\d{6,8}$/.test(cleanOtp)) {
       setError("Please enter the 6-digit numeric OTP.");
       return;
     }

@@ -313,9 +313,78 @@ def verify_phone_otp(
     }
 
 
+def _send_supabase_email_otp(to_email: str) -> tuple[bool, str | None]:
+    """Fallback to Supabase Auth Email OTP when Resend free-tier blocks non-owner recipients."""
+    api_key = settings.supabase_api_key
+    if not settings.supabase_url or not api_key:
+        return False, None
+    try:
+        resp = httpx.post(
+            f"{settings.supabase_url.rstrip('/')}/auth/v1/otp",
+            headers={
+                "apikey": api_key,
+                "Content-Type": "application/json",
+            },
+            json={"email": to_email, "create_user": True},
+            timeout=8.0,
+        )
+        if 200 <= resp.status_code < 300:
+            return True, None
+        try:
+            err_body = resp.json()
+            msg = err_body.get("msg") or err_body.get("error_description") or err_body.get("message")
+        except Exception:
+            msg = None
+        return False, str(msg) if msg else f"Supabase OTP error ({resp.status_code})"
+    except Exception:
+        return False, None
+
+
+def _verify_supabase_email_otp(to_email: str, otp: str) -> dict[str, object]:
+    """Verify a Supabase Auth email OTP via /auth/v1/verify."""
+    api_key = settings.supabase_api_key
+    if not settings.supabase_url or not api_key:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Supabase email verification is not configured.",
+        )
+    try:
+        resp = httpx.post(
+            f"{settings.supabase_url.rstrip('/')}/auth/v1/verify",
+            headers={
+                "apikey": api_key,
+                "Content-Type": "application/json",
+            },
+            json={"email": to_email, "token": otp, "type": "email"},
+            timeout=8.0,
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Could not reach authentication server to verify OTP.",
+        ) from exc
+
+    if resp.status_code >= 400:
+        try:
+            err = resp.json()
+            detail = err.get("msg") or err.get("error_description") or "Invalid or expired OTP."
+        except Exception:
+            detail = "Invalid or expired OTP."
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(detail))
+
+    data = resp.json()
+    user_obj = data.get("user") if isinstance(data, dict) else None
+    if not isinstance(user_obj, dict) or not user_obj.get("email"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid OTP verification response.",
+        )
+    return user_obj
+
+
 @router.post("/email-otp/send", dependencies=[Depends(enforce_rate_limit("email_otp_send", 6, 60))])
 def send_email_otp(payload: EmailOtpSendRequest) -> dict[str, object]:
-    """Generate a 6-digit OTP and deliver via Resend/SMTP or instant in-app fallback."""
+    """Generate a 6-digit OTP and deliver via Resend/SMTP or Supabase Auth fallback."""
     email = payload.email.strip().lower()
     if not _EMAIL_RE.fullmatch(email):
         raise HTTPException(
@@ -326,19 +395,30 @@ def send_email_otp(payload: EmailOtpSendRequest) -> dict[str, object]:
     challenge_token = _sign_otp_challenge("email", email, otp, payload.role, ttl_seconds=30)
     email_sent = _send_email_otp_message(email, otp)
 
-    if not email_sent:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Could not deliver OTP to this email address. Check the email or use Continue with Google.",
-        )
+    if email_sent:
+        return {
+            "sent": True,
+            "email": email,
+            "delivery": "email",
+            "expires_in_seconds": 30,
+            "challenge_token": challenge_token,
+        }
 
-    return {
-        "sent": True,
-        "email": email,
-        "delivery": "email",
-        "expires_in_seconds": 30,
-        "challenge_token": challenge_token,
-    }
+    sb_sent, sb_err = _send_supabase_email_otp(email)
+    if sb_sent:
+        return {
+            "sent": True,
+            "email": email,
+            "delivery": "supabase",
+            "expires_in_seconds": 60,
+            "challenge_token": "supabase",
+        }
+
+    raise HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail=sb_err
+        or "Could not deliver OTP to this email address. Check the email or use Continue with Google.",
+    )
 
 
 @router.post("/email-otp/verify", dependencies=[Depends(enforce_rate_limit("email_otp_verify", 10, 60))])
@@ -346,22 +426,33 @@ def verify_email_otp(
     payload: EmailOtpVerifyRequest,
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
-    """Verify the 6-digit email OTP and issue a scoped VeriLabel session JWT."""
+    """Verify the email OTP and issue a scoped VeriLabel session JWT."""
     email = payload.email.strip().lower()
     otp_clean = payload.otp.strip()
-    if not re.fullmatch(r"\d{6}", otp_clean):
+    if not re.fullmatch(r"\d{6,8}", otp_clean):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Please enter the 6-digit numeric OTP.",
         )
 
-    claims = _verify_otp_challenge(payload.challenge_token, "email", email, otp_clean)
-    role = str(claims.get("role") or payload.role or "client")
-    user = _upsert_user_from_claims(
-        db,
-        email=email,
-        default_role=role,
-    )
+    if payload.challenge_token == "supabase":
+        sb_user = _verify_supabase_email_otp(email, otp_clean)
+        role = payload.role if payload.role in {"client", "annotator"} else "client"
+        user = _upsert_user_from_claims(
+            db,
+            email=str(sb_user.get("email") or email),
+            supabase_uid=str(sb_user.get("id")) if sb_user.get("id") else None,
+            default_role=role,
+        )
+    else:
+        claims = _verify_otp_challenge(payload.challenge_token, "email", email, otp_clean)
+        role = str(claims.get("role") or payload.role or "client")
+        user = _upsert_user_from_claims(
+            db,
+            email=email,
+            default_role=role,
+        )
+
     token = create_access_token(
         email=user.email,
         phone=user.phone,
