@@ -82,6 +82,7 @@ class BatchCreate(BaseModel):
     data_type: Literal[
         "text_classification", "rlhf_ranking", "image_classification"
     ] = "text_classification"
+    guidelines: str | None = Field(default=None, max_length=2000)
     items: list[TaskItemCreate] = Field(min_length=2)
 
     @model_validator(mode="after")
@@ -106,6 +107,7 @@ class BatchSummaryRead(BaseModel):
     organization_id: UUID
     title: str
     data_type: str
+    guidelines: str | None = None
     status: str
     total_items: int
     gold_items_count: int
@@ -129,6 +131,7 @@ class BatchAnnotatorRead(BaseModel):
     organization_id: UUID
     title: str
     data_type: str
+    guidelines: str | None = None
     status: str
     total_items: int
     billable_count: int
@@ -205,4 +208,7 @@ class AISuggestResponse(BaseModel):
     source: str
     model: str | None
     few_shot_used: int = 0
+    total_items: int = 0
+    offset: int = 0
+    has_more: bool = False
     suggestions: list[AISuggestItem]

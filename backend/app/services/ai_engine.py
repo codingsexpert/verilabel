@@ -410,3 +410,61 @@ def evaluate_models_on_gold(gold_items: list[TaskItem]) -> dict[str, Any]:
         },
         "breakdown": breakdown,
     }
+
+
+def compute_batch_analytics(items: list[TaskItem]) -> dict[str, Any]:
+    """Compute label distribution across non-Gold tasks and Gold confusion matrix."""
+    non_gold_labelled = [
+        i for i in items if not i.is_gold and i.submitted_label
+    ]
+    dist_counts = Counter(str(i.submitted_label) for i in non_gold_labelled)
+    total_labelled = len(non_gold_labelled)
+
+    all_options: list[str] = []
+    seen_opts: set[str] = set()
+    for item in items:
+        for opt in item.options:
+            if opt not in seen_opts:
+                seen_opts.add(opt)
+                all_options.append(opt)
+
+    distribution = [
+        {
+            "label": opt,
+            "count": dist_counts.get(opt, 0),
+            "pct": round((dist_counts.get(opt, 0) / total_labelled) * 100, 1)
+            if total_labelled > 0
+            else 0.0,
+        }
+        for opt in all_options
+    ]
+
+    gold_evaluated = [
+        i for i in items if i.is_gold and i.expected_label and i.submitted_label
+    ]
+    matrix: dict[str, dict[str, int]] = {
+        exp: {pred: 0 for pred in all_options} for exp in all_options
+    }
+    gold_correct = 0
+    for g in gold_evaluated:
+        exp = str(g.expected_label)
+        pred = str(g.submitted_label)
+        if exp in matrix and pred in matrix[exp]:
+            matrix[exp][pred] += 1
+        if exp == pred:
+            gold_correct += 1
+
+    gold_accuracy_pct = (
+        round((gold_correct / len(gold_evaluated)) * 100, 1)
+        if gold_evaluated
+        else None
+    )
+
+    return {
+        "total_labelled": total_labelled,
+        "distribution": distribution,
+        "gold_evaluated_count": len(gold_evaluated),
+        "gold_accuracy_pct": gold_accuracy_pct,
+        "labels": all_options,
+        "confusion_matrix": matrix,
+    }

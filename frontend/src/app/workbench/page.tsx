@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import {
+  fetchAnnotatorLeaderboard,
   fetchAuthMe,
   fetchBatchAnnotator,
   fetchBatches,
@@ -25,6 +26,7 @@ import {
   type BatchAnnotatorDetail,
   type BatchSubmitResult,
   type BatchSummary,
+  type LeaderboardEntry,
   type PayoutSummary,
 } from "@/lib/api";
 import { StatusBadge } from "@/components/client/StatusBadge";
@@ -52,10 +54,13 @@ export default function AnnotatorWorkbenchPage() {
   const [batchStartedAt, setBatchStartedAt] = useState<number | null>(null);
   const [usedAiAssist, setUsedAiAssist] = useState(false);
   const [sortByUncertainty, setSortByUncertainty] = useState(false);
+  const [tierFilter, setTierFilter] = useState<"all" | "human_review" | "fast_track">("all");
+  const [aiProgress, setAiProgress] = useState<{ done: number; total: number } | null>(null);
+  const [leaders, setLeaders] = useState<LeaderboardEntry[]>([]);
   const [aiMeta, setAiMeta] = useState<
     Record<
       string,
-      { confidence: number; routing_tier: string; uncertainty_score: number }
+      { confidence: number; routing_tier: string; uncertainty_score: number; suggested_label: string }
     >
   >({});
 
@@ -77,12 +82,17 @@ export default function AnnotatorWorkbenchPage() {
         router.replace("/login");
         return;
       }
-      Promise.all([fetchQueue(), fetchPayoutsSummary().catch(() => null)])
-        .then(([{ list, targetId }, payoutData]) => {
+      Promise.all([
+        fetchQueue(),
+        fetchPayoutsSummary().catch(() => null),
+        fetchAnnotatorLeaderboard().catch(() => null),
+      ])
+        .then(([{ list, targetId }, payoutData, lbData]) => {
           if (!active) return;
           setBatches(list);
           setSelectedBatchId(targetId);
           setPayouts(payoutData);
+          if (lbData?.leaders) setLeaders(lbData.leaders);
         })
         .catch((err) => {
           if (!active) return;
@@ -196,41 +206,62 @@ export default function AnnotatorWorkbenchPage() {
     setAiBusy(true);
     setError(null);
     setAiNote(null);
+    const totalCount = activeDetail.task_items.length;
+    setAiProgress({ done: 0, total: totalCount });
     try {
-      const res = await suggestBatchLabels(activeDetail.id);
       const next: Record<string, string> = { ...selections };
       const meta: Record<
         string,
-        { confidence: number; routing_tier: string; uncertainty_score: number }
+        {
+          confidence: number;
+          routing_tier: string;
+          uncertainty_score: number;
+          suggested_label: string;
+        }
       > = {};
       let fastCount = 0;
       let reviewCount = 0;
-      for (const s of res.suggestions) {
-        next[s.task_item_id] = s.suggested_label;
-        const conf = s.confidence ?? 85;
-        const tier = s.routing_tier ?? (conf >= 90 ? "fast_track" : "human_review");
-        const uncertainty = s.uncertainty_score ?? Math.max(0, 100 - conf);
-        meta[s.task_item_id] = {
-          confidence: conf,
-          routing_tier: tier,
-          uncertainty_score: uncertainty,
-        };
-        if (tier === "fast_track") fastCount += 1;
-        else reviewCount += 1;
+      let offset = 0;
+      const chunkSize = 100;
+      let lastSource = "heuristic_fallback";
+      let totalFewShot = 0;
+
+      while (true) {
+        const res = await suggestBatchLabels(activeDetail.id, offset, chunkSize);
+        lastSource = res.source;
+        totalFewShot = Math.max(totalFewShot, res.few_shot_used ?? 0);
+        for (const s of res.suggestions) {
+          next[s.task_item_id] = s.suggested_label;
+          const conf = s.confidence ?? 85;
+          const tier = s.routing_tier ?? (conf >= 90 ? "fast_track" : "human_review");
+          const uncertainty = s.uncertainty_score ?? Math.max(0, 100 - conf);
+          meta[s.task_item_id] = {
+            confidence: conf,
+            routing_tier: tier,
+            uncertainty_score: uncertainty,
+            suggested_label: s.suggested_label,
+          };
+          if (tier === "fast_track") fastCount += 1;
+          else reviewCount += 1;
+        }
+        const doneSoFar = Math.min(totalCount, offset + res.suggestions.length);
+        setAiProgress({ done: doneSoFar, total: res.total_items || totalCount });
+        setSelections({ ...next });
+        setAiMeta({ ...meta });
+        if (!res.has_more || res.suggestions.length === 0) break;
+        offset += chunkSize;
       }
-      setSelections(next);
-      setAiMeta(meta);
+
       setUsedAiAssist(true);
       setSortByUncertainty(true);
+      setTierFilter("all");
       setFocusedIndex(0);
       const fewShotSuffix =
-        res.few_shot_used && res.few_shot_used > 0
-          ? ` (${res.few_shot_used} few-shot examples applied)`
-          : "";
+        totalFewShot > 0 ? ` (${totalFewShot} few-shot examples applied)` : "";
       setAiNote(
-        res.source === "gemini"
+        lastSource === "gemini"
           ? `Gemini AI routed ${fastCount} fast-track (≥90%) and ${reviewCount} for human review${fewShotSuffix}. Verify and submit.`
-          : res.source === "groq"
+          : lastSource === "groq"
             ? `Groq AI fallback routed ${fastCount} fast-track (≥90%) and ${reviewCount} for human review${fewShotSuffix}. Verify and submit.`
             : `AI routed ${fastCount} fast-track (≥90%) and ${reviewCount} for human review${fewShotSuffix}. Verify and submit.`
       );
@@ -240,7 +271,24 @@ export default function AnnotatorWorkbenchPage() {
       );
     } finally {
       setAiBusy(false);
+      setAiProgress(null);
     }
+  }
+
+  function acceptAllFastTrack() {
+    if (Object.keys(aiMeta).length === 0) return;
+    const next = { ...selections };
+    let applied = 0;
+    for (const [taskId, info] of Object.entries(aiMeta)) {
+      if (info.routing_tier === "fast_track") {
+        next[taskId] = info.suggested_label;
+        applied += 1;
+      }
+    }
+    setSelections(next);
+    setTierFilter("human_review");
+    setFocusedIndex(0);
+    setAiNote(`Accepted ${applied} fast-track (≥90%) predictions. Now reviewing uncertain items.`);
   }
 
   async function handleSubmit() {
@@ -279,22 +327,37 @@ export default function AnnotatorWorkbenchPage() {
     }
   }
 
-  const orderedTasks = activeDetail
-    ? sortByUncertainty && Object.keys(aiMeta).length > 0
-      ? [...activeDetail.task_items].sort(
+  const rawTasks = activeDetail ? activeDetail.task_items : [];
+  const hasAiMeta = Object.keys(aiMeta).length > 0;
+  const filteredTasks = hasAiMeta && tierFilter !== "all"
+    ? rawTasks.filter((item) => aiMeta[item.id]?.routing_tier === tierFilter)
+    : rawTasks;
+  const orderedTasks =
+    sortByUncertainty && hasAiMeta
+      ? [...filteredTasks].sort(
           (a, b) =>
             (aiMeta[b.id]?.uncertainty_score ?? 0) -
             (aiMeta[a.id]?.uncertainty_score ?? 0)
         )
-      : activeDetail.task_items
-    : [];
+      : filteredTasks;
   const totalTasks = orderedTasks.length;
+  const totalBatchTasks = rawTasks.length;
+  const completedBatchTasks = rawTasks.filter((item) =>
+    Boolean(selections[item.id])
+  ).length;
   const completedTasks = orderedTasks.filter((item) =>
     Boolean(selections[item.id])
   ).length;
-  const allLabelled = totalTasks > 0 && completedTasks === totalTasks;
+  const allLabelled = totalBatchTasks > 0 && completedBatchTasks === totalBatchTasks;
   const isEditable = activeDetail?.status === "pending";
   const currentTask = orderedTasks[focusedIndex] ?? null;
+
+  const reputationTier =
+    payouts && payouts.avg_gold_accuracy_pct >= 95 && payouts.verified_labels_count >= 50
+      ? "Principal QA"
+      : payouts && payouts.avg_gold_accuracy_pct >= 88
+        ? "Senior Reviewer"
+        : "Verified";
 
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:gap-6 sm:px-8 sm:py-8">
@@ -339,9 +402,14 @@ export default function AnnotatorWorkbenchPage() {
               </p>
             </div>
             <div className="px-5 py-4 transition-colors hover:bg-white/35">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-600">
-                Gold Accuracy
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-600">
+                  Gold Accuracy
+                </p>
+                <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                  {reputationTier}
+                </span>
+              </div>
               <p className="mt-1.5 font-mono text-xl font-semibold text-emerald-700 tabular-nums">
                 {payouts.avg_gold_accuracy_pct}%
               </p>
@@ -486,6 +554,37 @@ export default function AnnotatorWorkbenchPage() {
               })
             )}
           </div>
+
+          {leaders.length > 0 && (
+            <div className="border-t border-zinc-950/8 p-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">
+                  QA Leaderboard
+                </h3>
+                <span className="text-[10px] text-zinc-500">Top Accuracy</span>
+              </div>
+              <div className="mt-2.5 space-y-2">
+                {leaders.slice(0, 5).map((l, idx) => (
+                  <div
+                    key={`${l.display_name}-${idx}`}
+                    className="flex items-center justify-between gap-2 rounded-lg bg-white/60 px-2.5 py-1.5 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-zinc-900">
+                        {idx + 1}. {l.display_name}
+                      </p>
+                      <p className="text-[10px] text-zinc-500">
+                        {l.tier} · {l.verified_labels_count} labels
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-mono text-xs font-semibold text-emerald-700">
+                      {l.avg_gold_accuracy_pct}%
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </aside>
 
         {/* Main Workspace */}
@@ -597,6 +696,69 @@ export default function AnnotatorWorkbenchPage() {
                   }}
                 />
               </div>
+
+              {aiProgress && (
+                <div className="rounded-xl border border-zinc-950/10 bg-white/80 px-3.5 py-2.5 text-xs">
+                  <div className="flex items-center justify-between text-zinc-700">
+                    <span className="font-medium">
+                      Running AI Pre-Label in chunks…
+                    </span>
+                    <span className="font-mono font-semibold text-zinc-950">
+                      {aiProgress.done} / {aiProgress.total}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200">
+                    <div
+                      className="h-full rounded-full bg-zinc-950 transition-all duration-200"
+                      style={{
+                        width: `${aiProgress.total > 0 ? (aiProgress.done / aiProgress.total) * 100 : 0}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {hasAiMeta && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-950/8 bg-white/60 px-3 py-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(["all", "human_review", "fast_track"] as const).map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => {
+                          setTierFilter(f);
+                          setFocusedIndex(0);
+                        }}
+                        className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                          tierFilter === f
+                            ? "bg-zinc-950 text-white"
+                            : "bg-white text-zinc-700 hover:bg-zinc-100"
+                        }`}
+                      >
+                        {f === "all"
+                          ? `All (${rawTasks.length})`
+                          : f === "human_review"
+                            ? "Human Review (<90%)"
+                            : "Fast-Track (≥90%)"}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={acceptAllFastTrack}
+                    className="rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
+                  >
+                    Accept Fast-Track &amp; Review Uncertain
+                  </button>
+                </div>
+              )}
+
+              {activeDetail.guidelines && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/75 px-3.5 py-2.5 text-xs text-amber-950">
+                  <span className="font-semibold">Labelling Guidelines: </span>
+                  {activeDetail.guidelines}
+                </div>
+              )}
 
               {aiNote && (
                 <div className="rounded-lg bg-zinc-50 px-3.5 py-2 text-xs text-zinc-600">

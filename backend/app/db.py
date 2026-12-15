@@ -68,8 +68,21 @@ def get_engine() -> Engine:
 def init_db() -> None:
     """Create all tables defined on Base metadata if they do not exist."""
     import app.models  # noqa: F401
+    from sqlalchemy import text
 
-    Base.metadata.create_all(bind=get_engine())
+    engine = get_engine()
+    Base.metadata.create_all(bind=engine)
+    # Safe additive column migration for existing SQLite / PostgreSQL databases
+    with engine.begin() as conn:
+        dialect = engine.dialect.name
+        if dialect == "sqlite":
+            cols = {row[1] for row in conn.execute(text("PRAGMA table_info(batches)"))}
+            if "guidelines" not in cols:
+                conn.execute(text("ALTER TABLE batches ADD COLUMN guidelines TEXT"))
+        elif dialect == "postgresql":
+            conn.execute(
+                text("ALTER TABLE batches ADD COLUMN IF NOT EXISTS guidelines TEXT")
+            )
 
 
 def get_db() -> Generator[Session, None, None]:

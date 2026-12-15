@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   Activity,
   AlertTriangle,
+  BarChart3,
   CheckCircle2,
   ChevronDown,
   Cpu,
@@ -16,9 +17,11 @@ import {
 
 import {
   BatchAiEvalResult,
+  BatchAnalyticsResult,
   BatchConsensusResult,
   BatchSemanticAuditResult,
   BatchSummary,
+  fetchBatchAnalytics,
   fetchBatchSemanticAudit,
   runBatchAiEval,
   runBatchConsensus,
@@ -40,7 +43,7 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
   const [selectedBatchId, setSelectedBatchId] = useState<string>(
     batches[0]?.id ?? ""
   );
-  const [tab, setTab] = useState<"consensus" | "eval" | "semantic">("eval");
+  const [tab, setTab] = useState<"consensus" | "eval" | "semantic" | "analytics">("eval");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,6 +52,7 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
   const [semantic, setSemantic] = useState<BatchSemanticAuditResult | null>(
     null
   );
+  const [analytics, setAnalytics] = useState<BatchAnalyticsResult | null>(null);
 
   const activeBatchId = batches.some((b) => b.id === selectedBatchId)
     ? selectedBatchId
@@ -65,9 +69,12 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
       } else if (tab === "eval") {
         const res = await runBatchAiEval(activeBatchId);
         setAiEval(res);
-      } else {
+      } else if (tab === "semantic") {
         const res = await fetchBatchSemanticAudit(activeBatchId);
         setSemantic(res);
+      } else {
+        const res = await fetchBatchAnalytics(activeBatchId);
+        setAnalytics(res);
       }
     } catch (err) {
       setError(
@@ -83,7 +90,8 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
   const hasResult =
     (tab === "eval" && Boolean(aiEval)) ||
     (tab === "consensus" && Boolean(consensus)) ||
-    (tab === "semantic" && Boolean(semantic));
+    (tab === "semantic" && Boolean(semantic)) ||
+    (tab === "analytics" && Boolean(analytics));
 
   return (
     <section className="glass-card rounded-2xl p-5">
@@ -112,6 +120,7 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
               setConsensus(null);
               setAiEval(null);
               setSemantic(null);
+              setAnalytics(null);
               setError(null);
             }}
             className="w-full appearance-none truncate rounded-xl border border-zinc-950/12 bg-white/90 py-2 pr-8 pl-3 text-xs font-medium text-zinc-900 shadow-2xs transition-colors focus:border-zinc-900 focus:outline-none"
@@ -136,21 +145,21 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
         </button>
       </div>
 
-      <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl border border-zinc-950/8 bg-zinc-100/75 p-1 text-[11px] font-medium">
+      <div className="mt-3 grid grid-cols-4 gap-1 rounded-xl border border-zinc-950/8 bg-zinc-100/75 p-1 text-[11px] font-medium">
         <button
           type="button"
           onClick={() => {
             setTab("eval");
             setError(null);
           }}
-          className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 transition-all ${
+          className={`flex items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 transition-all ${
             tab === "eval"
               ? "bg-white text-zinc-950 shadow-xs"
               : "text-zinc-600 hover:text-zinc-950"
           }`}
         >
-          <Sparkles className="h-3 w-3" />
-          Gold Eval
+          <Sparkles className="h-3 w-3 shrink-0" />
+          <span className="truncate">Gold Eval</span>
         </button>
         <button
           type="button"
@@ -158,14 +167,14 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
             setTab("consensus");
             setError(null);
           }}
-          className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 transition-all ${
+          className={`flex items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 transition-all ${
             tab === "consensus"
               ? "bg-white text-zinc-950 shadow-xs"
               : "text-zinc-600 hover:text-zinc-950"
           }`}
         >
-          <GitCompare className="h-3 w-3" />
-          Kappa Jury
+          <GitCompare className="h-3 w-3 shrink-0" />
+          <span className="truncate">Kappa</span>
         </button>
         <button
           type="button"
@@ -173,14 +182,29 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
             setTab("semantic");
             setError(null);
           }}
-          className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 transition-all ${
+          className={`flex items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 transition-all ${
             tab === "semantic"
               ? "bg-white text-zinc-950 shadow-xs"
               : "text-zinc-600 hover:text-zinc-950"
           }`}
         >
-          <Layers className="h-3 w-3" />
-          Dedup / Leak
+          <Layers className="h-3 w-3 shrink-0" />
+          <span className="truncate">Dedup</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setTab("analytics");
+            setError(null);
+          }}
+          className={`flex items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 transition-all ${
+            tab === "analytics"
+              ? "bg-white text-zinc-950 shadow-xs"
+              : "text-zinc-600 hover:text-zinc-950"
+          }`}
+        >
+          <BarChart3 className="h-3 w-3 shrink-0" />
+          <span className="truncate">Matrix</span>
         </button>
       </div>
 
@@ -199,6 +223,8 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
             "Cross-check human labels against Gemini + Groq jury and compute Cohen's Kappa (κ)."}
           {tab === "semantic" &&
             "Scan task embeddings for near-duplicate clusters and Gold benchmark leakage."}
+          {tab === "analytics" &&
+            "Inspect class label distribution and Gold benchmark Confusion Matrix."}
         </div>
       )}
 
@@ -378,6 +404,95 @@ export function AiLabPanel({ batches }: AiLabPanelProps) {
                 {semantic.duplicate_pairs[0].prompt_a}
               </span>
             </div>
+          )}
+        </div>
+      )}
+
+      {tab === "analytics" && analytics && (
+        <div className="mt-3.5 space-y-3 text-xs">
+          {analytics.total_labelled === 0 ? (
+            <p className="rounded-xl bg-zinc-50 px-3 py-2.5 text-zinc-600">
+              No submitted labels yet. Submit this batch on Workbench to view distribution &amp; confusion matrix.
+            </p>
+          ) : (
+            <>
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-semibold text-zinc-700">
+                  Label Distribution ({analytics.total_labelled} items)
+                </p>
+                {analytics.distribution.map((d) => (
+                  <div key={d.label} className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-medium text-zinc-800">{d.label}</span>
+                      <span className="font-mono text-zinc-600">
+                        {d.count} ({d.pct}%)
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-200">
+                      <div
+                        className="h-full rounded-full bg-zinc-900"
+                        style={{ width: `${Math.min(100, d.pct)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {analytics.gold_evaluated_count > 0 && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-zinc-700">
+                      Gold Confusion Matrix
+                    </span>
+                    <span className="font-mono text-emerald-700">
+                      Acc: {analytics.gold_accuracy_pct}%
+                    </span>
+                  </div>
+                  <div className="overflow-x-auto rounded-xl border border-zinc-200/90 bg-white/85 p-2">
+                    <table className="w-full text-center font-mono text-[10px]">
+                      <thead>
+                        <tr className="text-zinc-500">
+                          <th className="p-1 text-left">Exp \ Pred</th>
+                          {analytics.labels.map((lbl) => (
+                            <th key={lbl} className="truncate p-1">
+                              {lbl.slice(0, 6)}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {analytics.labels.map((exp) => (
+                          <tr key={exp} className="border-t border-zinc-100">
+                            <td className="p-1 text-left font-semibold text-zinc-800">
+                              {exp.slice(0, 6)}
+                            </td>
+                            {analytics.labels.map((pred) => {
+                              const val =
+                                analytics.confusion_matrix[exp]?.[pred] ?? 0;
+                              const isDiag = exp === pred;
+                              return (
+                                <td
+                                  key={pred}
+                                  className={`p-1 font-semibold ${
+                                    isDiag && val > 0
+                                      ? "bg-emerald-50 text-emerald-700"
+                                      : val > 0
+                                        ? "bg-rose-50 text-rose-700"
+                                        : "text-zinc-400"
+                                  }`}
+                                >
+                                  {val}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}

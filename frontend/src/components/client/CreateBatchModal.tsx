@@ -62,6 +62,7 @@ export function CreateBatchModal({
     "text_classification" | "rlhf_ranking" | "image_classification"
   >("text_classification");
   const [optionsText, setOptionsText] = useState(DEFAULT_OPTIONS.join(", "));
+  const [guidelines, setGuidelines] = useState("");
   const [items, setItems] = useState<DraftItem[]>([
     {
       prompt_text: "Delivery arrived 3 days early and packaging was intact!",
@@ -385,6 +386,7 @@ export function CreateBatchModal({
         organization_id: organizationId,
         title: title.trim(),
         data_type: dataType,
+        guidelines: guidelines.trim() || null,
         items: cleanedItems,
       });
       onCreated();
@@ -546,6 +548,17 @@ export function CreateBatchModal({
                 </div>
               )}
             </div>
+
+            <label className="flex flex-col gap-1.5 text-xs font-medium text-zinc-700">
+              Labelling Guidelines / Rubric (optional)
+              <textarea
+                rows={2}
+                value={guidelines}
+                onChange={(e) => setGuidelines(e.target.value)}
+                placeholder="e.g. Mark sarcastic praise as Negative. Escalate billing disputes as Billing."
+                className="resize-none rounded-lg border border-zinc-950/12 bg-white px-3 py-2 text-xs leading-relaxed text-zinc-950 shadow-2xs transition-colors focus:border-emerald-700 focus:outline-none"
+              />
+            </label>
 
             {/* Unified Task List Card */}
             <div className="overflow-hidden rounded-xl border border-zinc-950/12 bg-white shadow-2xs">

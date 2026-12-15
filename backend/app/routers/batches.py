@@ -40,6 +40,7 @@ from app.schemas import (
 )
 from app.services.ai_engine import (
     analyze_batch_semantics,
+    compute_batch_analytics,
     evaluate_models_on_gold,
     evaluate_multi_model_consensus,
     retrieve_few_shot_examples,
@@ -97,6 +98,7 @@ def create_batch(
         organization_id=org.id,
         title=payload.title.strip(),
         data_type=payload.data_type,
+        guidelines=payload.guidelines.strip() if payload.guidelines else None,
         status="pending",
         total_items=len(payload.items),
         gold_items_count=gold_count,
@@ -158,11 +160,13 @@ def get_batch(
 @router.post("/batches/{batch_id}/ai-suggest", response_model=AISuggestResponse)
 def ai_suggest_batch_labels(
     batch_id: UUID,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=200),
     _: AuthContext | None = Depends(get_optional_user),
     __: None = Depends(enforce_rate_limit("ai_suggest", 20, 60)),
     db: Session = Depends(get_db),
 ) -> AISuggestResponse:
-    """Suggest candidate labels via Gemini API without exposing Gold flags."""
+    """Suggest candidate labels in chunks via Gemini/Groq without exposing Gold flags."""
     batch = db.scalar(
         select(Batch)
         .options(selectinload(Batch.task_items))
@@ -180,18 +184,40 @@ def ai_suggest_batch_labels(
             detail="AI pre-labelling is only available for pending batches.",
         )
 
+    ordered_items = sorted(batch.task_items, key=lambda t: str(t.id))
+    total_items = len(ordered_items)
+    chunk = ordered_items[offset : offset + limit]
+    if not chunk:
+        return AISuggestResponse(
+            batch_id=batch.id,
+            source="none",
+            model=None,
+            few_shot_used=0,
+            total_items=total_items,
+            offset=offset,
+            has_more=False,
+            suggestions=[],
+        )
+
     few_shot = retrieve_few_shot_examples(
         db=db,
         organization_id=batch.organization_id,
         current_batch_id=batch.id,
-        items=batch.task_items,
+        items=chunk,
     )
-    result = suggest_labels_for_batch(batch.task_items, few_shot_examples=few_shot)
+    result = suggest_labels_for_batch(
+        chunk,
+        few_shot_examples=few_shot,
+        guidelines=batch.guidelines,
+    )
     return AISuggestResponse(
         batch_id=batch.id,
         source=result.source,
         model=result.model,
         few_shot_used=result.few_shot_used,
+        total_items=total_items,
+        offset=offset,
+        has_more=(offset + len(chunk)) < total_items,
         suggestions=[
             AISuggestItem(
                 task_item_id=item.task_item_id,
@@ -681,6 +707,17 @@ def run_semantic_audit(
     """Detect near-duplicate tasks and Gold benchmark leakage using text embeddings."""
     batch = _load_authorized_batch(db, batch_id, user)
     return {"batch_id": str(batch.id), **analyze_batch_semantics(batch.task_items)}
+
+
+@router.get("/batches/{batch_id}/analytics")
+def get_batch_analytics(
+    batch_id: UUID,
+    user: AuthContext | None = Depends(require_client_role),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Return label distribution and Gold confusion matrix for a batch."""
+    batch = _load_authorized_batch(db, batch_id, user)
+    return {"batch_id": str(batch.id), **compute_batch_analytics(batch.task_items)}
 
 
 @router.get("/credit-notes", response_model=list[CreditNoteRead])

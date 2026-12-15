@@ -28,6 +28,7 @@ export interface BatchSummary {
   organization_id: string;
   title: string;
   data_type: string;
+  guidelines?: string | null;
   status: string;
   total_items: number;
   gold_items_count: number;
@@ -69,6 +70,7 @@ export interface BatchAnnotatorDetail {
   organization_id: string;
   title: string;
   data_type: string;
+  guidelines?: string | null;
   status: string;
   total_items: number;
   billable_count: number;
@@ -326,11 +328,18 @@ export function submitBatchLabels(
   });
 }
 
-export function suggestBatchLabels(batchId: string): Promise<{
+export function suggestBatchLabels(
+  batchId: string,
+  offset = 0,
+  limit = 60
+): Promise<{
   batch_id: string;
   source: string;
   model: string | null;
   few_shot_used?: number;
+  total_items?: number;
+  offset?: number;
+  has_more?: boolean;
   suggestions: Array<{
     task_item_id: string;
     suggested_label: string;
@@ -339,15 +348,19 @@ export function suggestBatchLabels(batchId: string): Promise<{
     uncertainty_score?: number;
   }>;
 }> {
-  return apiRequest(`/api/batches/${batchId}/ai-suggest`, {
-    method: "POST",
-  });
+  return apiRequest(
+    `/api/batches/${batchId}/ai-suggest?offset=${offset}&limit=${limit}`,
+    {
+      method: "POST",
+    }
+  );
 }
 
 export function createBatch(payload: {
   organization_id: string;
   title: string;
   data_type: "text_classification" | "rlhf_ranking" | "image_classification";
+  guidelines?: string | null;
   items: Array<{
     prompt_text: string;
     media_url?: string | null;
@@ -542,6 +555,41 @@ export function fetchBatchSemanticAudit(
   batchId: string
 ): Promise<BatchSemanticAuditResult> {
   return apiRequest(`/api/batches/${batchId}/semantic-audit`);
+}
+
+export interface BatchAnalyticsResult {
+  batch_id: string;
+  total_labelled: number;
+  distribution: Array<{
+    label: string;
+    count: number;
+    pct: number;
+  }>;
+  gold_evaluated_count: number;
+  gold_accuracy_pct: number | null;
+  labels: string[];
+  confusion_matrix: Record<string, Record<string, number>>;
+}
+
+export function fetchBatchAnalytics(
+  batchId: string
+): Promise<BatchAnalyticsResult> {
+  return apiRequest(`/api/batches/${batchId}/analytics`);
+}
+
+export interface LeaderboardEntry {
+  display_name: string;
+  verified_labels_count: number;
+  avg_gold_accuracy_pct: number;
+  total_earned_cents: number;
+  batches_completed: number;
+  tier: "Principal QA" | "Senior Reviewer" | "Verified";
+}
+
+export function fetchAnnotatorLeaderboard(): Promise<{
+  leaders: LeaderboardEntry[];
+}> {
+  return apiRequest("/api/payouts/leaderboard");
 }
 
 export interface AuthSessionInfo {

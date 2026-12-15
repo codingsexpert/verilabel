@@ -376,3 +376,17 @@ def test_ai_engine_kappa_semantics_and_gold_eval(
     sem_res = client.get(f"/api/batches/{batch_id}/semantic-audit")
     assert sem_res.status_code == 200
     assert "dedup_savings_pct" in sem_res.json()
+
+    chunk_res = client.post(f"/api/batches/{batch_id}/ai-suggest?offset=0&limit=2")
+    assert chunk_res.status_code == 200
+    chunk_body = chunk_res.json()
+    assert len(chunk_body["suggestions"]) == 2
+    assert "has_more" in chunk_body
+
+    analytics_res = client.get(f"/api/batches/{batch_id}/analytics")
+    assert analytics_res.status_code == 200
+    assert "confusion_matrix" in analytics_res.json()
+
+    lb_res = client.get("/api/payouts/leaderboard")
+    assert lb_res.status_code == 200
+    assert "leaders" in lb_res.json()

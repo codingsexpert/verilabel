@@ -68,6 +68,63 @@ def get_payouts_summary(
     }
 
 
+def _mask_identity(raw: str) -> str:
+    val = raw.strip()
+    if "@" in val:
+        local, domain = val.split("@", 1)
+        return f"{local[:2]}***@{domain}"
+    if len(val) > 4:
+        return f"***{val[-4:]}"
+    return val or "annotator"
+
+
+def _reputation_tier(avg_acc: float, verified_count: int) -> str:
+    if avg_acc >= 95.0 and verified_count >= 50:
+        return "Principal QA"
+    if avg_acc >= 88.0:
+        return "Senior Reviewer"
+    return "Verified"
+
+
+@router.get("/leaderboard")
+def get_annotator_leaderboard(
+    _: AuthContext | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Return anonymized annotator leaderboard with reputation tiers."""
+    rows = db.scalars(select(AnnotatorPayout)).all()
+    grouped: dict[str, list[AnnotatorPayout]] = {}
+    for r in rows:
+        grouped.setdefault(r.annotator_identity, []).append(r)
+
+    leaders: list[dict[str, object]] = []
+    for identity, items in grouped.items():
+        verified = sum(i.verified_labels_count for i in items)
+        earned_cents = sum(i.annotator_cents for i in items)
+        avg_acc = round(
+            sum(i.gold_accuracy_pct for i in items) / len(items), 1
+        )
+        leaders.append(
+            {
+                "display_name": _mask_identity(identity),
+                "verified_labels_count": verified,
+                "avg_gold_accuracy_pct": avg_acc,
+                "total_earned_cents": earned_cents,
+                "batches_completed": len(items),
+                "tier": _reputation_tier(avg_acc, verified),
+            }
+        )
+
+    leaders.sort(
+        key=lambda x: (
+            float(x["avg_gold_accuracy_pct"]),  # type: ignore[arg-type]
+            int(x["verified_labels_count"]),  # type: ignore[arg-type]
+        ),
+        reverse=True,
+    )
+    return {"leaders": leaders[:10]}
+
+
 @router.post("/{payout_id}/settle")
 def settle_payout(
     payout_id: UUID,

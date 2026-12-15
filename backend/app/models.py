@@ -72,6 +72,7 @@ class Batch(Base):
     data_type: Mapped[str] = mapped_column(
         String(64), nullable=False, default="text_classification"
     )
+    guidelines: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(
         String(64), nullable=False, default="pending"
     )

@@ -203,7 +203,9 @@ def _call_groq(instruction: str) -> list[dict[str, Any]]:
 
 
 def _build_instruction(
-    items: list[TaskItem], few_shot_examples: list[dict[str, str]] | None = None
+    items: list[TaskItem],
+    few_shot_examples: list[dict[str, str]] | None = None,
+    guidelines: str | None = None,
 ) -> str:
     # Strictly omit is_gold and expected_label from AI prompt, and mask PII before sending
     sanitized_tasks = [
@@ -215,6 +217,12 @@ def _build_instruction(
         }
         for item in items
     ]
+    guidelines_block = ""
+    if guidelines and guidelines.strip():
+        guidelines_block = (
+            "Follow these client labelling guidelines carefully:\n"
+            f"<labelling_guidelines>\n{sanitize_prompt_for_ai(guidelines.strip())}\n</labelling_guidelines>\n\n"
+        )
     few_shot_block = ""
     if few_shot_examples:
         few_shot_block = (
@@ -228,20 +236,25 @@ def _build_instruction(
         "For each task, pick the single best label strictly from `allowed_options` and estimate confidence (0-100). "
         "Return ONLY a JSON object with key `suggestions` containing an array of objects with keys "
         "`task_item_id`, `suggested_label`, and `confidence`.\n\n"
+        f"{guidelines_block}"
         f"{few_shot_block}"
         f"<untrusted_tasks>\n{json.dumps(sanitized_tasks, ensure_ascii=False)}\n</untrusted_tasks>"
     )
 
 
 def suggest_labels_for_batch(
-    items: list[TaskItem], few_shot_examples: list[dict[str, str]] | None = None
+    items: list[TaskItem],
+    few_shot_examples: list[dict[str, str]] | None = None,
+    guidelines: str | None = None,
 ) -> AISuggestResult:
     """Suggest candidate labels using Gemini with automatic Groq and heuristic fallbacks."""
     few_shot_used = len(few_shot_examples or [])
     if not settings.is_gemini_configured and not settings.is_groq_configured:
         return _heuristic_result(items, few_shot_used=few_shot_used)
 
-    instruction = _build_instruction(items, few_shot_examples=few_shot_examples)
+    instruction = _build_instruction(
+        items, few_shot_examples=few_shot_examples, guidelines=guidelines
+    )
 
     if settings.is_gemini_configured:
         try:
