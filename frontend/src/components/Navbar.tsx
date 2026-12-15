@@ -86,6 +86,14 @@ export function Navbar() {
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (
+      pathname === "/" &&
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).has("code")
+    ) {
+      router.replace(`/login${window.location.search}`);
+      return;
+    }
     let active = true;
     fetchAuthMe()
       .catch(() => null)
