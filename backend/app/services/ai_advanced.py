@@ -240,3 +240,161 @@ def detect_label_drift(
         "drift_status": status,
         "per_label": per_label,
     }
+
+
+def compute_label_entropy(votes: list[str]) -> float:
+    """Return normalized Shannon entropy in [0.0, 1.0] for a list of rater labels.
+
+    0.0 means unanimous agreement; 1.0 means uniform maximum disagreement.
+    """
+    if len(votes) <= 1:
+        return 0.0
+    counts = Counter(votes)
+    if len(counts) <= 1:
+        return 0.0
+    total = len(votes)
+    entropy = -sum(
+        (c / total) * math.log2(c / total) for c in counts.values() if c > 0
+    )
+    max_entropy = math.log2(len(counts))
+    return round(entropy / max_entropy, 4) if max_entropy > 0 else 0.0
+
+
+def dawid_skene_em(
+    observations: list[dict[str, str]],
+    *,
+    max_iter: int = 50,
+    tol: float = 1e-6,
+    smoothing: float = 1e-3,
+) -> dict[str, Any]:
+    """Run Dawid-Skene Expectation-Maximization (EM) truth inference across raters.
+
+    Each entry in ``observations`` maps ``rater_name -> chosen_label`` for one item.
+    Learns each rater's latent confusion matrix and diagonal reliability weight
+    alongside posterior true-label probabilities per item.
+    """
+    if not observations:
+        return {
+            "item_count": 0,
+            "raters": [],
+            "labels": [],
+            "iterations": 0,
+            "class_priors": {},
+            "rater_reliability": {},
+            "confusion_matrices": {},
+            "inferred_items": [],
+        }
+
+    raters = sorted({r for obs in observations for r in obs})
+    labels = sorted({lbl for obs in observations for lbl in obs.values()})
+    k = len(labels)
+    n = len(observations)
+    if k == 0 or not raters:
+        return {
+            "item_count": n,
+            "raters": raters,
+            "labels": labels,
+            "iterations": 0,
+            "class_priors": {},
+            "rater_reliability": {},
+            "confusion_matrices": {},
+            "inferred_items": [],
+        }
+
+    label_to_idx = {lbl: idx for idx, lbl in enumerate(labels)}
+
+    # Initialize item posteriors with majority-vote distributions
+    posteriors: list[list[float]] = []
+    for obs in observations:
+        dist = [0.0] * k
+        for lbl in obs.values():
+            dist[label_to_idx[lbl]] += 1.0
+        total = sum(dist) or 1.0
+        posteriors.append([v / total for v in dist])
+
+    priors = [1.0 / k] * k
+    confusion: dict[str, list[list[float]]] = {
+        r: [[0.0] * k for _ in range(k)] for r in raters
+    }
+
+    iterations = 0
+    for it in range(1, max_iter + 1):
+        iterations = it
+        # M-step: update class priors and rater confusion matrices
+        priors = [
+            max(sum(posteriors[i][c] for i in range(n)) / n, smoothing)
+            for c in range(k)
+        ]
+        prior_sum = sum(priors)
+        priors = [p / prior_sum for p in priors]
+
+        for r in raters:
+            mat = [[smoothing] * k for _ in range(k)]
+            for i, obs in enumerate(observations):
+                if r not in obs:
+                    continue
+                j = label_to_idx[obs[r]]
+                for c in range(k):
+                    mat[c][j] += posteriors[i][c]
+            for c in range(k):
+                row_sum = sum(mat[c]) or 1.0
+                mat[c] = [v / row_sum for v in mat[c]]
+            confusion[r] = mat
+
+        # E-step: update item posteriors using Bayes' rule
+        max_delta = 0.0
+        new_posteriors: list[list[float]] = []
+        for i, obs in enumerate(observations):
+            log_probs = [math.log(max(priors[c], 1e-12)) for c in range(k)]
+            for r, lbl in obs.items():
+                j = label_to_idx[lbl]
+                for c in range(k):
+                    log_probs[c] += math.log(max(confusion[r][c][j], 1e-12))
+            max_lp = max(log_probs)
+            exps = [math.exp(lp - max_lp) for lp in log_probs]
+            denom = sum(exps) or 1.0
+            norm = [e / denom for e in exps]
+            for c in range(k):
+                max_delta = max(max_delta, abs(norm[c] - posteriors[i][c]))
+            new_posteriors.append(norm)
+
+        posteriors = new_posteriors
+        if max_delta < tol:
+            break
+
+    rater_reliability: dict[str, float] = {}
+    confusion_out: dict[str, dict[str, dict[str, float]]] = {}
+    for r in raters:
+        diag_acc = sum(priors[c] * confusion[r][c][c] for c in range(k))
+        rater_reliability[r] = round(diag_acc, 4)
+        confusion_out[r] = {
+            labels[c]: {labels[j]: round(confusion[r][c][j], 4) for j in range(k)}
+            for c in range(k)
+        }
+
+    inferred_items: list[dict[str, Any]] = []
+    for i, obs in enumerate(observations):
+        best_c = max(range(k), key=lambda c: posteriors[i][c])
+        votes = list(obs.values())
+        inferred_items.append(
+            {
+                "index": i,
+                "consensus_label": labels[best_c],
+                "posterior_confidence": round(posteriors[i][best_c], 4),
+                "entropy": compute_label_entropy(votes),
+                "posteriors": {
+                    labels[c]: round(posteriors[i][c], 4) for c in range(k)
+                },
+            }
+        )
+
+    return {
+        "item_count": n,
+        "raters": raters,
+        "labels": labels,
+        "iterations": iterations,
+        "class_priors": {labels[c]: round(priors[c], 4) for c in range(k)},
+        "rater_reliability": rater_reliability,
+        "confusion_matrices": confusion_out,
+        "inferred_items": inferred_items,
+    }

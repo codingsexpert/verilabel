@@ -77,3 +77,39 @@ def test_detect_label_drift_stable_vs_shifted() -> None:
     assert shifted["js_divergence"] > 0.2
     assert shifted["psi"] >= 0.25
     assert shifted["drift_status"] == "significant_drift"
+
+
+def test_label_entropy_unanimous_vs_split() -> None:
+    from app.services.ai_advanced import compute_label_entropy
+
+    assert compute_label_entropy(["Pos", "Pos", "Pos"]) == 0.0
+    assert compute_label_entropy(["Pos", "Neg"]) == 1.0
+    mid = compute_label_entropy(["Pos", "Pos", "Neg"])
+    assert 0.8 < mid < 1.0
+
+
+def test_dawid_skene_em_identifies_noisy_rater() -> None:
+    from app.services.ai_advanced import dawid_skene_em
+
+    # Two reliable raters (human, gemini) agree; noisy_bot flips every label
+    observations = [
+        {"human": "Pos", "gemini": "Pos", "noisy_bot": "Neg"},
+        {"human": "Pos", "gemini": "Pos", "noisy_bot": "Neg"},
+        {"human": "Pos", "gemini": "Pos", "noisy_bot": "Neg"},
+        {"human": "Neg", "gemini": "Neg", "noisy_bot": "Pos"},
+        {"human": "Neg", "gemini": "Neg", "noisy_bot": "Pos"},
+        {"human": "Neg", "gemini": "Neg", "noisy_bot": "Pos"},
+    ]
+    res = dawid_skene_em(observations)
+    assert res["item_count"] == 6
+    assert res["rater_reliability"]["human"] > 0.95
+    assert res["rater_reliability"]["gemini"] > 0.95
+    assert res["rater_reliability"]["noisy_bot"] < 0.1
+    assert [it["consensus_label"] for it in res["inferred_items"]] == [
+        "Pos",
+        "Pos",
+        "Pos",
+        "Neg",
+        "Neg",
+        "Neg",
+    ]
