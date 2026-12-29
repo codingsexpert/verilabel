@@ -35,3 +35,22 @@ def test_llm_telemetry_aggregates_cost_latency_and_fallback_rate() -> None:
     assert "gemini" in summary["by_provider"]
     assert "groq" in summary["by_provider"]
     reset_llm_telemetry()
+
+
+def test_prompt_registry_and_regression_gate() -> None:
+    from app.services.prompt_registry import (
+        check_macro_f1_regression,
+        get_active_prompt,
+        list_prompts,
+    )
+
+    prompts = list_prompts()
+    assert len(prompts) >= 2
+    assert any(p["is_active"] for p in prompts)
+    active = get_active_prompt()
+    assert len(active.sha256_short) == 12
+
+    ok = check_macro_f1_regression(0.90, 0.89, max_drop=0.02)
+    assert ok["passed"] is True
+    fail = check_macro_f1_regression(0.90, 0.82, max_drop=0.02)
+    assert fail["passed"] is False
