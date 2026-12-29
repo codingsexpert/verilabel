@@ -269,6 +269,7 @@ def submit_batch_labels(
         select(Batch)
         .options(selectinload(Batch.task_items))
         .where(Batch.id == batch_id)
+        .with_for_update()
     )
     if batch is None:
         raise HTTPException(
