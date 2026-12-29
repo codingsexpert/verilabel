@@ -55,6 +55,20 @@ class Settings(BaseSettings):
         return self.is_production or self.auth_required
 
     @property
+    def has_strong_secrets(self) -> bool:
+        """Return True when JWT and outbound webhook secrets are non-default and distinct."""
+        jwt_s = self.auth_jwt_secret.strip()
+        wh_s = self.outbound_webhook_secret.strip()
+        return (
+            bool(jwt_s)
+            and "dev-secret" not in jwt_s
+            and "replace_with" not in jwt_s
+            and bool(wh_s)
+            and "replace_with" not in wh_s
+            and jwt_s != wh_s
+        )
+
+    @property
     def is_gemini_configured(self) -> bool:
         """Return True when a Gemini API key is configured."""
         key = self.gemini_api_key.strip()

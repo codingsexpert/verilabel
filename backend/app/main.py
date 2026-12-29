@@ -59,6 +59,11 @@ async def security_and_timing_middleware(request: Request, call_next):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if settings.is_production:
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+        )
     return response
 
 app.include_router(auth_router)
@@ -83,6 +88,7 @@ def health_check() -> dict[str, object]:
         "database_mode": (
             "configured" if settings.is_database_configured else "local_sqlite_fallback"
         ),
+        "strong_secrets_configured": settings.has_strong_secrets,
         "meter_event_name": settings.stripe_meter_event_name,
     }
 
