@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import AuthContext, get_optional_user
+from app.auth import AuthContext, get_optional_user, require_client_role
 from app.db import get_db
 from app.models import AnnotatorPayout, Batch
 
@@ -64,7 +64,7 @@ def get_payouts_summary(
                 "id": str(r.id),
                 "batch_id": str(r.batch_id),
                 "batch_title": batch_titles.get(r.batch_id, "Batch"),
-                "annotator_identity": r.annotator_identity,
+                "annotator_identity": _mask_identity(r.annotator_identity),
                 "verified_labels_count": r.verified_labels_count,
                 "annotator_cents": r.annotator_cents,
                 "platform_margin_cents": r.platform_margin_cents,
@@ -138,7 +138,7 @@ def get_annotator_leaderboard(
 @router.post("/{payout_id}/settle")
 def settle_payout(
     payout_id: UUID,
-    _: AuthContext | None = Depends(get_optional_user),
+    user: AuthContext | None = Depends(require_client_role),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     """Settle a pending annotator payout (simulating Stripe Connect Express transfer in sandbox)."""
@@ -147,6 +147,17 @@ def settle_payout(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Payout record not found."
         )
+    if (
+        user is not None
+        and user.role == "client"
+        and user.organization_id is not None
+    ):
+        batch = db.get(Batch, record.batch_id)
+        if batch is None or batch.organization_id != user.organization_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Not authorized to settle payouts for another workspace.",
+            )
     if record.status != "pending_payout":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

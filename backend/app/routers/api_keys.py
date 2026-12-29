@@ -7,12 +7,26 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import AuthContext, require_client_role
+from app.auth import AuthContext, enforce_rate_limit, require_client_role
 from app.db import get_db
 from app.models import ApiKey, Organization
-from app.services.webhook_dispatch import dispatch_client_webhook
+from app.services.webhook_dispatch import dispatch_client_webhook, is_safe_webhook_url
 
 router = APIRouter(prefix="/api", tags=["developer-api"])
+
+
+def _assert_org_access(user: AuthContext | None, org_id: UUID) -> None:
+    """Enforce strict tenant isolation for authenticated client users."""
+    if (
+        user is not None
+        and user.role == "client"
+        and user.organization_id is not None
+        and user.organization_id != org_id
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to access this organization's resources.",
+        )
 
 
 class ApiKeyCreateRequest(BaseModel):
@@ -27,10 +41,11 @@ class WebhookUpdateRequest(BaseModel):
 @router.get("/keys")
 def list_api_keys(
     organization_id: UUID = Query(...),
-    _: AuthContext | None = Depends(require_client_role),
+    user: AuthContext | None = Depends(require_client_role),
     db: Session = Depends(get_db),
 ) -> list[dict[str, object]]:
     """List developer API keys for an organization (prefixes only, never hashes)."""
+    _assert_org_access(user, organization_id)
     keys = db.scalars(
         select(ApiKey)
         .where(ApiKey.organization_id == organization_id)
@@ -52,10 +67,11 @@ def list_api_keys(
 @router.post("/keys", status_code=status.HTTP_201_CREATED)
 def create_api_key(
     payload: ApiKeyCreateRequest,
-    _: AuthContext | None = Depends(require_client_role),
+    user: AuthContext | None = Depends(require_client_role),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     """Generate a new vl_live_... API key. Raw secret is returned once."""
+    _assert_org_access(user, payload.organization_id)
     org = db.get(Organization, payload.organization_id)
     if org is None:
         raise HTTPException(
@@ -89,7 +105,7 @@ def create_api_key(
 @router.delete("/keys/{key_id}")
 def revoke_api_key(
     key_id: UUID,
-    _: AuthContext | None = Depends(require_client_role),
+    user: AuthContext | None = Depends(require_client_role),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     """Revoke a developer API key."""
@@ -98,6 +114,7 @@ def revoke_api_key(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="API key not found."
         )
+    _assert_org_access(user, record.organization_id)
     record.is_active = False
     db.commit()
     return {"id": str(record.id), "is_active": False}
@@ -107,20 +124,21 @@ def revoke_api_key(
 def update_org_webhook(
     org_id: UUID,
     payload: WebhookUpdateRequest,
-    _: AuthContext | None = Depends(require_client_role),
+    user: AuthContext | None = Depends(require_client_role),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     """Configure an HTTPS outbound webhook URL for batch QA and credit events."""
+    _assert_org_access(user, org_id)
     org = db.get(Organization, org_id)
     if org is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found."
         )
     cleaned = (payload.webhook_url or "").strip() or None
-    if cleaned and not cleaned.startswith("https://"):
+    if cleaned and not is_safe_webhook_url(cleaned):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="Webhook URL must use https://.",
+            detail="Webhook URL must be a valid public https:// endpoint (no localhost or private IPs).",
         )
     org.webhook_url = cleaned
     db.commit()
@@ -130,10 +148,12 @@ def update_org_webhook(
 @router.post("/orgs/{org_id}/webhook/test")
 def test_org_webhook(
     org_id: UUID,
-    _: AuthContext | None = Depends(require_client_role),
+    user: AuthContext | None = Depends(require_client_role),
+    _: None = Depends(enforce_rate_limit("webhook_test", 10, 60)),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     """Dispatch a signed webhook.test ping to the organization's configured HTTPS endpoint."""
+    _assert_org_access(user, org_id)
     org = db.get(Organization, org_id)
     if org is None:
         raise HTTPException(

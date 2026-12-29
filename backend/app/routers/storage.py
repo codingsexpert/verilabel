@@ -16,7 +16,6 @@ _ALLOWED_IMAGE_TYPES = {
     "image/png": "png",
     "image/jpeg": "jpg",
     "image/webp": "webp",
-    "image/svg+xml": "svg",
 }
 _MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
 _BUCKET_NAME = "verilabel-media"
@@ -49,10 +48,10 @@ async def upload_task_image(
     if ext is None:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="Unsupported image type. Upload PNG, JPG, WEBP, or SVG.",
+            detail="Unsupported image type. Upload PNG, JPG, or WEBP (SVG blocked for security).",
         )
 
-    data = await file.read()
+    data = await file.read(_MAX_UPLOAD_BYTES + 1)
     if not data:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
