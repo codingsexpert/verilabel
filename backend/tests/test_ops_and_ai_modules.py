@@ -1,0 +1,37 @@
+from app.services.llm_telemetry import (
+    get_llm_telemetry_summary,
+    record_llm_call,
+    reset_llm_telemetry,
+)
+
+
+def test_llm_telemetry_aggregates_cost_latency_and_fallback_rate() -> None:
+    reset_llm_telemetry()
+    record_llm_call(
+        provider="gemini",
+        model="gemini-flash-lite-latest",
+        prompt_tokens=1000,
+        completion_tokens=200,
+        latency_ms=120.0,
+        is_fallback=False,
+        items_processed=10,
+    )
+    record_llm_call(
+        provider="groq",
+        model="openai/gpt-oss-20b",
+        prompt_tokens=1000,
+        completion_tokens=200,
+        latency_ms=80.0,
+        is_fallback=True,
+        items_processed=10,
+    )
+    summary = get_llm_telemetry_summary()
+    assert summary["total_calls"] == 2
+    assert summary["total_items_processed"] == 20
+    assert summary["fallback_rate_pct"] == 50.0
+    assert summary["latency_p50_ms"] == 100.0
+    assert summary["latency_p95_ms"] > 100.0
+    assert summary["total_cost_usd"] > 0
+    assert "gemini" in summary["by_provider"]
+    assert "groq" in summary["by_provider"]
+    reset_llm_telemetry()
