@@ -862,3 +862,93 @@ export function formatUsd(cents: number): string {
     currency: "USD",
   }).format(cents / 100);
 }
+
+export interface BatchDriftResult {
+  batch_id: string;
+  baseline_batches_count: number;
+  baseline_count: number;
+  current_count: number;
+  js_divergence: number;
+  psi: number;
+  drift_status: "stable" | "moderate_drift" | "significant_drift" | "insufficient_data";
+  per_label: Array<{
+    label: string;
+    baseline_pct: number;
+    current_pct: number;
+    delta_pct: number;
+  }>;
+}
+
+export interface BatchCalibrationResult {
+  batch_id: string;
+  source?: string;
+  model: string | null;
+  calibration: {
+    sample_count: number;
+    ece: number;
+    brier_score: number;
+    mean_confidence: number;
+    accuracy: number;
+    calibration_status: string;
+    bins: Array<{
+      range: string;
+      count: number;
+      avg_confidence: number | null;
+      avg_accuracy: number | null;
+      gap: number | null;
+    }>;
+  };
+  selective_classification: {
+    sample_count: number;
+    target_max_error_rate: number;
+    recommended_threshold: number | null;
+    recommended_coverage: number;
+    recommended_error_rate: number;
+    curve: Array<{
+      threshold: number;
+      coverage: number;
+      error_rate: number;
+      accepted_count: number;
+    }>;
+  };
+}
+
+export interface BatchDawidSkeneResult {
+  batch_id: string;
+  ai_source?: string;
+  item_count: number;
+  raters: string[];
+  labels: string[];
+  iterations: number;
+  class_priors: Record<string, number>;
+  rater_reliability: Record<string, number>;
+  inferred_items: Array<{
+    index: number;
+    consensus_label: string;
+    posterior_confidence: number;
+    entropy: number;
+    posteriors: Record<string, number>;
+  }>;
+}
+
+export function fetchBatchDrift(batchId: string): Promise<BatchDriftResult> {
+  return apiRequest(`/api/batches/${batchId}/drift`);
+}
+
+export function runBatchCalibration(
+  batchId: string,
+  maxErrorRate = 0.05
+): Promise<BatchCalibrationResult> {
+  return apiRequest(
+    `/api/batches/${batchId}/calibration?max_error_rate=${encodeURIComponent(
+      String(maxErrorRate)
+    )}`,
+    { method: "POST" }
+  );
+}
+
+export function runBatchDawidSkene(
+  batchId: string
+): Promise<BatchDawidSkeneResult> {
+  return apiRequest(`/api/batches/${batchId}/dawid-skene`, { method: "POST" });
+}
