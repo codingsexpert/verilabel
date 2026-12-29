@@ -54,3 +54,17 @@ def test_prompt_registry_and_regression_gate() -> None:
     assert ok["passed"] is True
     fail = check_macro_f1_regression(0.90, 0.82, max_drop=0.02)
     assert fail["passed"] is False
+
+
+def test_hybrid_retrieve_rrf_ranks_relevant_doc_first() -> None:
+    from app.services.hybrid_retrieval import hybrid_retrieve
+
+    corpus = [
+        {"id": "1", "text": "Refund processed for delayed delivery package"},
+        {"id": "2", "text": "Amazing product quality and super fast shipping"},
+        {"id": "3", "text": "Invoice billing address needs update"},
+    ]
+    hits = hybrid_retrieve("delivery package delayed refund", corpus, top_k=2)
+    assert len(hits) == 2
+    assert hits[0]["id"] == "1"
+    assert hits[0]["rrf_score"] > hits[1]["rrf_score"]
