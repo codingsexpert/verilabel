@@ -32,7 +32,7 @@ python3 -m venv .venv
 if [ ! -f "$APP_DIR/backend/.env" ]; then
   JWT_SECRET="$(openssl rand -hex 32)"
   WH_SECRET="$(openssl rand -hex 32)"
-  cp "$APP_DIR/deploy/aws/.env.aws.example" "$APP_DIR/backend/.env"
+  cp "$APP_DIR/deploy/aws/env.aws.example" "$APP_DIR/backend/.env"
   sed -i "s|REPLACE_JWT_SECRET|$JWT_SECRET|g" "$APP_DIR/backend/.env"
   sed -i "s|REPLACE_WEBHOOK_SECRET|$WH_SECRET|g" "$APP_DIR/backend/.env"
   echo "    Created backend/.env with fresh random JWT & Webhook secrets."
