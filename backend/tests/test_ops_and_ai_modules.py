@@ -68,3 +68,22 @@ def test_hybrid_retrieve_rrf_ranks_relevant_doc_first() -> None:
     assert len(hits) == 2
     assert hits[0]["id"] == "1"
     assert hits[0]["rrf_score"] > hits[1]["rrf_score"]
+
+
+def test_conformal_prediction_quantile_and_sets() -> None:
+    from app.services.conformal import (
+        calibrate_conformal_quantile,
+        predict_conformal_set,
+    )
+
+    # Strong calibration model -> tight quantile & singleton set
+    q_tight = calibrate_conformal_quantile([0.95, 0.92, 0.90, 0.88, 0.94], alpha=0.1)
+    assert q_tight <= 0.15
+    single = predict_conformal_set({"Pos": 0.92, "Neg": 0.08}, q_tight)
+    assert single["prediction_set"] == ["Pos"]
+    assert single["ambiguous"] is False
+
+    # Ambiguous item produces multi-label prediction set guaranteeing coverage
+    ambig = predict_conformal_set({"Pos": 0.52, "Neg": 0.48}, q_hat=0.55)
+    assert ambig["set_size"] == 2
+    assert ambig["ambiguous"] is True
