@@ -1,51 +1,35 @@
 # AWS EC2 / Lightsail Deployment (Zero Docker)
 
-Deploy VeriLabel directly on an Ubuntu 22.04/24.04 instance using `systemd` + `nginx` (no Docker required).
+Deploy VeriLabel directly on an Ubuntu 22.04/24.04 instance (`t3.small` or Lightsail `$10/mo`, 2 GB RAM recommended) using `systemd` + `nginx` — **no Docker required**.
 
-## 1. Install system runtimes
+## First-Time Setup (1 Command)
+SSH into your Ubuntu EC2 / Lightsail instance and run:
+
 ```bash
-sudo apt update && sudo apt install -y python3 python3-venv nginx git curl
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-sudo apt install -y nodejs
+curl -fsSL https://raw.githubusercontent.com/codingsexpert/verilabel/main/deploy/aws/setup-server.sh | bash
 ```
 
-## 2. Clone repo & build
+What it automatically does:
+1. Installs Python 3, venv, Node.js 22, Nginx, Git, UFW, OpenSSL
+2. Clones this repo to `/opt/verilabel`
+3. Creates `backend/.env` with **fresh random** `AUTH_JWT_SECRET` & `OUTBOUND_WEBHOOK_SECRET`
+4. Builds the Next.js production bundle
+5. Configures & starts `verilabel-backend` + `verilabel-frontend` via `systemd` and reverse-proxies via Nginx (`port 80`)
+6. Enables UFW firewall (`22`, `80`, `443` only) and runs a health check
+
+## Add Your Keys (Optional — app runs out of the box in demo mode!)
 ```bash
-sudo mkdir -p /opt/verilabel && sudo chown -R ubuntu:ubuntu /opt/verilabel
-git clone https://github.com/codingsexpert/verilabel.git /opt/verilabel
-
-# Backend
-cd /opt/verilabel/backend
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-cp .env.example .env   # Fill DATABASE_URL, STRIPE_*, GEMINI_API_KEY, OUTBOUND_WEBHOOK_SECRET
-
-# Frontend
-cd /opt/verilabel/frontend
-npm ci
-npm run build
+nano /opt/verilabel/backend/.env
+# Add DATABASE_URL (Supabase/RDS Postgres), GEMINI_API_KEY, GROQ_API_KEY, FRONTEND_URL
+sudo systemctl restart verilabel-backend
 ```
 
-## 3. Enable systemd services & Nginx
+## Future Updates (1 Command)
 ```bash
-sudo cp /opt/verilabel/deploy/aws/verilabel-backend.service /etc/systemd/system/
-sudo cp /opt/verilabel/deploy/aws/verilabel-frontend.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now verilabel-backend verilabel-frontend
-
-sudo cp /opt/verilabel/deploy/aws/nginx.conf /etc/nginx/sites-available/verilabel
-sudo ln -sf /etc/nginx/sites-available/verilabel /etc/nginx/sites-enabled/verilabel
-sudo rm -f /etc/nginx/sites-enabled/default
-sudo nginx -t && sudo systemctl reload nginx
+/opt/verilabel/deploy/aws/deploy.sh
 ```
 
-## 4. Verify
-```bash
-curl -i http://127.0.0.1/api/health
-sudo systemctl status verilabel-backend verilabel-frontend --no-pager
-```
-
-## 5. (Optional) Free HTTPS via Certbot
+## Free HTTPS (Certbot)
 ```bash
 sudo apt install -y certbot python3-certbot-nginx
 sudo certbot --nginx -d your-domain.com
