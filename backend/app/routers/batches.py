@@ -5,7 +5,7 @@ import json
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -58,6 +58,15 @@ from app.services.stripe_service import (
 router = APIRouter(prefix="/api", tags=["batches"])
 
 
+def _csv_safe(value: str | None) -> str:
+    """Neutralize spreadsheet formula injection characters in CSV exports."""
+    if not value:
+        return ""
+    if value[0] in {"=", "+", "-", "@", "\t", "\r"}:
+        return f"'{value}"
+    return value
+
+
 @router.get("/batches", response_model=list[BatchSummaryRead])
 def list_batches(
     organization_id: UUID | None = Query(default=None),
@@ -81,11 +90,21 @@ def list_batches(
 @router.post("/batches", response_model=BatchClientRead, status_code=status.HTTP_201_CREATED)
 def create_batch(
     payload: BatchCreate,
-    _: AuthContext | None = Depends(require_client_role),
+    user: AuthContext | None = Depends(require_client_role),
     __: None = Depends(enforce_rate_limit("create_batch", 30, 60)),
     db: Session = Depends(get_db),
 ) -> Batch:
     """Create a labelling batch containing tasks and hidden Gold benchmark items."""
+    if (
+        user is not None
+        and user.role == "client"
+        and user.organization_id is not None
+        and payload.organization_id != user.organization_id
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You cannot create batches in another organization's workspace.",
+        )
     org = db.get(Organization, payload.organization_id)
     if org is None:
         raise HTTPException(
@@ -136,11 +155,14 @@ def get_batch(
     db: Session = Depends(get_db),
 ) -> BatchClientRead | BatchAnnotatorRead:
     """Fetch a batch. Annotator view strictly omits Gold benchmark flags and answers."""
-    if view == "client" and user is not None and user.role not in {"client", "admin"}:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Annotators cannot access client Gold benchmark answers.",
-        )
+    if view == "client":
+        if user is not None and user.role not in {"client", "admin"}:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Annotators cannot access client Gold benchmark answers.",
+            )
+        batch = _load_authorized_batch(db, batch_id, user)
+        return BatchClientRead.model_validate(batch)
     batch = db.scalar(
         select(Batch)
         .options(selectinload(Batch.task_items))
@@ -151,9 +173,6 @@ def get_batch(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Batch not found.",
         )
-
-    if view == "client":
-        return BatchClientRead.model_validate(batch)
     return BatchAnnotatorRead.model_validate(batch)
 
 
@@ -235,6 +254,7 @@ def ai_suggest_batch_labels(
 def submit_batch_labels(
     batch_id: UUID,
     payload: BatchSubmitRequest,
+    background_tasks: BackgroundTasks,
     user: AuthContext | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> BatchSubmitResponse:
@@ -361,17 +381,19 @@ def submit_batch_labels(
 
     db.commit()
 
-    dispatch_client_webhook(
-        webhook_url=org.webhook_url,
-        event_type="batch.verified" if effective_passed else "batch.qa_failed",
-        payload={
-            "batch_id": str(batch.id),
-            "status": batch.status,
-            "gold_accuracy": qa_result.gold_accuracy,
-            "billable_count": effective_billable,
-            "speed_trap_flagged": speed_trap_flagged,
-        },
-    )
+    if org.webhook_url:
+        background_tasks.add_task(
+            dispatch_client_webhook,
+            webhook_url=org.webhook_url,
+            event_type="batch.verified" if effective_passed else "batch.qa_failed",
+            payload={
+                "batch_id": str(batch.id),
+                "status": batch.status,
+                "gold_accuracy": qa_result.gold_accuracy,
+                "billable_count": effective_billable,
+                "speed_trap_flagged": speed_trap_flagged,
+            },
+        )
 
     return BatchSubmitResponse(
         batch_id=batch.id,
@@ -393,16 +415,11 @@ def submit_batch_labels(
 def reject_delivered_batch(
     batch_id: UUID,
     payload: BatchRejectRequest,
-    _: AuthContext | None = Depends(require_client_role),
+    user: AuthContext | None = Depends(require_client_role),
     db: Session = Depends(get_db),
 ) -> BatchRejectResponse:
     """Reject a delivered verified batch after client QA audit and issue Stripe Credit Note."""
-    batch = db.get(Batch, batch_id)
-    if batch is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Batch not found.",
-        )
+    batch = _load_authorized_batch(db, batch_id, user)
 
     if batch.status != "verified_billed":
         raise HTTPException(
@@ -476,20 +493,11 @@ def reject_delivered_batch(
 def export_verified_batch(
     batch_id: UUID,
     format: Literal["json", "csv", "jsonl"] = Query(default="json"),
-    _: AuthContext | None = Depends(require_client_role),
+    user: AuthContext | None = Depends(require_client_role),
     db: Session = Depends(get_db),
 ) -> Response:
     """Export QA-verified labels as JSON, JSONL (HuggingFace), or CSV."""
-    batch = db.scalar(
-        select(Batch)
-        .options(selectinload(Batch.task_items))
-        .where(Batch.id == batch_id)
-    )
-    if batch is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Batch not found.",
-        )
+    batch = _load_authorized_batch(db, batch_id, user)
 
     if batch.status != "verified_billed":
         raise HTTPException(
@@ -511,9 +519,9 @@ def export_verified_batch(
             writer.writerow(
                 [
                     str(item.id),
-                    item.prompt_text,
-                    item.media_url or "",
-                    item.submitted_label or "",
+                    _csv_safe(item.prompt_text),
+                    _csv_safe(item.media_url),
+                    _csv_safe(item.submitted_label),
                 ]
             )
         return Response(
@@ -625,6 +633,7 @@ def get_batch_certificate(
 @router.post("/batches/{batch_id}/consensus")
 def check_batch_consensus(
     batch_id: UUID,
+    _: None = Depends(enforce_rate_limit("consensus", 10, 60)),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     """Cross-check human labels against Gemini + Groq jury with Cohen's Kappa."""

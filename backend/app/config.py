@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     environment: str = "development"
     auth_required: bool = False
     auth_jwt_secret: str = "verilabel-dev-secret-change-in-prod"
+    outbound_webhook_secret: str = ""
     supabase_url: str = "https://pyvatdleyxmkxqxidesf.supabase.co"
     supabase_publishable_key: str = ""
     supabase_secret_key: str = ""

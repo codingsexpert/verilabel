@@ -6,6 +6,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -43,7 +44,7 @@ class Organization(Base):
     )
     webhook_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=utc_now
+        DateTime(timezone=True), nullable=False, default=utc_now, index=True
     )
 
     batches: Mapped[list["Batch"]] = relationship(
@@ -58,6 +59,9 @@ class Batch(Base):
     """A labelling batch containing normal tasks and hidden Gold benchmark items."""
 
     __tablename__ = "batches"
+    __table_args__ = (
+        Index("ix_batches_org_created_at", "organization_id", "created_at"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
@@ -74,7 +78,7 @@ class Batch(Base):
     )
     guidelines: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(
-        String(64), nullable=False, default="pending"
+        String(64), nullable=False, default="pending", index=True
     )
     total_items: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     gold_items_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -87,7 +91,7 @@ class Batch(Base):
         String(128), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=utc_now
+        DateTime(timezone=True), nullable=False, default=utc_now, index=True
     )
     submitted_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -147,6 +151,7 @@ class CreditNoteRecord(Base):
         Uuid(as_uuid=True),
         ForeignKey("batches.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,
     )
     stripe_credit_note_id: Mapped[str] = mapped_column(
         String(128), nullable=False, unique=True
@@ -160,7 +165,7 @@ class CreditNoteRecord(Base):
         String(32), nullable=False, default="issued"
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=utc_now
+        DateTime(timezone=True), nullable=False, default=utc_now, index=True
     )
 
     organization: Mapped["Organization"] = relationship(back_populates="credit_notes")
@@ -203,7 +208,7 @@ class UserAccount(Base):
         index=True,
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=utc_now
+        DateTime(timezone=True), nullable=False, default=utc_now, index=True
     )
 
 
@@ -226,7 +231,7 @@ class ApiKey(Base):
     key_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=utc_now
+        DateTime(timezone=True), nullable=False, default=utc_now, index=True
     )
     last_used_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -262,5 +267,5 @@ class AnnotatorPayout(Base):
         String(128), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=utc_now
+        DateTime(timezone=True), nullable=False, default=utc_now, index=True
     )
