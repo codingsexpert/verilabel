@@ -95,3 +95,72 @@ def compute_confidence_calibration(
         "calibration_status": status,
         "bins": bins,
     }
+
+
+def optimize_selective_threshold(
+    predictions: list[dict[str, Any]],
+    *,
+    max_error_rate: float = 0.05,
+) -> dict[str, Any]:
+    """Compute a Risk-Coverage curve (Selective Classification) to optimize auto-label routing.
+
+    Finds the confidence threshold that maximizes auto-labelled coverage while
+    keeping selective error rate <= ``max_error_rate``.
+    """
+    if not predictions:
+        return {
+            "sample_count": 0,
+            "target_max_error_rate": max_error_rate,
+            "recommended_threshold": None,
+            "recommended_coverage": 0.0,
+            "recommended_error_rate": 0.0,
+            "curve": [],
+        }
+
+    normalized: list[tuple[float, bool]] = []
+    for row in predictions:
+        raw_conf = float(row.get("confidence", 0.0))
+        conf = raw_conf / 100.0 if raw_conf > 1.0 else raw_conf
+        conf = max(0.0, min(1.0, conf))
+        normalized.append((conf, bool(row.get("correct", False))))
+
+    n = len(normalized)
+    thresholds = [round(t / 100.0, 2) for t in range(50, 100, 5)]
+    curve: list[dict[str, Any]] = []
+    best: dict[str, Any] | None = None
+
+    for tau in thresholds:
+        accepted = [(c, ok) for c, ok in normalized if c >= tau]
+        if not accepted:
+            curve.append(
+                {
+                    "threshold": tau,
+                    "coverage": 0.0,
+                    "error_rate": 0.0,
+                    "accepted_count": 0,
+                }
+            )
+            continue
+
+        errors = sum(1 for _, ok in accepted if not ok)
+        coverage = len(accepted) / n
+        error_rate = errors / len(accepted)
+        point = {
+            "threshold": tau,
+            "coverage": round(coverage, 4),
+            "error_rate": round(error_rate, 4),
+            "accepted_count": len(accepted),
+        }
+        curve.append(point)
+        if error_rate <= max_error_rate:
+            if best is None or point["coverage"] >= best["coverage"]:
+                best = point
+
+    return {
+        "sample_count": n,
+        "target_max_error_rate": round(max_error_rate, 4),
+        "recommended_threshold": best["threshold"] if best else None,
+        "recommended_coverage": best["coverage"] if best else 0.0,
+        "recommended_error_rate": best["error_rate"] if best else 0.0,
+        "curve": curve,
+    }
