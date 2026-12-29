@@ -36,16 +36,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             __html: `(function(){try{if(localStorage.getItem("verilabel-theme")==="dark"){document.documentElement.classList.add("dark");document.documentElement.style.colorScheme="dark";}}catch(e){}})();`,
           }}
         />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Momo+Trust+Display&display=swap"
-          rel="stylesheet"
-        />
       </head>
       <body className="min-h-full flex flex-col text-zinc-950 dark:text-zinc-100">
         <Suspense fallback={<div className="h-14 border-b border-white/60 bg-[#fbf6e8]/68" />}>

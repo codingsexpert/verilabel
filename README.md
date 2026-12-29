@@ -34,7 +34,7 @@ flowchart LR
   - **Semantic Audit (Embeddings):** TF-IDF + char-trigram cosine similarity detects near-duplicate task clusters and Gold benchmark leakage.
   - **Dynamic Few-Shot (Mini-RAG) & Active Learning:** Retrieves PII-safe verified examples from workspace history and sorts Workbench items by `uncertainty_score` (`Hardest First`) with bulk Fast-Track accept.
   - **Analytics & QA Leaderboard:** Class label distribution, Gold Confusion Matrix, and anonymized annotator reputation tiers (`Principal QA`, `Senior Reviewer`, `Verified`).
-- **B2B Integrations:** Per-org `X-API-Key` authentication, HMAC-SHA256 signed outbound webhooks (`webhook.test`, `batch.verified`, `batch.qa_failed`), Stripe Billing Meters + Credit Notes, and public QA certificates (`/verify/[batchId]`).
+- **B2B Integrations & Security Hardening:** Per-org `X-API-Key` authentication, strict multi-tenant RBAC across all batch endpoints, SSRF-protected async HMAC-SHA256 outbound webhooks (`t=<ts>,sha256=<sig>`, no redirects, dedicated secret), CSV formula-injection neutralization, baseline security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `X-Request-ID`, `X-Response-Time-Ms`), Stripe Billing Meters + Credit Notes, and public QA certificates (`/verify/[batchId]`).
 
 ## Measured Benchmarks & Metrics
 
@@ -47,7 +47,7 @@ Measured on a 12-item multilingual (English + Hinglish) sentiment/support evalua
 | **Multi-Model Consensus (3-Way)** | Human + Gemini + Groq | **92%** agreement (`Human–Gemini: 100%`, `Human–Groq: 92%`) |
 | **Cohen's Kappa ($\kappa$)** | Gemini vs Groq / Human vs Jury | **0.871** (Gemini–Groq) / **1.000** (Human–Jury) |
 | **Semantic Dedup & Gold Leakage** | TF-IDF + Char-Trigram Cosine (`0.85`) | **4.02 ms** latency, **8.3%** dedup savings, **2/2** Gold leaks caught |
-| **Automated Test & Build Suite** | `pytest` + `eslint` + `next build` | **25/25** backend tests passing, **0** lint/TypeScript errors |
+| **Automated Test & Build Suite** | `pytest` + `eslint` + `next build` | **30/30** backend tests passing, **0** lint errors/warnings, **0** TypeScript errors |
 
 ## Tech Stack
 
@@ -66,7 +66,7 @@ Measured on a 12-item multilingual (English + Hinglish) sentiment/support evalua
 │   │   └── services/             # ai_suggest (Gemini/Groq), ai_engine, qa_gate, stripe, webhook_dispatch
 │   ├── alembic/                  # Database migrations
 │   ├── scripts/eval_gemini.py    # Offline LLM eval script
-│   └── tests/                    # Pytest integration & QA suite (25 tests)
+│   └── tests/                    # Pytest integration, security & QA suite (30 tests)
 ├── frontend/
 │   └── src/
 │       ├── app/                  # /, /login, /client, /workbench, /verify/[batchId]
