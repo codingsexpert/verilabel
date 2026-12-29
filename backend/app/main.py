@@ -2,11 +2,14 @@ from contextlib import asynccontextmanager
 import time
 import uuid
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import ALLOWED_ORIGIN_REGEX, settings
 from app.db import init_db
+from app.services.llm_telemetry import get_llm_telemetry_summary
+from app.services.metrics import record_http_request, render_prometheus_metrics
+from app.services.prompt_registry import list_prompts
 from app.routers.api_keys import router as api_keys_router
 from app.routers.auth_routes import router as auth_router
 from app.routers.batches import router as batches_router
@@ -50,6 +53,7 @@ async def security_and_timing_middleware(request: Request, call_next):
     started = time.perf_counter()
     response = await call_next(request)
     elapsed_ms = (time.perf_counter() - started) * 1000.0
+    record_http_request(response.status_code, elapsed_ms)
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Response-Time-Ms"] = f"{elapsed_ms:.2f}"
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -81,3 +85,24 @@ def health_check() -> dict[str, object]:
         ),
         "meter_event_name": settings.stripe_meter_event_name,
     }
+
+
+@app.get("/metrics")
+def prometheus_metrics() -> Response:
+    """Expose Prometheus text-format metrics for HTTP and LLM observability."""
+    return Response(
+        content=render_prometheus_metrics(),
+        media_type="text/plain; version=0.0.4; charset=utf-8",
+    )
+
+
+@app.get("/api/ops/llm-telemetry")
+def ops_llm_telemetry() -> dict[str, object]:
+    """Return aggregated LLM FinOps, token usage, cost, and latency percentiles."""
+    return get_llm_telemetry_summary()
+
+
+@app.get("/api/ops/prompts")
+def ops_list_prompts() -> dict[str, object]:
+    """Return registered prompt versions and SHA-256 hashes for LLMOps auditing."""
+    return {"prompts": list_prompts()}

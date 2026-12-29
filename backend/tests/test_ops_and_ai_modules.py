@@ -87,3 +87,23 @@ def test_conformal_prediction_quantile_and_sets() -> None:
     ambig = predict_conformal_set({"Pos": 0.52, "Neg": 0.48}, q_hat=0.55)
     assert ambig["set_size"] == 2
     assert ambig["ambiguous"] is True
+
+
+def test_ops_metrics_telemetry_and_prompt_endpoints() -> None:
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    with TestClient(app) as client:
+        assert client.get("/api/health").status_code == 200
+        metrics_resp = client.get("/metrics")
+        assert metrics_resp.status_code == 200
+        assert "verilabel_http_requests_total" in metrics_resp.text
+        assert "verilabel_llm_cost_usd_total" in metrics_resp.text
+
+        tel_resp = client.get("/api/ops/llm-telemetry")
+        assert tel_resp.status_code == 200
+        assert "latency_p95_ms" in tel_resp.json()
+
+        prompt_resp = client.get("/api/ops/prompts")
+        assert prompt_resp.status_code == 200
+        assert len(prompt_resp.json()["prompts"]) >= 2
