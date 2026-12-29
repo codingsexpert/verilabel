@@ -38,6 +38,12 @@ from app.schemas import (
     BatchSummaryRead,
     CreditNoteRead,
 )
+from app.services.ai_advanced import (
+    compute_confidence_calibration,
+    dawid_skene_em,
+    detect_label_drift,
+    optimize_selective_threshold,
+)
 from app.services.ai_engine import (
     analyze_batch_semantics,
     compute_batch_analytics,
@@ -727,6 +733,122 @@ def get_batch_analytics(
     """Return label distribution and Gold confusion matrix for a batch."""
     batch = _load_authorized_batch(db, batch_id, user)
     return {"batch_id": str(batch.id), **compute_batch_analytics(batch.task_items)}
+
+
+@router.get("/batches/{batch_id}/drift")
+def get_batch_label_drift(
+    batch_id: UUID,
+    user: AuthContext | None = Depends(require_client_role),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Detect label distribution drift (JS Divergence & PSI) vs historical org batches."""
+    batch = _load_authorized_batch(db, batch_id, user)
+    current_labels = [
+        str(i.submitted_label)
+        for i in batch.task_items
+        if not i.is_gold and i.submitted_label
+    ]
+    prior_batches = list(
+        db.scalars(
+            select(Batch)
+            .options(selectinload(Batch.task_items))
+            .where(
+                Batch.organization_id == batch.organization_id,
+                Batch.id != batch.id,
+                Batch.status == "verified_billed",
+            )
+        ).all()
+    )
+    baseline_labels = [
+        str(i.submitted_label)
+        for pb in prior_batches
+        for i in pb.task_items
+        if not i.is_gold and i.submitted_label
+    ]
+    return {
+        "batch_id": str(batch.id),
+        "baseline_batches_count": len(prior_batches),
+        **detect_label_drift(baseline_labels, current_labels),
+    }
+
+
+@router.post("/batches/{batch_id}/calibration")
+def run_batch_calibration(
+    batch_id: UUID,
+    max_error_rate: float = Query(default=0.05, ge=0.0, le=0.5),
+    user: AuthContext | None = Depends(require_client_role),
+    _: None = Depends(enforce_rate_limit("ai_calibration", 10, 60)),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Compute ECE, Brier Score, and Risk-Coverage selective threshold on Gold items."""
+    batch = _load_authorized_batch(db, batch_id, user)
+    gold_items = [i for i in batch.task_items if i.is_gold and i.expected_label]
+    if not gold_items:
+        return {
+            "batch_id": str(batch.id),
+            "model": None,
+            "calibration": compute_confidence_calibration([]),
+            "selective_classification": optimize_selective_threshold(
+                [], max_error_rate=max_error_rate
+            ),
+        }
+
+    result = suggest_labels_for_batch(gold_items, guidelines=batch.guidelines)
+    by_id = {str(s.task_item_id): s for s in result.suggestions}
+    preds = [
+        {
+            "confidence": by_id[str(g.id)].confidence if str(g.id) in by_id else 0.0,
+            "correct": (
+                str(g.id) in by_id
+                and by_id[str(g.id)].suggested_label == g.expected_label
+            ),
+        }
+        for g in gold_items
+    ]
+    return {
+        "batch_id": str(batch.id),
+        "source": result.source,
+        "model": result.model,
+        "calibration": compute_confidence_calibration(preds),
+        "selective_classification": optimize_selective_threshold(
+            preds, max_error_rate=max_error_rate
+        ),
+    }
+
+
+@router.post("/batches/{batch_id}/dawid-skene")
+def run_batch_dawid_skene(
+    batch_id: UUID,
+    user: AuthContext | None = Depends(require_client_role),
+    _: None = Depends(enforce_rate_limit("dawid_skene", 10, 60)),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Run Dawid-Skene EM truth inference & entropy scoring across human + AI raters."""
+    batch = _load_authorized_batch(db, batch_id, user)
+    non_gold = [
+        i for i in batch.task_items if not i.is_gold and i.submitted_label
+    ]
+    if not non_gold:
+        return {"batch_id": str(batch.id), **dawid_skene_em([])}
+
+    ai_res = suggest_labels_for_batch(non_gold, guidelines=batch.guidelines)
+    by_id = {str(s.task_item_id): s for s in ai_res.suggestions}
+    observations = [
+        {
+            "human": str(i.submitted_label),
+            "ai_assistant": (
+                by_id[str(i.id)].suggested_label
+                if str(i.id) in by_id
+                else str(i.submitted_label)
+            ),
+        }
+        for i in non_gold
+    ]
+    return {
+        "batch_id": str(batch.id),
+        "ai_source": ai_res.source,
+        **dawid_skene_em(observations),
+    }
 
 
 @router.get("/credit-notes", response_model=list[CreditNoteRead])

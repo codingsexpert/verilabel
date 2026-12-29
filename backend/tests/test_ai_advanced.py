@@ -113,3 +113,52 @@ def test_dawid_skene_em_identifies_noisy_rater() -> None:
         "Neg",
         "Neg",
     ]
+
+
+def test_advanced_ai_endpoints_smoke(tmp_path) -> None:
+    from collections.abc import Generator
+    from fastapi.testclient import TestClient
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session, sessionmaker
+    from app.db import Base, get_db
+    from app.main import app
+
+    db_file = tmp_path / "test_ai_adv_api.db"
+    engine = create_engine(
+        f"sqlite:///{db_file}", connect_args={"check_same_thread": False}
+    )
+    TestingSessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    Base.metadata.create_all(bind=engine)
+
+    def override_get_db() -> Generator[Session, None, None]:
+        db = TestingSessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        with TestClient(app) as client:
+            client.post("/api/demo/seed")
+            batches = client.get("/api/batches").json()
+            assert batches
+            batch_id = batches[0]["id"]
+
+            drift = client.get(f"/api/batches/{batch_id}/drift")
+            assert drift.status_code == 200
+            assert "js_divergence" in drift.json()
+            assert "psi" in drift.json()
+
+            cal = client.post(f"/api/batches/{batch_id}/calibration?max_error_rate=0.05")
+            assert cal.status_code == 200
+            assert "ece" in cal.json()["calibration"]
+            assert "curve" in cal.json()["selective_classification"]
+
+            ds = client.post(f"/api/batches/{batch_id}/dawid-skene")
+            assert ds.status_code == 200
+            assert "rater_reliability" in ds.json()
+    finally:
+        app.dependency_overrides.clear()
+        Base.metadata.drop_all(bind=engine)
+        engine.dispose()
