@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -15,7 +14,6 @@ import {
 } from "lucide-react";
 import {
   fetchAnnotatorLeaderboard,
-  fetchAuthMe,
   fetchBatchAnnotator,
   fetchBatches,
   fetchPayoutsSummary,
@@ -34,7 +32,6 @@ import { StatusBadge } from "@/components/client/StatusBadge";
 type ViewMode = "focus" | "list";
 
 export default function AnnotatorWorkbenchPage() {
-  const router = useRouter();
   const [batches, setBatches] = useState<BatchSummary[]>([]);
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
   const [detail, setDetail] = useState<BatchAnnotatorDetail | null>(null);
@@ -76,38 +73,31 @@ export default function AnnotatorWorkbenchPage() {
 
   useEffect(() => {
     let active = true;
-    fetchAuthMe().then((me) => {
-      if (!active) return;
-      if (!me.authenticated) {
-        router.replace("/login");
-        return;
-      }
-      Promise.all([
-        fetchQueue(),
-        fetchPayoutsSummary().catch(() => null),
-        fetchAnnotatorLeaderboard().catch(() => null),
-      ])
-        .then(([{ list, targetId }, payoutData, lbData]) => {
-          if (!active) return;
-          setBatches(list);
-          setSelectedBatchId(targetId);
-          setPayouts(payoutData);
-          if (lbData?.leaders) setLeaders(lbData.leaders);
-        })
-        .catch((err) => {
-          if (!active) return;
-          setError(
-            err instanceof Error ? err.message : "Could not load batches."
-          );
-        })
-        .finally(() => {
-          if (active) setLoadingList(false);
-        });
-    });
+    Promise.all([
+      fetchQueue(),
+      fetchPayoutsSummary().catch(() => null),
+      fetchAnnotatorLeaderboard().catch(() => null),
+    ])
+      .then(([{ list, targetId }, payoutData, lbData]) => {
+        if (!active) return;
+        setBatches(list);
+        setSelectedBatchId(targetId);
+        setPayouts(payoutData);
+        if (lbData?.leaders) setLeaders(lbData.leaders);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err instanceof Error ? err.message : "Could not load batches."
+        );
+      })
+      .finally(() => {
+        if (active) setLoadingList(false);
+      });
     return () => {
       active = false;
     };
-  }, [fetchQueue, router]);
+  }, [fetchQueue]);
 
   useEffect(() => {
     if (!selectedBatchId) return;

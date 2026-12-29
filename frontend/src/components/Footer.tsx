@@ -114,11 +114,6 @@ export function Footer() {
                     Workbench
                   </Link>
                 </li>
-                <li>
-                  <Link href="/login" className="block truncate transition-colors hover:text-zinc-950">
-                    Sign in
-                  </Link>
-                </li>
               </ul>
             </div>
 

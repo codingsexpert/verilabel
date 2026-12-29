@@ -1,21 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import {
-  ChevronDown,
-  Download,
-  LogOut,
-  Sparkles,
-  User,
-} from "lucide-react";
-import {
-  fetchAuthMe,
-  setAuthToken,
-  type AuthSessionInfo,
-} from "@/lib/api";
-import { getSupabaseClient } from "@/lib/supabase";
+import { usePathname } from "next/navigation";
+import { useRef, useState } from "react";
+import { ChevronDown, Download } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface NavSubLink {
@@ -36,7 +24,6 @@ const NAV_ITEMS: Array<{
     summary: "Interactive Gold QA Simulator & billing architecture.",
     sublinks: [
       { label: "Live QA Simulator", desc: "Test pass vs $0 block billing", href: "/" },
-      { label: "Sign in / Switch Role", desc: "Google, Phone OTP, or Dev login", href: "/login" },
     ],
   },
   {
@@ -60,61 +47,10 @@ const NAV_ITEMS: Array<{
   },
 ];
 
-function maskIdentity(
-  email?: string | null,
-  phone?: string | null,
-  role?: string
-): string {
-  if (email && email.includes("@")) {
-    const [local, domain] = email.split("@");
-    const prefix = local.slice(0, 2);
-    return `${prefix}***@${domain}`;
-  }
-  if (phone && phone.length >= 4) {
-    return `${phone.slice(0, 3)}••••${phone.slice(-4)}`;
-  }
-  return role || "Account";
-}
-
 export function Navbar() {
   const pathname = usePathname();
-  const router = useRouter();
-  const [auth, setAuth] = useState<AuthSessionInfo | null>(null);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
   const navCloseTimer = useRef<number | null>(null);
-  const menuRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (
-      pathname === "/" &&
-      typeof window !== "undefined" &&
-      new URLSearchParams(window.location.search).has("code")
-    ) {
-      router.replace(`/login${window.location.search}`);
-      return;
-    }
-    let active = true;
-    fetchAuthMe()
-      .catch(() => null)
-      .then((authData) => {
-        if (!active) return;
-        setAuth(authData);
-      });
-    return () => {
-      active = false;
-    };
-  }, [pathname]);
-
-  useEffect(() => {
-    function handleOutside(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
-  }, []);
 
   function openNavHover(href: string) {
     if (navCloseTimer.current) window.clearTimeout(navCloseTimer.current);
@@ -125,20 +61,6 @@ export function Navbar() {
     navCloseTimer.current = window.setTimeout(() => {
       setHoveredNav(null);
     }, 120);
-  }
-
-  async function handleSignOut() {
-    const sb = getSupabaseClient();
-    if (sb) await sb.auth.signOut();
-    setAuthToken(null);
-    if (typeof window !== "undefined") {
-      window.localStorage.removeItem("verilabel_org_id");
-      window.sessionStorage.removeItem("verilabel_cached_client");
-    }
-    setAuth({ authenticated: false, auth_enforced: false, role: "anonymous_dev" });
-    setMenuOpen(false);
-    router.push("/login");
-    router.refresh();
   }
 
   return (
@@ -229,62 +151,6 @@ export function Navbar() {
             <Download className="h-3.5 w-3.5 text-zinc-600 transition-transform duration-200 group-hover:translate-y-0.5" />
             Pitch Deck
           </a>
-
-          {auth?.authenticated ? (
-            <div ref={menuRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setMenuOpen((prev) => !prev)}
-                aria-label="Account menu"
-                title="Account"
-                className="vl-btn-primary inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-transform active:scale-95"
-              >
-                <User className="h-3.5 w-3.5" />
-              </button>
-
-              {menuOpen && (
-                <div className="absolute right-0 top-full z-50 mt-2.5 w-64 rounded-2xl border border-zinc-950/10 bg-[#fdfaf2]/96 p-2.5 shadow-[0_18px_40px_-12px_rgba(24,20,10,0.22)] backdrop-blur-xl">
-                  <div className="border-b border-zinc-950/8 px-2.5 py-2">
-                    <p className="truncate text-xs font-semibold text-zinc-950">
-                      {maskIdentity(auth.email, auth.phone, auth.role)}
-                    </p>
-                    <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] capitalize text-indigo-700">
-                      <Sparkles className="h-3 w-3" />
-                      Role: {auth.role}
-                    </p>
-                  </div>
-
-                  <div className="mt-1.5 flex flex-col gap-1">
-                    <Link
-                      href={auth.role === "annotator" ? "/workbench" : "/client"}
-                      onClick={() => setMenuOpen(false)}
-                      className="rounded-xl px-2.5 py-2 text-xs font-medium text-zinc-800 hover:bg-white/75 hover:text-zinc-950"
-                    >
-                      {auth.role === "annotator"
-                        ? "Open Team Workbench"
-                        : "Open Client Portal"}
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={handleSignOut}
-                      className="flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-rose-700 hover:bg-rose-50/80"
-                    >
-                      <LogOut className="h-3.5 w-3.5" />
-                      Sign out
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            <Link
-              href="/login"
-              className="vl-btn-primary inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 text-xs font-medium transition-all"
-            >
-              <User className="h-3.5 w-3.5" />
-              <span>Sign in</span>
-            </Link>
-          )}
         </div>
       </div>
 

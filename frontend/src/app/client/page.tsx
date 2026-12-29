@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
@@ -20,7 +20,6 @@ import {
 import {
   createOrganization,
   exportBatchUrl,
-  fetchAuthMe,
   fetchBatchClient,
   fetchBatches,
   fetchBillingSummary,
@@ -51,7 +50,6 @@ const TASK_TYPE_LABELS: Record<string, string> = {
 };
 
 function ClientPortalInner() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const checkoutParam = searchParams.get("checkout");
   const sessionIdParam = searchParams.get("session_id");
@@ -151,15 +149,6 @@ function ClientPortalInner() {
   useEffect(() => {
     let active = true;
     async function init() {
-      const me = await fetchAuthMe();
-      if (!active) return;
-      if (!me.authenticated) {
-        if (typeof window !== "undefined") {
-          window.sessionStorage.removeItem("verilabel_cached_client");
-        }
-        router.replace("/login");
-        return;
-      }
       if (typeof window !== "undefined") {
         try {
           const raw = window.sessionStorage.getItem("verilabel_cached_client");
@@ -210,7 +199,7 @@ function ClientPortalInner() {
     return () => {
       active = false;
     };
-  }, [checkoutParam, sessionIdParam, loadWorkspace, router]);
+  }, [checkoutParam, sessionIdParam, loadWorkspace]);
 
   async function handleCheckout() {
     if (!org) return;
