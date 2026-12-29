@@ -57,3 +57,23 @@ def test_optimize_selective_threshold_picks_highest_safe_coverage() -> None:
     assert res["recommended_coverage"] == round(4 / 7, 4)
     assert res["recommended_error_rate"] == 0.0
     assert len(res["curve"]) == 10
+
+
+def test_detect_label_drift_stable_vs_shifted() -> None:
+    from app.services.ai_advanced import detect_label_drift
+
+    stable = detect_label_drift(
+        ["Pos", "Pos", "Neg", "Neg"],
+        ["Pos", "Pos", "Neg", "Neg"],
+    )
+    assert stable["js_divergence"] == 0.0
+    assert stable["psi"] == 0.0
+    assert stable["drift_status"] == "stable"
+
+    shifted = detect_label_drift(
+        ["Pos"] * 8 + ["Neg"] * 2,
+        ["Pos"] * 2 + ["Neg"] * 8,
+    )
+    assert shifted["js_divergence"] > 0.2
+    assert shifted["psi"] >= 0.25
+    assert shifted["drift_status"] == "significant_drift"

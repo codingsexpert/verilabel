@@ -164,3 +164,79 @@ def optimize_selective_threshold(
         "recommended_error_rate": best["error_rate"] if best else 0.0,
         "curve": curve,
     }
+
+
+def detect_label_drift(
+    baseline_labels: list[str],
+    current_labels: list[str],
+    *,
+    epsilon: float = 1e-6,
+) -> dict[str, Any]:
+    """Detect label distribution shift using Jensen-Shannon Divergence and PSI.
+
+    PSI interpretation:
+      - < 0.10: stable
+      - 0.10 to 0.25: moderate_drift
+      - >= 0.25: significant_drift
+    """
+    if not baseline_labels or not current_labels:
+        return {
+            "baseline_count": len(baseline_labels),
+            "current_count": len(current_labels),
+            "js_divergence": 0.0,
+            "psi": 0.0,
+            "drift_status": "insufficient_data",
+            "per_label": [],
+        }
+
+    base_counts = Counter(baseline_labels)
+    curr_counts = Counter(current_labels)
+    labels = sorted(set(base_counts) | set(curr_counts))
+    n_base = len(baseline_labels)
+    n_curr = len(current_labels)
+
+    def _kl(p: dict[str, float], q: dict[str, float]) -> float:
+        return sum(
+            p[lbl] * math.log2(p[lbl] / q[lbl])
+            for lbl in labels
+            if p[lbl] > 0.0 and q[lbl] > 0.0
+        )
+
+    p_raw = {lbl: base_counts.get(lbl, 0) / n_base for lbl in labels}
+    q_raw = {lbl: curr_counts.get(lbl, 0) / n_curr for lbl in labels}
+    p_smooth = {lbl: (p_raw[lbl] + epsilon) for lbl in labels}
+    q_smooth = {lbl: (q_raw[lbl] + epsilon) for lbl in labels}
+    p_sum = sum(p_smooth.values())
+    q_sum = sum(q_smooth.values())
+    p = {lbl: v / p_sum for lbl, v in p_smooth.items()}
+    q = {lbl: v / q_sum for lbl, v in q_smooth.items()}
+    m = {lbl: 0.5 * (p[lbl] + q[lbl]) for lbl in labels}
+
+    js_div = max(0.0, min(1.0, 0.5 * _kl(p, m) + 0.5 * _kl(q, m)))
+    psi = sum((q[lbl] - p[lbl]) * math.log(q[lbl] / p[lbl]) for lbl in labels)
+
+    if psi >= 0.25:
+        status = "significant_drift"
+    elif psi >= 0.10:
+        status = "moderate_drift"
+    else:
+        status = "stable"
+
+    per_label = [
+        {
+            "label": lbl,
+            "baseline_pct": round(p_raw[lbl] * 100.0, 2),
+            "current_pct": round(q_raw[lbl] * 100.0, 2),
+            "delta_pct": round((q_raw[lbl] - p_raw[lbl]) * 100.0, 2),
+        }
+        for lbl in labels
+    ]
+
+    return {
+        "baseline_count": n_base,
+        "current_count": n_curr,
+        "js_divergence": round(js_div, 4),
+        "psi": round(psi, 4),
+        "drift_status": status,
+        "per_label": per_label,
+    }
