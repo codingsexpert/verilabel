@@ -4,8 +4,8 @@
 
 **Quality-gated AI data labelling and metered billing platform.**
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-AWS_EC2-111113?style=for-the-badge&logo=amazonaws&logoColor=white)](http://3.106.138.131)
-[![API Docs](https://img.shields.io/badge/OpenAPI-Swagger-009688?style=for-the-badge&logo=fastapi&logoColor=white)](http://3.106.138.131/docs)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-AWS_EC2-111113?style=for-the-badge&logo=amazonaws&logoColor=white)](https://verilabel-ai.duckdns.org)
+[![API Docs](https://img.shields.io/badge/OpenAPI-Swagger-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://verilabel-ai.duckdns.org/docs)
 [![Tests](https://img.shields.io/badge/pytest-47%2F47-16A34A?style=for-the-badge&logo=pytest&logoColor=white)](backend/tests)
 [![License](https://img.shields.io/badge/License-All_Rights_Reserved-B91C1C?style=for-the-badge)](LICENSE)
 
@@ -75,11 +75,11 @@ flowchart LR
 
 ## Live Links
 
-- **App:** http://3.106.138.131
-- **Client Portal & AI Lab:** http://3.106.138.131/client
-- **Workbench:** http://3.106.138.131/workbench
-- **API Docs (Swagger):** http://3.106.138.131/docs
-- **Observability:** [`/api/health`](http://3.106.138.131/api/health) · [`/metrics`](http://3.106.138.131/metrics) · [`/api/ops/llm-telemetry`](http://3.106.138.131/api/ops/llm-telemetry)
+- **App:** https://verilabel-ai.duckdns.org
+- **Client Portal & AI Lab:** https://verilabel-ai.duckdns.org/client
+- **Workbench:** https://verilabel-ai.duckdns.org/workbench
+- **API Docs (Swagger):** https://verilabel-ai.duckdns.org/docs
+- **Observability:** [`/api/health`](https://verilabel-ai.duckdns.org/api/health) · [`/metrics`](https://verilabel-ai.duckdns.org/metrics) · [`/api/ops/llm-telemetry`](https://verilabel-ai.duckdns.org/api/ops/llm-telemetry)
 
 ---
 
