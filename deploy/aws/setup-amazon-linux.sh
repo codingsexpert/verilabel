@@ -6,8 +6,10 @@ APP_DIR="${APP_DIR:-/opt/verilabel}"
 REPO_URL="${REPO_URL:-https://github.com/codingsexpert/verilabel.git}"
 BRANCH="${BRANCH:-main}"
 
-echo "==> [1/6] Installing system packages (Python 3, Nginx, Git, Node.js 22)"
-sudo dnf install -y -q python3 python3-pip nginx git openssl
+echo "==> [1/6] Installing system packages (Python 3.12, Nginx, Git, Node.js 22)"
+sudo dnf install -y -q python3.12 python3.12-pip nginx git openssl || sudo dnf install -y -q python3.11 python3.11-pip nginx git openssl
+PY_BIN="$(command -v python3.12 || command -v python3.11)"
+echo "    Using Python: $PY_BIN ($($PY_BIN --version))"
 if ! command -v node >/dev/null 2>&1 || [ "$(node -v | cut -d. -f1 | tr -d v)" -lt 20 ]; then
   curl -fsSL https://rpm.nodesource.com/setup_22.x | sudo bash -
   sudo dnf install -y -q nodejs
@@ -24,7 +26,8 @@ fi
 
 echo "==> [3/6] Setting up Python backend & .env"
 cd "$APP_DIR/backend"
-python3 -m venv .venv
+rm -rf .venv
+"$PY_BIN" -m venv .venv
 .venv/bin/pip install -q --upgrade pip
 .venv/bin/pip install -q -r requirements.txt
 
